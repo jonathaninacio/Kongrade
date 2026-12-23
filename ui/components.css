@@ -1,0 +1,307 @@
+/*
+ * The design charter's components (docs/DESIGN.md), shared by Kongrade Editor and Kongrade Patcher: the page,
+ * buttons and fields, floating surfaces, menu lines, segmented controls, dialogs. Tokens only (ui/tokens.css).
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+/* What the code hides (the `hidden` attribute) is always hidden, whatever display its own rules give it: a button's
+   inline-flex, a tab's, would show it again (the Dialogue tab, the Boxes and Generate buttons did). Checked by
+   tests/viewer/styleRules.test.ts. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--window);
+  color: var(--text);
+  font: var(--text-m) / var(--line-height) var(--font-ui);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  /* No text is selected by a drag (dragging a card, a handle, the view): each app names what can be selected (its
+     messages, its error messages `.error-text`, what is typed). */
+  user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: var(--text);
+}
+
+input {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+}
+
+input:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-10);
+}
+
+button:hover:not(:disabled) {
+  background: var(--soft);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: var(--disabled-opacity);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-colour);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+/* A button that removes or destroys (the catalogue's "Remove"). */
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-colour);
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--danger-text);
+}
+
+/* ---- Components (design charter, docs/DESIGN.md) ---- */
+
+/* Floating surfaces: menus and cards. */
+.popover,
+.card {
+  background: var(--panel-glass);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+/* A line of a menu (environments, map, scenario, sublayer, the right-click menu): its name, and a lighter line under it
+   when it has one; the one in use outlined in the environment's colour. */
+.menu-item {
+  /* In a scrolling menu, a line keeps its height (it does not shrink to fit). */
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--control-height);
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--environment-soft);
+}
+
+.menu-item.pressed {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+}
+
+/* A segmented control (the modes, the info window's tabs): a soft track, the choice raised on it. */
+.segmented {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--soft);
+  border-radius: var(--radius-l);
+}
+
+.segmented > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  padding: var(--space-4) var(--space-10);
+  color: var(--muted);
+}
+
+/* A tab of one kind of element only (Create's Dialogue: NPCs), hidden for the others. */
+.segmented > button[hidden] {
+  display: none;
+}
+
+.segmented > button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.segmented > button.selected {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Buttons to choose one of (the Parameters, the Properties): dark on white with a clear edge, the one chosen in the
+   environment's colour, as a menu's line in use (grey on grey was not seen). */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.choices > button {
+  border-color: var(--muted);
+}
+
+.choices > button[aria-pressed="true"],
+.choices > button[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+  box-shadow: inset 0 0 0 1px var(--environment);
+  font-weight: var(--weight-strong);
+}
+
+/* A square button with its icon alone, in grey (the Parameters' gear, the tools, a ×). */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* A window in the middle of the screen (the editor's "New", a question): a scrim over everything, a surface with a
+   title and a ×. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--scrim);
+}
+
+.dialog-backdrop[hidden] {
+  display: none;
+}
+
+.card.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: var(--popover-min-width);
+  padding: var(--space-16) var(--space-20) var(--space-20);
+  text-align: left;
+}
+
+.card.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.card.dialog h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
+}
+
+/* A question in the middle of the screen (ui/confirmDialog.ts): its title, its message, Cancel and the action. */
+.confirm-dialog {
+  max-width: 440px;
+}
+
+.confirm-dialog p {
+  margin: 0;
+}
+
+/* A part of a message set apart to be seen (ui/confirmDialog.ts, `note`): what an install left out, for example. */
+.dialog-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-10) var(--space-12);
+  color: var(--added-text);
+  background: var(--added-soft);
+  border: 1px solid var(--added);
+  border-radius: var(--radius-m);
+}
+
+.dialog-note strong {
+  font-weight: var(--weight-strong);
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+/* About's table (ui/aboutTable.ts), the same in the editor and the patcher: names on the left, values on the right. */
+.about-table {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-8) var(--space-24);
+  margin-bottom: var(--space-16);
+}
+
+.about-label {
+  font-weight: var(--weight-strong);
+}
+
+/* A button that reads as a link inside a text or a table. */
+.link-button {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.link-button:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-strong);
+}
+
+/* A key of the keyboard, in a help. */
+kbd {
+  padding: 1px var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+}

@@ -1,0 +1,107 @@
+/*
+ * The design charter's tokens (docs/DESIGN.md), shared by Kongrade Editor and Kongrade Patcher: one version, read
+ * by both apps. Every colour, radius, font, shadow and spacing of a rule is a token here (or, for what belongs to
+ * one app alone, in that app's own :root). Light theme: white panels with rounded corners on a light grey window.
+ */
+:root {
+  /* ---- Neutrals ---- */
+  --window: #eef0f3;
+  --panel: #ffffff;
+  --panel-glass: rgba(255, 255, 255, 0.97);
+  --panel-veil: rgba(255, 255, 255, 0.94);
+  --scrim: rgba(30, 40, 60, 0.18);
+  --soft: #f4f5f8;
+  --status: #e4e7ec;
+  --pressed: #e4e6ea;
+  --hover: #d6d9e0;
+  --line: #e1e4e9;
+  --line-strong: #c9ccd3;
+  --line-dark: rgba(0, 0, 0, 0.12);
+  --faint: #9aa1ad;
+  --muted: #6b7280;
+  --text-soft: #3b4252;
+  --text: #1f2430;
+  --on-colour: #ffffff;
+
+  /* ---- Accent and states ---- */
+  --accent: #2f6fde;
+  --accent-strong: #255bb8;
+  --accent-soft: #e6eefc;
+  --info: #3b82d9;
+  --success: #2fa35a;
+  --success-soft: #e6f6ec;
+  --success-text: #1d6b3a;
+  --danger: #d0463c;
+  --danger-text: #a1221e;
+  --danger-soft: #fdecec;
+
+  /* ---- The game and the mods: the game's violet-blue, the mods' red, what a mod adds in orange ---- */
+  --original: #6a5fd8;
+  --mod: #e5322d;
+  --mod-soft: #fdebea;
+  --added: #e08a14;
+  --added-text: #8a5300;
+  --added-soft: #fff3df;
+
+  /* ---- Radii: an inner corner is the outer one minus the gap between them ---- */
+  --radius-xs: 4px;
+  --radius-s: 6px;
+  --radius-m: 8px;
+  --radius-l: 10px;
+  --radius-pill: 999px;
+
+  /* ---- Typography ---- */
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", monospace;
+  --text-xs: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 14px;
+  --text-xl: 15px;
+  --text-xxl: 16px;
+  --line-height: 1.4;
+  --weight-regular: 400;
+  --weight-strong: 600;
+
+  /* ---- Shadows ---- */
+  --shadow: 0 4px 18px rgba(30, 40, 60, 0.12);
+  --shadow-raised: 0 1px 3px rgba(30, 40, 60, 0.15);
+  --shadow-floating: 0 1px 3px rgba(30, 40, 60, 0.25);
+
+  /* ---- Spacing (gaps, paddings, margins, offsets): one scale ---- */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* ---- Widths of the layout ---- */
+  --popover-min-width: 290px;
+  --menu-min-width: 220px;
+
+  /* ---- Layers ---- */
+  --layer-view: 0;
+  --layer-panel: 1;
+  --layer-raised: 2;
+  --layer-menu: 10;
+  --layer-dialog: 20;
+  --layer-alert: 30;
+
+  /* ---- Sizes ---- */
+  --control-height: 32px;
+  --small-button: 24px;
+  --tool-size: 28px;
+  --disabled-opacity: 0.4;
+
+  color-scheme: light;
+
+  /* ---- The colour that highlights (a menu line hovered or in use): the accent; the editor gives each of its
+     environments its own. ---- */
+  --environment: var(--accent);
+  --environment-soft: var(--accent-soft);
+}

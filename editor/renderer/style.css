@@ -1,0 +1,4464 @@
+/*
+ * The editor's own style (docs/DESIGN.md). The shared charter comes first, from ui/tokens.css and ui/components.css
+ * (index.html links them before this sheet): the tokens and components the editor and Kongrade Patcher share. Here
+ * are the editor's own tokens (environments, 3D view, materials, its layout) and rules; they use tokens only.
+ */
+:root {
+  /* ---- Environments: each its own colour, to tell them apart at a glance (editor/renderer/environmentMenu.ts) ---- */
+  --environment-view: #0b6fa4;
+  --environment-view-soft: #dff1fb;
+  /* Create is red, as mods are against the game's violet-blue: a creation is a mod. */
+  --environment-create: var(--mod);
+  --environment-create-soft: var(--mod-soft);
+  /* Export is green: the creation leaves the editor, ready. */
+  --environment-export: var(--success);
+  --environment-export-soft: var(--success-soft);
+  /* Import: violet (what comes in from outside the game). */
+  --environment-import: #7a4fc4;
+  --environment-import-soft: #efe8fa;
+  /* Script: amber (the Script blocks' first colour), what happens in the mod. */
+  --environment-script: #a0610b;
+  --environment-script-soft: #faeeda;
+  --environment-script-line: #e8b43a;
+  /* The Script environment's cards, one family each (editor/renderer/scriptPage.ts): text, fill, border. */
+  --card-event: var(--accent-strong);
+  --card-event-soft: var(--accent-soft);
+  --card-event-line: #9bb8ef;
+  --card-wait: var(--text-soft);
+  --card-wait-soft: var(--soft);
+  --card-wait-line: var(--line-strong);
+  --card-object: #9a5a08;
+  --card-object-soft: var(--added-soft);
+  --card-object-line: #efc48a;
+  --card-character: #5b37a0;
+  --card-character-soft: var(--environment-import-soft);
+  --card-character-line: #c5afe9;
+  --card-camera: var(--danger-text);
+  --card-camera-soft: var(--mod-soft);
+  --card-camera-line: #efa9a6;
+  /* A script's memory in words: "stays" (kept in the save) and "resets" (back at each sublayer load). */
+  --memory-stays: var(--success-text);
+  --memory-resets: var(--danger-text);
+  /* The environment in use (body.env-…) gives its colour to its buttons and highlights. */
+  --environment: var(--environment-view);
+  --environment-soft: var(--environment-view-soft);
+
+  /* ---- The 3D view (read by editor/renderer/theme.ts: the page and the view share these tokens) ---- */
+  --scene-background: #e9edf2;
+  --scene-sky-light: #ffffff;
+  --scene-ground-light: #8a8478;
+  --scene-sun: #fff6e8;
+  --scene-model: #b9b4aa;
+  --marker-scene: #8d96a6;
+  --marker-npc: var(--success);
+  --marker-banana: #e3b512;
+  --marker-action: #8b5cf6;
+  --marker-area: var(--info);
+  --marker-source: #9a7b5b;
+  --shape-add: var(--success);
+  --shape-dig: var(--danger);
+  /* Create's Dig blocks (one material dug out): orange, apart from the red Erase blocks. */
+  --solid-dig: #f28c1e;
+  /* Create's Write blocks baked together (one piece in the game): blue, apart from the green ones on their own. */
+  --solid-baked: var(--accent);
+  /* A RecycleVoxel pair in View's scene mode: box A pink, box B light blue. */
+  --recycle-source: #e8559a;
+  --recycle-target: #7cc8f0;
+  /* A barrel's shot when DK flies straight: turquoise, apart from the curves (the mods' red, the game's violet-blue). */
+  --shot-straight: #067d9f;
+  --sinkhole-shaft: #d9a43a;
+  --link-write: var(--success);
+  --link-read: var(--added);
+  --link-other: var(--accent);
+  --rail: #1fa3a0;
+  --rail-glow: #0b3a39;
+  --rail-node: #15706e;
+  --rail-junction: var(--panel);
+  --rail-junction-glow: #333333;
+  --rail-station: var(--added);
+  --preview-teapot: #c9a227;
+
+  /* ---- The terrain's material colours (data: they tell materials apart). Kelly's colours of maximum contrast,
+     without near twins, plus a cyan and a magenta: 16 hues that never look alike. ---- */
+  --material-01: #f3c300;
+  --material-02: #875692;
+  --material-03: #f38400;
+  --material-04: #a1caf1;
+  --material-05: #be0032;
+  --material-06: #c2b280;
+  --material-07: #848482;
+  --material-08: #008856;
+  --material-09: #e68fac;
+  --material-10: #0067a5;
+  --material-11: #8db600;
+  --material-12: #654522;
+  --material-13: #00b5cc;
+  --material-14: #d0006f;
+  --material-15: #2b3d26;
+  --material-16: #604e97;
+  --material-snow: #ffffff;
+
+  /* ---- The slice's tool red ---- */
+  --slice: #ff1f1f;
+  --slice-strong: #e01010;
+
+  /* ---- Widths of the layout ---- */
+  --panel-width: calc(100% / 3);
+  --panel-min-width: 300px;
+  --menu-min-width-narrow: 150px;
+  --choice-card-width: 200px;
+  /* The catalogue is two cards wide. */
+  --catalogue-card-width: 132px;
+
+  /* ---- Sizes ---- */
+  --status-height: 22px;
+  --menu-control-large: 38px;
+}
+
+:is(#info, #create-info, #status-text, #install-problem, .error-text, input, textarea) {
+  user-select: text;
+}
+
+/* The editor's floating surfaces over the view: the tool bar, the info window, the catalogue (ui/components.css
+   gives the menus and cards the same look). */
+#tools,
+#info,
+#create-info,
+#catalogue {
+  background: var(--panel-glass);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+/* A wide button that unrolls a menu (the environment, the map, the scenario, the sublayer): its picture, its name,
+   what it shows, a small arrow. */
+#menu .environment-button,
+#menu .view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--control-height);
+  padding: 0 var(--space-10);
+  border-radius: var(--radius-m);
+}
+
+/* ---------- top menu ---------- */
+
+/* The 3D view fills the window down to the status bar; the menu, the tools and the info window float above it. */
+#menu {
+  position: relative;
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-6) var(--space-8);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#menu button {
+  white-space: nowrap;
+}
+
+#menu > :not(.menu-spacer) {
+  flex: none;
+}
+
+/* The buttons with an edge or a name stand 6px apart (the icons alone stay 2px apart). */
+#menu > :is(.popover-anchor[data-env], .view-load, .menu-text-button, .segmented) {
+  margin-inline: var(--space-2);
+}
+
+/* A narrow window (viewer.ts `fitMenu`): one step after the other, until Parameters is inside. */
+#menu.modes-as-icons .mode-name {
+  display: none;
+}
+
+/* The size of its icons (Parameters, Size); small wins, given up last when the window is too narrow. */
+#menu.large-icons {
+  --control-height: var(--menu-control-large);
+}
+
+#menu.large-icons :is(.icon-button, .segmented > button) svg {
+  width: 23px;
+  height: 23px;
+}
+
+#menu.small-icons {
+  --control-height: var(--small-button);
+  gap: 0;
+}
+
+#menu.small-icons :is(.icon-button, .segmented > button) svg {
+  width: 16px;
+  height: 16px;
+}
+
+#menu.small-icons .segmented > button,
+#menu.small-icons .view-button,
+#menu.small-icons .environment-button {
+  padding-inline: var(--space-6);
+}
+
+/* The View names only (map, scenario, sublayer): the environment's button keeps its room. */
+#menu.cut-names > .popover-anchor[data-env] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+#menu.cut-names .view-button {
+  max-width: 100%;
+}
+
+#menu.cut-names .view-button-name,
+#menu.cut-names .view-button-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-button {
+  border-color: transparent;
+  padding: var(--space-4) var(--space-8);
+}
+
+/* The environment menu, at the left end of the menu: its picture and its name, in its colour. */
+#menu .environment-button,
+.environment-popover .environment-choice {
+  border: 1px solid transparent;
+  font-weight: var(--weight-strong);
+}
+
+.environment-button .chevron {
+  margin-left: var(--space-2);
+  opacity: 0.7;
+}
+
+.environment-view {
+  color: var(--environment-view);
+  background: var(--environment-view-soft);
+}
+
+/* Hovered, an environment's button and its line keep their own tint: only the outline, in their colour. */
+#menu .environment-view:hover:not(:disabled),
+.environment-popover .environment-view:hover:not(:disabled) {
+  border-color: var(--environment-view);
+  background: var(--environment-view-soft);
+}
+
+#menu .environment-popover {
+  min-width: var(--menu-min-width-narrow);
+  padding: var(--space-6);
+  gap: var(--space-4);
+}
+
+.menu-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 var(--space-4);
+}
+
+.popover-anchor {
+  position: relative;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--space-6));
+  left: 0;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  min-width: var(--popover-min-width);
+}
+
+.popover[hidden] {
+  display: none;
+}
+
+/* The Parameters page: the menu and the status bar stay; the rest is hidden (not turned off) while it is open. */
+body.settings-open #view,
+body.settings-open #tools,
+body.settings-open #info,
+body.settings-open #create-info,
+body.settings-open #link-legend,
+body.settings-open #install {
+  visibility: hidden;
+}
+
+#settings-page {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-raised);
+  /* All the space left between the menu and the status bar, with the same margins as the info window. */
+  display: flex;
+  pointer-events: auto;
+  background: var(--window);
+}
+
+#settings-page[hidden] {
+  display: none;
+}
+
+#settings-window {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#settings-topics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 170px;
+  padding: var(--space-16) var(--space-10);
+  /* The thin rule between the table of contents and the options. */
+  border-right: 1px solid var(--line);
+}
+
+#settings-topics button {
+  border: none;
+  text-align: left;
+  padding: var(--space-6) var(--space-12);
+  color: var(--muted);
+}
+
+#settings-topics button.selected {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#settings-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-16) var(--space-24) var(--space-24);
+}
+
+#settings-body h2 {
+  margin: var(--space-4) 0 var(--space-16);
+  font-size: var(--text-xxl);
+  font-weight: var(--weight-strong);
+}
+
+/* The big titles inside a topic (Controls: Mouse, Keyboard), each above a thin rule. */
+#settings-body h3 {
+  margin: var(--space-8) 0 var(--space-16);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
+}
+
+#settings-body h3 ~ h3 {
+  margin-top: var(--space-24);
+}
+
+#settings-body .setting {
+  margin-bottom: var(--space-16);
+}
+
+#settings-body .setting.disabled {
+  opacity: 0.45;
+}
+
+#settings-body .setting-label {
+  margin-bottom: var(--space-6);
+  font-weight: var(--weight-strong);
+}
+
+#settings-body .setting-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+#settings-body .choices.column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+#settings-body .setting.disabled button:disabled {
+  opacity: 1;
+}
+
+/* Storage: the space taken in one bar, then each part with its colour, its size, its share and, for a cache, "Clear". */
+#settings-body .storage {
+  max-width: 760px;
+}
+
+.storage-total {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-8);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
+}
+
+.storage-bar {
+  display: flex;
+  gap: var(--space-2);
+  height: var(--space-24);
+  margin-bottom: var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-s);
+}
+
+/* A part too small to be seen keeps a thin line. */
+.storage-bar > span {
+  flex: 0 0 var(--space-4);
+}
+
+.storage-row {
+  display: grid;
+  grid-template-columns: var(--space-16) minmax(0, 1fr) 70px 50px 74px;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 52px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.storage-row > i {
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: var(--radius-xs);
+}
+
+.storage-row b {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.storage-row span {
+  color: var(--text-soft);
+}
+
+.storage-row .storage-number {
+  color: var(--text);
+  text-align: right;
+}
+
+.storage-row button {
+  justify-self: end;
+  border-color: var(--muted);
+}
+
+:is(.storage-bar, .storage-row) > .storage-textures { background: var(--added); }
+:is(.storage-bar, .storage-row) > .storage-apps { background: var(--accent); }
+:is(.storage-bar, .storage-row) > .storage-view { background: var(--success); }
+:is(.storage-bar, .storage-row) > .storage-yours { background: var(--environment-import); }
+
+/* Transparency: the settings, and on their right the picture to try them. */
+#settings-body .transparency-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-32);
+}
+
+/* The terrain detail: its slider on the left, the teapot preview on the right. */
+#settings-body .terrain-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  margin-bottom: var(--space-8);
+}
+
+#settings-body .terrain-detail-preview {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 220px;
+}
+
+#settings-body .terrain-detail-preview canvas {
+  width: 220px;
+  height: 150px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--soft);
+}
+
+#settings-body .terrain-detail-preview span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+#settings-body .dither-preview {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  image-rendering: pixelated;
+}
+
+#settings-body .mouse-layouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+}
+
+#settings-body .mouse-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  width: 170px;
+  padding: var(--space-16) var(--space-10) var(--space-10);
+  color: var(--muted);
+}
+
+#settings-body .mouse-layout .mouse-picture {
+  color: var(--text);
+}
+
+#settings-body .mouse-layout.pressed {
+  border-color: var(--faint);
+  background: var(--soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--faint);
+}
+
+#settings-body .zoom-speed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+#settings-body .zoom-speed input[type="range"] {
+  width: 260px;
+  accent-color: var(--muted);
+}
+
+#settings-body .zoom-speed-value {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+#settings-body .zoom-test {
+  position: relative;
+  width: 200px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--soft);
+}
+
+#settings-body .zoom-test svg {
+  transition: transform 80ms linear;
+}
+
+/* The zoom and move speeds: the two sliders on the left, their one test area on the right. */
+#settings-body .view-speeds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
+}
+
+#settings-body .view-speed-sliders .setting:last-child {
+  margin-bottom: 0;
+}
+
+#settings-body .view-speeds .zoom-test {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* While dragged, the cube follows the cursor at once. */
+#settings-body .view-speeds .zoom-test.dragging {
+  cursor: grabbing;
+}
+
+#settings-body .view-speeds .zoom-test.dragging svg {
+  transition: none;
+}
+
+#settings-body .zoom-test-hint {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+#settings-body .mouse-legend {
+  display: flex;
+  gap: var(--space-24);
+  margin-bottom: var(--space-10);
+  color: var(--muted);
+}
+
+#settings-body .mouse-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#settings-body .hotkeys {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: var(--space-6) var(--space-24);
+  align-items: center;
+  margin-bottom: var(--space-16);
+}
+
+#settings-body .hotkeys button {
+  min-width: 64px;
+  font-family: var(--font-mono);
+}
+
+#settings-body .hotkeys button.recording {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-family: inherit;
+}
+
+/* The risky mode, last in About: apart, in a red frame. */
+#settings-body .risky-zone {
+  margin-top: var(--space-24);
+  padding: var(--space-4) var(--space-16) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+}
+
+#settings-body .risky-zone h3 {
+  color: var(--danger-text);
+}
+
+
+#settings-body .folder-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+#settings-body .folder-path {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+/* The Parameters' "AI assistant": the AI apps, one row each (name, state, Link or Unlink), then the settings to copy. */
+#settings-body .ai-apps {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  margin-bottom: var(--space-8);
+}
+
+#settings-body .ai-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px 90px;
+  align-items: center;
+  padding: var(--space-8) var(--space-12);
+}
+
+#settings-body .ai-app + .ai-app {
+  border-top: 1px solid var(--line);
+}
+
+#settings-body .ai-app-state {
+  color: var(--muted);
+}
+
+#settings-body .ai-app.linked .ai-app-state {
+  color: var(--success-text);
+}
+
+#settings-body .ai-app.absent {
+  color: var(--faint);
+}
+
+#settings-body .ai-app.absent .ai-app-state {
+  color: var(--faint);
+}
+
+#settings-body .ai-problem {
+  color: var(--danger-text);
+}
+
+#settings-body .ai-settings {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+#settings-body .ai-settings-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  background: var(--soft);
+  border-radius: var(--radius-m);
+  padding: var(--space-8);
+}
+
+#settings-body .ai-settings button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+
+/* The buttons and toggles of the menu are square. */
+#menu .icon-button {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+
+.popover label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+#stage {
+  width: 190px;
+}
+
+#info-toggle {
+  margin-left: var(--space-4);
+}
+
+/* The slice's tag: a small bright red label with the scalpel, at the middle of the plane. */
+.slice-tag {
+  position: absolute;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-colour);
+  background: var(--slice);
+  border: 1px solid var(--slice);
+  border-radius: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.slice-tag:hover:not(:disabled) {
+  background: var(--slice-strong);
+}
+
+.slice-tag.selected {
+  outline: 2px solid var(--text);
+}
+
+.slice-tag[hidden] {
+  display: none;
+}
+
+/* Pushes the toggles and Parameters (and View's modes) to the right of the menu, in every environment. */
+.menu-spacer {
+  flex: 1;
+}
+
+/* The tool bar's buttons of one mode only (Boxes: the source mode), hidden in the others. */
+#tools .icon-button[hidden] {
+  display: none;
+}
+
+/* Icons are in greys: a pressed button (a toggle that is on, the current tool) is darker, on a light grey background. */
+/* A toggle that is off (what it shows is hidden) is crossed out with a "/". */
+.icon-button.toggle {
+  position: relative;
+}
+
+.icon-button.toggle:not(.pressed)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 0 1.5px var(--panel);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.icon-button.pressed {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+
+/* ---------- middle: tools, 3D view, info ---------- */
+
+main {
+  flex: 1;
+  position: relative;
+  z-index: var(--layer-panel);
+  display: flex;
+  min-height: 0;
+  margin: var(--space-8);
+  /* Clicks between the floating windows reach the 3D view below. */
+  pointer-events: none;
+}
+
+#tools,
+#info,
+#create-info {
+  position: relative;
+  z-index: var(--layer-panel);
+  pointer-events: auto;
+}
+
+#tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  margin-right: var(--space-8);
+  align-self: flex-start;
+}
+
+/* A line between the tools and the isolate toggle. */
+#tools .tool-separator {
+  height: 1px;
+  margin: var(--space-4) var(--space-4);
+  background: var(--line);
+}
+
+#tools .icon-button {
+  width: var(--tool-size);
+  height: var(--tool-size);
+}
+
+#view {
+  position: fixed;
+  z-index: var(--layer-view);
+  inset: 0 0 var(--status-height) 0;
+  pointer-events: auto;
+}
+
+/* How the camera moves: under the menu, in the middle of what the floating windows leave of the view (`--view-middle`,
+   from the window's left edge: viewer.ts `updateViewCenter`). */
+#camera-modes {
+  position: absolute;
+  z-index: var(--layer-panel);
+  top: 0;
+  left: calc(var(--view-middle, 50vw) - var(--space-8));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--panel-glass);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+#camera-modes button.selected {
+  background: var(--pressed);
+  box-shadow: none;
+}
+
+/* The keys of the first person, for ten seconds: the link legend's place and look. */
+#first-person-keys {
+  position: fixed;
+  z-index: var(--layer-raised);
+  left: 50%;
+  bottom: calc(var(--status-height) + var(--space-12));
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-16);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-m);
+  background: var(--panel-glass);
+  box-shadow: var(--shadow-floating);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#first-person-keys[hidden],
+.first-person-keys-shown #link-legend {
+  display: none;
+}
+
+#first-person-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+/* The legend of the link lines: a small card at the bottom middle of the view, one row per colour drawn. */
+#link-legend {
+  position: fixed;
+  z-index: var(--layer-raised);
+  left: 50%;
+  bottom: calc(var(--status-height) + var(--space-12));
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-16);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-m);
+  background: var(--panel-glass);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-xs);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+#link-legend .link-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#link-legend .link-legend-line {
+  width: 16px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+}
+
+/* Floating labels above the 3D view, below the floating windows: box numbers (box mode), tool icons (voxel mode). */
+#floating-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#floating-labels[hidden] {
+  display: none;
+}
+
+#floating-labels svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#floating-labels line {
+  stroke: var(--info);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+/* A label has the colour of its element, white text or icon, square corners; the selected one gets a dark frame. */
+.floating-label {
+  --label-color: var(--info);
+  position: absolute;
+  width: 28px;
+  height: 18px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  color: var(--on-colour);
+  background: var(--label-color);
+  border: 1px solid var(--label-color);
+  border-radius: 0;
+  box-shadow: var(--shadow-floating);
+  pointer-events: auto;
+}
+
+.floating-label[hidden] {
+  display: none;
+}
+
+/* A label scales from its top-left corner (its place is computed at its scaled size). */
+.floating-label {
+  transform-origin: 0 0;
+}
+
+/* Far away, a label is only a small square of its colour. */
+/* Labels above dots (dots may overlap anything; labels never overlap each other). */
+.floating-label {
+  z-index: var(--layer-panel);
+}
+
+#floating-labels .floating-label.dot {
+  z-index: var(--layer-view);
+  width: 8px;
+  height: 8px;
+  font-size: 0;
+  box-shadow: none;
+}
+
+#floating-labels .floating-label.dot svg {
+  display: none;
+}
+
+.floating-label:hover:not(:disabled) {
+  background: var(--label-color);
+  filter: brightness(0.88);
+}
+
+.floating-label.tool {
+  width: 22px;
+  height: 22px;
+}
+
+.floating-label.role-add {
+  --label-color: var(--success);
+}
+
+.floating-label.role-dig {
+  --label-color: var(--danger);
+}
+
+.floating-label.role-hint {
+  --label-color: var(--muted);
+}
+
+.floating-label.added {
+  --label-color: var(--added);
+}
+
+/* With "Show mod" on, what the mod adds or changes has a red ring. */
+#floating-labels.show-mod .floating-label.modded {
+  box-shadow: 0 0 0 2px var(--mod);
+}
+
+/* With "Mod highlight" on, the original level's labels have a blue-violet ring. */
+#floating-labels.show-mod .floating-label:not(.modded) {
+  box-shadow: 0 0 0 2px var(--original);
+}
+
+.floating-label.selected {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  z-index: var(--layer-panel);
+}
+
+/* A region's tag (editor/viewer/regionBlock.ts): the label's look, its colour, its name (as wide as viewer.ts
+   `regionTagWidth` measures it; a long one ends with "…"). Neither the mod's ring nor the original's: it is not exported. */
+.floating-label.region-tag {
+  width: var(--tag-width, auto);
+  padding: 0 var(--space-6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.floating-label.region-tag:not([hidden], .dot) {
+  display: block;
+  line-height: 16px;
+  text-align: center;
+}
+
+#floating-labels.show-mod .floating-label.region-tag {
+  box-shadow: var(--shadow-floating);
+}
+
+#floating-labels.show-mod .floating-label.region-tag.dot {
+  box-shadow: none;
+}
+
+/* Far away, its square is the other labels' size. */
+#floating-labels .floating-label.region-tag.dot {
+  padding: 0;
+}
+
+/* A Trigger area's tag: its name in its colour, on the panels' white, so that it does not read as a region's. */
+.floating-label.region-tag.area-tag:not(.dot) {
+  color: var(--label-color);
+  background: var(--panel);
+}
+
+.floating-label.region-tag.area-tag:not(.dot):hover:not(:disabled) {
+  background: var(--panel);
+}
+
+/* A Barrel's distance, a camera's name, the point it looks at: the region tag's look, in the mods' red. */
+.floating-label.following-tag {
+  --label-color: var(--mod);
+}
+
+/* The distance of one of the game's own barrels, in View. */
+.floating-label.following-tag.original {
+  --label-color: var(--original);
+}
+
+/* The distance of a barrel that shoots straight, its shot's colour. */
+.floating-label.following-tag.straight {
+  --label-color: var(--shot-straight);
+}
+
+#view canvas {
+  display: block;
+}
+
+/* The game's frame while the view looks through a camera (editor/renderer/viewer.ts `lookThrough`): what is outside is
+   dimmed, and the view does not get the mouse. */
+#camera-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#camera-frame > div {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--mod);
+  box-shadow: 0 0 0 9999px var(--scrim);
+}
+
+#info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* A third of the free width; the 3D view centres itself on the two thirds left (see updateViewCenter). */
+  width: var(--panel-width);
+  min-width: var(--panel-min-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#info[hidden] {
+  display: none;
+}
+
+/* Create's info window: the same place and size as View's, and the same two tabs (the list of what the mod holds, the
+   properties of the copy selected). */
+#create-info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--panel-width);
+  min-width: var(--panel-min-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#create-info[hidden] {
+  display: none;
+}
+
+#create-items {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: var(--space-8);
+}
+
+/* A pinned line: a small pin before its name; red for the two tunnels alone (pinned for good). */
+#create-items .pinned svg {
+  margin-right: var(--space-4);
+  vertical-align: -1px;
+  color: var(--muted);
+}
+
+#create-items .tunnel svg {
+  color: var(--mod);
+}
+
+/* The pin of the selected copy: a small square with its icon, in the top right corner of the Properties (it stays
+   there while they scroll); the name leaves it room. */
+#create-tab-properties {
+  position: relative;
+}
+
+#create-details .pin-button {
+  position: absolute;
+  top: var(--space-10);
+  right: var(--space-12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  color: var(--muted);
+}
+
+#create-details .pin-button.pressed {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#create-details h2.pinnable {
+  padding-right: calc(var(--small-button) + var(--space-8));
+}
+
+/* A tunnel's direction, typed in degrees. */
+#create-details .direction-input {
+  width: 7em;
+}
+
+/* A copy's settings for the terrain preview and the patcher: its cell size, how deep its rains dig. */
+#create-details .shown-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+
+#create-details :is(.dig-depth, .priority, .arc-height) {
+  width: 6em;
+}
+
+/* A Barrel's flight: a checkbox and its name on each row. */
+#create-details .barrel-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+/* What a Barrel shoots to: the word, and the list that fills the row. */
+#create-details .barrel-target {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-6);
+}
+
+#create-details .barrel-target select {
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-s);
+}
+
+/* What the choice above means. */
+#create-details .choice-help {
+  margin: 0 0 var(--space-10);
+  color: var(--text-soft);
+}
+
+/* The return camera's checkbox stands above the camera's own segmented control. */
+#create-details .barrel-check:has(#same-as-intro) {
+  margin-bottom: var(--space-10);
+}
+
+
+/* A return camera that shows the intro's view: the intro's settings, greyed. */
+#create-details .same-as-intro {
+  opacity: var(--disabled-opacity);
+}
+
+#create-details .same-as-intro :disabled {
+  opacity: 1;
+}
+
+/* A World mood block's mood (editor/renderer/viewer.ts, worldResetMoodChoice): its profile, a preview (a sphere and
+   three cubes, editor/viewer/moodControls.ts), then one line per setting: its name, a colour and a slider (or a slider
+   alone), the value, a button back to the level's value. */
+#create-details .mood-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-12);
+}
+
+#create-details .mood-settings-title {
+  color: var(--muted);
+}
+
+#create-details .mood-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+#create-details .mood-lines {
+  display: grid;
+  /* The values column has a fixed width (the widest value, "5000 m"): a value whose number of digits changes must
+     not move the sliders. */
+  grid-template-columns: auto 1fr 7ch auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+#create-details .mood-line {
+  display: contents;
+}
+
+/* "No mist, no haze": a line of its own above the mist and the haze, both greyed when it is ticked. */
+#create-details .mood-clear-air {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-8);
+  margin-top: var(--space-8);
+}
+
+#create-details .mood-clear-air .muted {
+  grid-column: 2;
+}
+
+/* "Not affected by rain": the last line of an element's materials, under a thin line; its help below its name. */
+#create-details .rain-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-8);
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+
+#create-details .rain-choice .muted {
+  grid-column: 2;
+}
+
+#create-details .mood-line.disabled > * {
+  opacity: var(--disabled-opacity);
+}
+
+#create-details .mood-name {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-details .mood-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+#create-details .mood-inputs input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-details .mood-inputs input[type="color"] {
+  flex: none;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: none;
+}
+
+#create-details .mood-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+#create-details .mood-reset {
+  padding: var(--space-2);
+}
+
+/* A custom rain's settings (editor/renderer/viewer.ts `showCustomRainDetails`): name, control, value; the values
+   column has a fixed width so that a value whose number of digits changes never moves the sliders; the names column
+   too, so that the sliders of every section start at the same place. */
+#create-details .rain-lines {
+  display: grid;
+  grid-template-columns: minmax(10rem, auto) 1fr 7ch;
+  align-items: center;
+  /* A panel's inner gap (DESIGN.md, Spacing): the controls never touch. */
+  gap: var(--space-8);
+}
+
+#create-details .rain-line {
+  display: contents;
+}
+
+/* A block's Form: tiles of a picture and a name, four a row, a new row as more come. */
+#create-details .form-tiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+#create-details .form-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-6) var(--space-2) var(--space-4);
+  border-radius: var(--radius-m);
+  font-size: var(--text-xs);
+  color: var(--text-soft);
+}
+
+#create-details .form-tile svg {
+  color: var(--muted);
+}
+
+#create-details .form-tile[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#create-details .form-tile[aria-pressed="true"] svg {
+  color: var(--text);
+}
+
+#create-details .rain-name {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-details .rain-line input[type="range"],
+#create-details .rain-line select {
+  min-width: 0;
+  width: 100%;
+}
+
+#create-details .rain-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+#create-details .rain-number {
+  width: 9ch;
+}
+
+#create-details .rain-material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* A copied piece's material slot: one square (the game material's picture with the Render on, else the slot's colour),
+   its name, then the game's material it takes (a button that opens the material window,
+   editor/renderer/materialPicker.ts; it takes the rest). */
+#create-details .piece-material-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-2) var(--space-8);
+  text-align: left;
+}
+
+#create-details .piece-material-choice > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A material's square as its picture (the Render on): the swatch's size and frame, the picture inside. */
+.material-swatch-picture {
+  display: block;
+  overflow: hidden;
+}
+
+.piece-material-square {
+  display: contents;
+}
+
+#create-details .piece-material-picture,
+.material-thumbnail,
+.material-sheet-picture {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: var(--soft);
+  border-radius: var(--radius-xs);
+}
+
+#create-details .piece-material-picture {
+  width: 24px;
+  height: 24px;
+}
+
+:is(#create-details .piece-material-picture, .material-swatch-picture, .material-thumbnail, .material-sheet-picture) canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The material window: the world at the top, the materials on the left (by type), the sheet on the right. */
+.material-dialog {
+  background: var(--panel);
+  width: min(920px, calc(100vw - 64px));
+  height: min(640px, calc(100vh - 64px));
+}
+
+.material-world {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+}
+
+.material-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 280px;
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.material-grid {
+  overflow-y: auto;
+  padding-right: var(--space-8);
+}
+
+.material-grid h4,
+.material-sheet h4,
+.material-facts h4 {
+  margin: var(--space-12) 0 var(--space-6);
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  color: var(--text-soft);
+}
+
+.material-grid h4:first-child {
+  margin-top: 0;
+}
+
+.material-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--space-6);
+}
+
+.material-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  font-size: var(--text-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+}
+
+.material-cell {
+  position: relative;
+}
+
+/* The "Edible" tag after a material's name: a small green tag (as the patcher's "Installed" badge). */
+.edible-mark {
+  flex: none;
+  display: inline-block;
+  margin-left: var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--success-soft);
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* A material DK does not eat (as the patcher's "Not installed" badge). */
+.edible-mark.no {
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.edible-mark[hidden] {
+  display: none;
+}
+
+/* Holds a tag shown once the game's palettes are read: no box of its own. */
+.edible-holder {
+  display: contents;
+}
+
+/* In the window's grid: over the picture's top right corner. */
+.material-cell .edible-mark {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  margin-left: 0;
+}
+
+.material-cell.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.material-thumbnail {
+  width: 56px;
+  height: 56px;
+}
+
+.material-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.material-sheet {
+  overflow-y: auto;
+  padding-left: var(--space-16);
+  border-left: 1px solid var(--line);
+}
+
+.material-sheet h3 {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-xl);
+}
+
+.material-sheet-picture {
+  width: 128px;
+  height: 128px;
+  margin-bottom: var(--space-12);
+}
+
+.material-sheet dl,
+.material-facts dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+
+.material-sheet dt,
+.material-facts dt {
+  color: var(--muted);
+}
+
+.material-sheet dd,
+.material-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A material's sheet where it is used (Properties, Import): a fold under its row, the window's facts in small. */
+.material-info {
+  margin: var(--space-4) 0 var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--soft);
+  font-size: var(--text-s);
+}
+
+.material-info > summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-weight: var(--weight-strong);
+}
+
+.material-info[hidden] {
+  display: none;
+}
+
+.material-info .material-facts {
+  margin-top: var(--space-6);
+}
+
+.material-info .material-facts h4 {
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: var(--text-s);
+}
+
+/* A colour's square before its name, in a material's sheet. */
+.material-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
+.material-sheet p {
+  margin: 0;
+}
+
+.material-warning {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.material-warning:empty {
+  display: none;
+}
+
+/* A choice in the Properties: which part to edit (a RecycleVoxel's box A or B, a Barrel or its landing…), a type. */
+#create-details .choices {
+  margin-bottom: var(--space-8);
+}
+
+#create-details .rain-line .choices {
+  margin-bottom: 0;
+}
+
+/* A RecycleVoxel box's place, turn and size typed in (x, y, z side by side). */
+
+#create-details .vector-fields {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  margin-block: var(--space-2);
+}
+
+#create-details .vector-input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+
+#create-details .vector-letter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--muted);
+}
+
+/* A camera's Properties (DESIGN.md "Camera"): its name in the title's place, the picture of what it shows, its buttons. */
+#create-details .camera-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-right: calc(var(--small-button) + var(--space-8));
+  color: var(--muted);
+}
+
+#create-details .camera-title input {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-strong);
+}
+
+#create-details .camera-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-s);
+}
+
+#create-details .camera-buttons {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+#create-details .camera-buttons button {
+  flex: 1;
+}
+
+#create-details .camera-buttons button.pressed {
+  background: var(--pressed);
+}
+
+#create-details .camera-place {
+  display: block;
+}
+
+#create-details .camera-place .vector-fields {
+  margin: 0;
+}
+
+#create-details .camera-reach {
+  margin: var(--space-6) 0 0;
+}
+
+/* The selected copy, as View's Properties show an element. */
+#create-details {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+:is(#info-tabs, #create-info-tabs) {
+  margin: var(--space-10) var(--space-10) 0;
+}
+
+:is(#info-tabs, #create-info-tabs) button {
+  flex: 1;
+}
+
+#tab-list,
+#tab-properties,
+#create-tab-list,
+#create-tab-properties {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#tab-list[hidden],
+#tab-properties[hidden],
+#create-tab-list[hidden],
+#create-tab-properties[hidden],
+#create-tab-dialogue[hidden] {
+  display: none;
+}
+
+/* Create's Dialogue tab: Export and Import at the top, the language shown, then each line (when, its switch, its text). */
+#create-tab-dialogue {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#create-dialogue {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+#create-dialogue h2 {
+  font-size: var(--text-xl);
+  margin: var(--space-10) 0 var(--space-6);
+  word-break: break-word;
+}
+
+#create-dialogue h3 {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: var(--space-16) 0 var(--space-4);
+}
+
+#create-dialogue .dialogue-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+#create-dialogue .dialogue-tools button {
+  flex: 1;
+}
+
+#create-dialogue .dialogue-language-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+#create-dialogue .dialogue-language-row + .dialogue-language-row {
+  margin-top: var(--space-6);
+}
+
+#create-dialogue :is(select, input) {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+}
+
+#create-dialogue :is(select, input):focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+#create-dialogue .dialogue-language {
+  flex: 1;
+  min-width: 0;
+}
+
+/* When a line is said: the Script blocks that make it (plain links), or "Not said yet" and "Add a Script". */
+#create-dialogue .dialogue-said-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-6);
+}
+
+/* What a conversation shows: its camera, when it comes back, the scripts it starts (name at the left, field at the right). */
+#create-dialogue .dialogue-scene {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+#create-dialogue .dialogue-scene > .muted {
+  line-height: var(--control-height);
+}
+
+.scene-script {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--control-height);
+}
+
+.scene-script > svg {
+  flex: none;
+  color: var(--environment-script);
+}
+
+.scene-script > span {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-dialogue .dialogue-switch {
+  width: 100%;
+  margin-bottom: var(--space-6);
+}
+
+#create-dialogue .dialogue-line-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+#create-dialogue .dialogue-text {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-dialogue .dialogue-count {
+  min-width: 4em;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A conversation's line: a text area (its pages separated by an empty line), its count under it on the right. */
+#create-dialogue .dialogue-conversation-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+#create-dialogue .dialogue-conversation {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  resize: vertical;
+}
+
+#create-dialogue .dialogue-conversation:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+#create-dialogue .dialogue-conversation-box .dialogue-count {
+  align-self: flex-end;
+}
+
+#create-dialogue .dialogue-count.over {
+  color: var(--danger-text);
+}
+
+#create-dialogue .dialogue-overview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+#create-dialogue .dialogue-overview dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-dialogue .dialogue-overview dd {
+  margin: 0;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+#create-dialogue .dialogue-overview dd.over {
+  color: var(--danger-text);
+}
+
+#search,
+#create-search {
+  margin: var(--space-10);
+}
+
+/* Create's list sorted "By name" or "By region": a segmented control under the search, across the window. */
+#create-tab-list .list-sort {
+  margin: 0 var(--space-10) var(--space-6);
+}
+
+#create-tab-list .list-sort > button {
+  flex: 1;
+}
+
+/* By region: a region's fold, its square of colour before its name; "Outside regions" in grey. */
+#create-items .region-group > summary .list-swatch {
+  margin-right: 0;
+}
+
+#create-items .region-group.outside > summary .group-name {
+  color: var(--muted);
+}
+
+#results {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: var(--space-8);
+}
+
+:is(#results, #create-items, #create-details .region-inside) div,
+#details .link {
+  padding: var(--space-2) var(--space-12);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(#results, #create-items) .added {
+  color: var(--added-text);
+}
+
+/* Elements with the same name, in a fold: its name and how many; inside, each one by its number and place. */
+:is(#results, #create-items) .result-group > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-2) var(--space-12);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:is(#results, #create-items) .result-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small chevron: it points down when the fold is open. */
+:is(#results, #create-items) .result-group > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--space-2) 0 calc(-1 * var(--space-4));
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+
+:is(#results, #create-items) .result-group[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+:is(#results, #create-items) .result-group > summary:hover {
+  background: var(--soft);
+}
+
+:is(#results, #create-items) .result-group .group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(#results, #create-items) .result-group .group-count {
+  margin-left: auto;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--pressed);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* A row of the list (View and Create alike): its material's colour, its name, then lighter, at the right, its kind. */
+:is(#results, #create-items, #create-details .region-inside) .list-row {
+  display: flex;
+  align-items: center;
+}
+
+:is(#results, #create-items, #create-details .region-inside) .row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The "MOD" mark: the mod's elements over a game world ("Risk it"), in the list and the Properties' title. */
+.mod-mark {
+  flex: none;
+  display: inline-block;
+  margin-right: var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--mod-soft);
+  color: var(--mod);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+
+/* In a fold's title the gap already spaces it. */
+.result-group > summary .mod-mark {
+  margin-right: 0;
+}
+
+:is(#results, #create-items, #create-details .region-inside) .element-kind {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+:is(#results, #create-items) .element-kind + .group-count {
+  margin-left: 0;
+}
+
+:is(#results, #create-items) .result-group > div {
+  padding-left: var(--space-32);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(#results, #create-items) div.selected {
+  background: var(--pressed);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+
+/* Create's groups of copies: the fold's title selected when the whole group is; its rows read as the list's own. */
+:is(#results, #create-items) .copy-group > summary.selected {
+  background: var(--pressed);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+
+/* A row dragged onto a group: it stays in place, faded; the group's title is outlined while it is over it. */
+#create-items .list-row.dragged {
+  opacity: 0.5;
+}
+
+#create-items .copy-group > summary.drop-target {
+  outline: 2px solid var(--environment);
+  outline-offset: -2px;
+}
+
+:is(#results, #create-items) .copy-group > summary > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+:is(#results, #create-items) .copy-group > div {
+  color: var(--text);
+  font-variant-numeric: normal;
+}
+
+:is(#results, #create-items) .result-group.added > summary,
+:is(#results, #create-items) .result-group > div.added {
+  color: var(--added-text);
+}
+
+:is(#results, #create-items, #create-details .region-inside) div:hover,
+#details .link:hover {
+  background: var(--soft);
+}
+
+#details {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+:is(#details, #create-details) h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-6);
+  word-break: break-word;
+}
+
+:is(#details, #create-details) h3 {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: var(--space-16) 0 var(--space-4);
+}
+
+/* The Properties' titles are accordions (editor/renderer/propertyFolds.ts): a click folds the title's part shut or opens
+   it; the chevron, as the catalogue's, points right when shut, down when open. */
+:is(#details, #create-details) h3.fold-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: calc(-1 * var(--space-6));
+  margin-right: calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  user-select: none;
+}
+
+:is(#details, #create-details) h3.fold-title::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 120ms;
+}
+
+:is(#details, #create-details) .fold.shut > h3.fold-title::before {
+  transform: rotate(-45deg);
+}
+
+:is(#details, #create-details) h3.fold-title:hover {
+  background: var(--soft);
+}
+
+:is(#details, #create-details) h3.fold-title:focus-visible {
+  background: var(--environment-soft);
+  outline: none;
+}
+
+/* A checkbox in a title (the relief on or off), before its name. */
+:is(#details, #create-details) h3 .fold-check {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* A part turned off (the relief): its settings greyed, kept as they are. */
+:is(#details, #create-details) .fold-body .off {
+  opacity: 0.45;
+}
+
+/* The open mod's details, editable (when nothing is selected). */
+:is(#details, #create-details, #export-content) .mod-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* The "Sublayer name n" fields, one per layer: spaced as the form's own fields. */
+:is(#details, #create-details, #export-content) .mod-form-names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+:is(#details, #create-details, #export-content) .mod-form-names:empty {
+  display: none;
+}
+
+:is(#details, #create-details, #export-content) .mod-form :is(label, .mod-form-field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+:is(#details, #create-details, #export-content) .mod-form input,
+:is(#details, #create-details, #export-content) .mod-form textarea {
+  font: inherit;
+  font-size: var(--text-l);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+:is(#details, #create-details, #export-content) .mod-form textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+:is(#details, #create-details, #export-content) .mod-form .invalid {
+  border-color: var(--danger);
+}
+
+/* The buttons of the Properties (Isolate, Hide…): light grey, to stand out from the text around them. */
+#details button {
+  background: var(--pressed);
+  border-color: var(--line-strong);
+  padding: var(--space-4) var(--space-12);
+  margin-top: var(--space-4);
+}
+
+#details button:hover {
+  background: var(--hover);
+}
+
+#details button.pressed {
+  background: var(--line-strong);
+}
+
+/* The pictures of a material rainfall (editor/renderer/rainfallPictures.ts). */
+:is(#details, #create-details) .rainfall-pictures figure {
+  margin: var(--space-8) 0;
+}
+
+:is(#details, #create-details) .rainfall-pictures svg {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  background: var(--soft);
+  border-radius: var(--radius-m);
+}
+
+:is(#details, #create-details) .rainfall-pictures figcaption {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-ground {
+  fill: var(--line);
+  stroke: none;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-drop {
+  fill: var(--accent);
+  opacity: 0.75;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-grid {
+  fill: var(--muted);
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-stray {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-wet {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-dry {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-fall {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-matter {
+  fill: var(--accent);
+  opacity: 0.8;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-stamp {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-axis {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  marker-end: none;
+}
+
+#details .shown-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+
+:is(#details, #create-details) dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-10);
+  margin: 0;
+}
+
+:is(#details, #create-details) dt {
+  color: var(--muted);
+}
+
+:is(#details, #create-details) dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+#details .link {
+  padding-left: 0;
+  color: var(--accent);
+}
+
+#details .switch {
+  margin: var(--space-4) 0 var(--space-6) var(--space-12);
+  padding-left: var(--space-8);
+  border-left: 2px solid var(--line);
+}
+
+#details .added {
+  color: var(--added);
+}
+
+#details pre {
+  margin: 0;
+  font: var(--text-xs) / 1.35 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--text-soft);
+}
+
+/* A rainfall's materials (what it leaves, what it lands on): a material row after its term. */
+.rainfall-materials dd .material {
+  padding: 0;
+}
+
+/* The decor of a rain's material: the names of the game's decor models wrap. */
+.material-decor dd {
+  overflow-wrap: anywhere;
+}
+
+.material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
+}
+
+/* Where a terrain material is used: blue-violet for the original level, red for the mod (a faint ring when not). */
+.material-sides {
+  display: inline-flex;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.side-mark {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.side-mark.original {
+  background: var(--original);
+}
+
+.side-mark.mod {
+  background: var(--mod);
+}
+
+.side-mark.absent {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.material .material-sides + .count {
+  margin-left: var(--space-6);
+  /* A fixed width, so that the marks line up whatever the count. */
+  min-width: 82px;
+  text-align: right;
+}
+
+/* The colours of a terrain piece's materials, before its name in the list. */
+:is(#results, #create-items, #create-details .region-inside) .list-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-8);
+  vertical-align: 1px;
+}
+
+/* Several materials: a rainbow square. */
+:is(#results, #create-items) .list-swatch.several {
+  background: linear-gradient(135deg, var(--material-05), var(--material-03), var(--material-01), var(--material-11), var(--material-13), var(--material-10), var(--material-02));
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-dark);
+}
+
+.material .count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* ---------- status bar: thin, flat, against the bottom edge ---------- */
+
+#status-bar {
+  position: relative;
+  z-index: var(--layer-raised);
+  height: var(--status-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--text-s);
+  color: var(--muted);
+  background: var(--status);
+  border-top: 1px solid var(--line-strong);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The loading bar of a map (editor/renderer/viewer.ts, `loadProgress`). */
+#load-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#load-progress[hidden] {
+  display: none;
+}
+
+#load-progress .track {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-xs);
+}
+
+#load-progress .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--accent);
+  border-radius: var(--radius-xs);
+  transition: width 0.2s;
+}
+
+/* While the map itself is read, nothing can be counted: a short bar slides back and forth. */
+#load-progress.waiting .fill {
+  width: 30%;
+  animation: load-waiting 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes load-waiting {
+  from {
+    left: 0;
+  }
+  to {
+    left: 70%;
+  }
+}
+
+#load-progress .percent {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Saved", one second after a save gone well (by hand or by the autosave). */
+#status-text.saved {
+  color: var(--danger);
+  font-weight: var(--weight-strong);
+}
+
+#status-text {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- first start ---------- */
+
+/* No install folder: an alert over the view (no veil: the menu and the Parameters stay usable). */
+#install {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--layer-alert);
+  transform: translate(-50%, -50%);
+  max-width: 440px;
+}
+
+#install .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  border-top: 4px solid var(--added);
+}
+
+#install .card p {
+  margin: 0 0 var(--space-6);
+}
+
+#install #install-problem:empty {
+  display: none;
+}
+
+#install[hidden] {
+  display: none;
+}
+
+.card {
+  padding: var(--space-20) var(--space-24);
+  text-align: center;
+}
+
+/* The asset catalogue (editor/renderer/cataloguePanel.ts): beside the tool bar, two cards wide. */
+#catalogue {
+  position: relative;
+  z-index: var(--layer-panel);
+  flex: none;
+  width: calc(2 * var(--catalogue-card-width) + var(--space-8) + 2 * var(--space-10));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-right: var(--space-8);
+  pointer-events: auto;
+}
+
+#catalogue[hidden] {
+  display: none;
+}
+
+body.settings-open #catalogue {
+  visibility: hidden;
+}
+
+#catalogue .catalogue-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) var(--space-8);
+  border-bottom: 1px solid var(--line);
+}
+
+#catalogue .catalogue-title {
+  font-weight: var(--weight-strong);
+}
+
+#catalogue .catalogue-count {
+  color: var(--muted);
+}
+
+#catalogue .catalogue-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-8);
+  padding: var(--space-10);
+}
+
+/* A category's title (its name and how many assets it holds), across the two columns: an accordion, its chevron (as
+   the search's folds) points down while it is open. */
+#catalogue .catalogue-category {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+#catalogue .catalogue-category::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+
+#catalogue .catalogue-category[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+#catalogue .catalogue-category:hover {
+  background: var(--soft);
+}
+
+#catalogue .catalogue-category .catalogue-category-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#catalogue .catalogue-category:not(:first-child) {
+  margin-top: var(--space-8);
+}
+
+#catalogue .catalogue-category .catalogue-count {
+  font-weight: var(--weight-regular);
+}
+
+#catalogue .catalogue-empty {
+  grid-column: 1 / -1;
+  margin: var(--space-8) var(--space-4);
+}
+
+#catalogue .asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-6);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+}
+
+#catalogue .asset-card:hover {
+  border-color: var(--environment);
+}
+
+#catalogue .asset-picture {
+  aspect-ratio: 1;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-s);
+  background-color: var(--soft);
+  background-repeat: no-repeat;
+}
+
+#catalogue .asset-picture.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+#catalogue .asset-name {
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#catalogue .asset-unit,
+#catalogue .asset-from,
+#catalogue .asset-dependencies {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What a build is ("Baked together, 13 blocks") is read whole, on two lines if it must. */
+#catalogue [data-build] .asset-unit {
+  white-space: normal;
+}
+
+/* The menu of a right click in the view: placed at the mouse. */
+.popover.context-menu {
+  position: fixed;
+  top: 0;
+  min-width: 0;
+  padding: var(--space-4);
+  gap: var(--space-2);
+}
+
+.context-menu .menu-item {
+  width: 100%;
+}
+
+/* In a menu that goes down, the separator is a line across it. */
+.context-menu .menu-separator {
+  width: auto;
+  height: 1px;
+  margin: var(--space-2) 0;
+}
+
+/* A line that opens a list beside it ("File under"): its arrow at the right end. */
+.menu-item .menu-item-label {
+  flex: 1;
+  text-align: left;
+}
+
+.menu-item .menu-item-arrow {
+  color: var(--muted);
+}
+
+/* Removing an asset: a × over its card while the mouse is on it, then a question that covers the card. */
+#catalogue .asset-card {
+  position: relative;
+}
+
+#catalogue .asset-remove {
+  position: absolute;
+  top: var(--space-10);
+  right: var(--space-10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--panel-veil);
+  box-shadow: var(--shadow-floating);
+  color: var(--muted);
+  visibility: hidden;
+}
+
+#catalogue .asset-card:hover .asset-remove {
+  visibility: visible;
+}
+
+#catalogue .asset-remove:hover {
+  color: var(--mod);
+}
+
+#catalogue .asset-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--space-10);
+  border-radius: var(--radius-m);
+  background: var(--panel-veil);
+  text-align: center;
+}
+
+#catalogue .asset-confirm p {
+  margin: 0 0 var(--space-4);
+  font-weight: var(--weight-strong);
+}
+
+/* An asset used in the Create environment: a small red dot in the card's lower right corner. */
+#catalogue .asset-used {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-8);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mod);
+}
+
+/* A setting's warning in red (editor/renderer/settingsPage.ts): the terrain detail on "Full", showing all sublayers. */
+.setting-warning {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-6) var(--space-10);
+  border-left: 3px solid var(--mod);
+  border-radius: var(--radius-xs);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.setting-warning[hidden] {
+  display: none;
+}
+
+/* The View buttons of the menu (map, scenario, sublayer): wider than the square ones, with their name and, lighter,
+   what they show now. */
+#menu .view-button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#menu .view-button:hover:not(:disabled) {
+  border-color: var(--environment);
+}
+
+#menu .view-button:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+#menu .view-button .view-button-name {
+  font-weight: var(--weight-strong);
+}
+
+#menu .view-button .view-button-value {
+  color: var(--environment);
+}
+
+#menu .view-button .view-button-value[hidden] {
+  display: none;
+}
+
+#menu .view-button .chevron {
+  opacity: 0.6;
+}
+
+/* Their lists: one choice per line, its name and, lighter, a line under it. */
+#menu .choice-popover {
+  min-width: var(--menu-min-width);
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding: var(--space-6);
+  gap: var(--space-2);
+}
+
+/* A line with a name and a detail under it: a little more air. */
+#menu .choice-popover .choice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-12);
+  white-space: normal;
+}
+
+#menu .choice-popover .choice-name {
+  font-weight: var(--weight-strong);
+}
+
+#menu .choice-popover .choice-detail {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  max-width: 340px;
+}
+
+/* The kind of map, above View's map list: it stays in sight while the maps scroll. */
+#menu .choice-popover .map-kind {
+  position: sticky;
+  top: calc(-1 * var(--space-6));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+#menu .choice-popover .map-kind select {
+  font-size: var(--text-m);
+}
+
+#menu .choice-popover p {
+  margin: var(--space-6) var(--space-10);
+}
+
+/* Load, after the three View buttons: offered (blue) when the choice differs from what is loaded. */
+#menu .view-load {
+  height: var(--control-height);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-m);
+  font-weight: var(--weight-strong);
+}
+
+#menu .view-load.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+}
+
+#menu .view-load:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+/* Create's Bake, at the right of the menu before the modes: a plain button with its name. */
+#menu .menu-text-button {
+  height: var(--control-height);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-m);
+}
+
+#menu .menu-text-button:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+/* "Risk it" (the risky mode): after Load, in the danger colour. */
+#menu .risk-it {
+  border-color: var(--danger);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+}
+
+#menu .risk-it:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--on-colour);
+}
+
+/* A choice not loaded yet: its value in italics. */
+#menu .view-button.not-loaded .view-button-value {
+  font-style: italic;
+}
+
+/* A button of the menu hidden in this environment (the mod buttons in View): its own display rule must not show it. */
+#menu > [hidden] {
+  display: none;
+}
+
+/* Each environment is a tool of its own: an element with `data-env` shows only in the environments it names (its menu
+   buttons, its tools, its info window); the ids in :is() let this win over each element's own display rule. */
+body.env-view :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="view"]),
+body.env-create :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="create"]),
+body.env-export :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="export"]),
+body.env-import :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="import"]),
+body.env-script :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="script"]) {
+  display: none;
+}
+
+/* The environment in use gives its colour to the buttons and highlights. */
+body.env-create {
+  --environment: var(--environment-create);
+  --environment-soft: var(--environment-create-soft);
+}
+
+.environment-create {
+  color: var(--environment-create);
+  background: var(--environment-create-soft);
+}
+
+#menu .environment-create:hover:not(:disabled),
+.environment-popover .environment-create:hover:not(:disabled) {
+  border-color: var(--environment-create);
+  background: var(--environment-create-soft);
+}
+
+/* In Create, the catalogue's cards are picked (or dragged into the view) to place copies; the one being placed is outlined. */
+#catalogue .asset-card.pickable {
+  cursor: pointer;
+}
+
+#catalogue .asset-card.armed {
+  border-color: var(--environment);
+  box-shadow: 0 0 0 2px var(--environment);
+}
+
+/* A card being dragged into the view stays in place, faded. */
+#catalogue .asset-card.dragged {
+  opacity: 0.5;
+}
+
+/* A dialog that asks a value (a new category's name): the field, then Cancel and the action at the right. */
+.category-dialog .category-name {
+  width: 100%;
+}
+
+
+.new-kinds {
+  display: flex;
+  gap: var(--space-12);
+}
+
+/* A kind of mod to make: its picture, its name, what it is; hovered and focused in the environment's colour. */
+.new-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  width: var(--choice-card-width);
+  padding: var(--space-16) var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  text-align: center;
+  white-space: normal;
+}
+
+.new-kind:hover:not(:disabled),
+.new-kind:focus-visible {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+  outline: none;
+}
+
+.new-kind-picture {
+  width: 96px;
+  height: 72px;
+}
+
+/* The pictures are in greys only: the limits light, the tunnels dark, the island between. */
+.new-kind-picture .limit {
+  stroke: var(--line-strong);
+}
+
+.new-kind-picture .tunnel {
+  stroke: var(--text);
+}
+
+.new-kind-picture .island {
+  stroke: var(--muted);
+}
+
+.new-kind-name {
+  font-weight: var(--weight-strong);
+}
+
+.new-kind-detail {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* The pose of a selected NPC (editor/renderer/npcPosePicture.ts), in View's and Create's Properties. */
+.npc-pose figure {
+  margin: var(--space-8) 0;
+}
+
+.npc-pose .pose-picture {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: grab;
+  touch-action: none;
+}
+
+.npc-pose .pose-picture:active {
+  cursor: grabbing;
+}
+
+.npc-pose .pose-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+/* Square, its icon alone: the Properties' own button padding (#details button) would leave the icon no room. */
+:is(#details, #create-details) .npc-pose .pose-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+}
+
+:is(#details, #create-details) .npc-pose .pose-play[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.npc-pose .pose-frame {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.npc-pose figcaption {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.npc-pose .pose-ground {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.npc-pose .pose-bone {
+  stroke: var(--text-soft);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.npc-pose .pose-animation {
+  margin-top: var(--space-8);
+  max-width: 100%;
+}
+
+.npc-pose .pose-wait {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Create: the wait chosen, previewed, and the button that gives it to the copy. */
+.npc-pose .pose-wait-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+
+/* The Select tool's selection box (a drag from an empty place of the view): a thin frame in the environment's colour
+   over a light veil of it; it never takes the mouse. */
+.selection-box {
+  position: fixed;
+  z-index: var(--layer-panel);
+  border: 1px solid var(--environment);
+  background: color-mix(in srgb, var(--environment-soft) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- The Export environment (editor/renderer/exportPage.ts): no 3D view, a grey back ---------- */
+
+body.env-export {
+  --environment: var(--environment-export);
+  --environment-soft: var(--environment-export-soft);
+  background: var(--pressed);
+}
+
+body.env-export #link-legend {
+  display: none;
+}
+
+.environment-export {
+  color: var(--environment-export);
+  background: var(--environment-export-soft);
+}
+
+#menu .environment-export:hover:not(:disabled),
+.environment-popover .environment-export:hover:not(:disabled) {
+  border-color: var(--environment-export);
+  background: var(--environment-export-soft);
+}
+
+/* "Export bnzmap": the environment's main action, in its colour. */
+#menu .menu-text-button.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+  font-weight: var(--weight-strong);
+}
+
+/* One large card over the whole space left: the files at the left, the file chosen at the right. */
+#export-page {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+#export-window {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#export-files {
+  flex: none;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-8);
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+
+#export-files .export-package-name {
+  padding: var(--space-4) var(--space-8) var(--space-8);
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#export-files .export-empty {
+  margin: var(--space-8);
+}
+
+#export-files .export-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--control-height);
+  padding: 0 var(--space-8);
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: left;
+}
+
+#export-files .export-file:hover {
+  background: var(--soft);
+}
+
+#export-files .export-file.selected {
+  background: var(--pressed);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+
+#export-files .export-file svg {
+  flex: none;
+  color: var(--muted);
+}
+
+#export-files .export-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#export-files .export-file-size {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+#export-content {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-16) var(--space-24);
+  overflow-y: auto;
+  user-select: text;
+}
+
+#export-content .export-content-title {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-l);
+}
+
+#export-content .export-section {
+  margin: var(--space-24) 0 var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: var(--weight-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+#export-content .mod-form {
+  max-width: 560px;
+}
+
+/* Why the session's mod cannot be exported yet (the setting warning's look). */
+#export-content .export-blocker {
+  max-width: 560px;
+  margin-top: var(--space-12);
+}
+
+#export-content :is(.export-pending, .export-remix) {
+  margin: 0;
+  padding-left: var(--space-24);
+}
+
+#export-content :is(.export-pending, .export-remix) li + li {
+  margin-top: var(--space-4);
+}
+
+/* The checks before export (editor/viewer/exportChecks.ts): one line each, its level in a small tag before it (an
+   error in the danger colours: export waits for it; a warning in the update's amber); all well in the success colour. */
+#export-content .export-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#export-content .export-check + .export-check {
+  margin-top: var(--space-6);
+}
+
+#export-content .export-check-level {
+  display: inline-block;
+  margin-right: var(--space-6);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+}
+
+#export-content .export-check.error .export-check-level {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+#export-content .export-check.warning .export-check-level {
+  background: var(--added-soft);
+  color: var(--added-text);
+}
+
+/* The test install: its button, then what it found on the same line; its warnings or error under it, as the checks'. */
+#export-content .export-test-block {
+  margin-top: var(--space-12);
+}
+
+#export-content .export-test-install {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+#export-content .export-test-install ~ .export-test-install {
+  margin-top: var(--space-8);
+}
+
+#export-content .export-test-block .export-checks {
+  margin-top: var(--space-8);
+}
+
+#export-content .export-check-ok {
+  color: var(--success-text);
+}
+
+#export-content .export-remix p {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+}
+
+#export-content .export-text {
+  margin: 0;
+  padding: var(--space-12);
+  border-radius: var(--radius-s);
+  background: var(--soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A long text's blocks of 50 lines (editor/renderer/longText.ts): laid out and drawn only near the screen; until then,
+   each keeps the height of its 50 lines, so that the scroll bar is right. */
+.long-text-block {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 50lh;
+}
+
+/* Export: the preview's crop window (editor/renderer/previewCrop.ts): the picture, the frame of the preview's shape. */
+.preview-crop-dialog {
+  max-width: none;
+}
+
+.preview-crop-stage {
+  position: relative;
+  align-self: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  background: var(--soft);
+}
+
+.preview-crop-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.preview-crop-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  /* Outside the frame, the picture is darkened. */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  cursor: move;
+}
+
+.preview-crop-corner {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  cursor: nwse-resize;
+}
+
+/* Export: the sublayer's preview (275 × 154, as the game shows a save's picture), then its buttons. */
+#export-content .export-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+#export-content .export-preview-picture {
+  display: block;
+  width: 275px;
+  height: 154px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--soft);
+}
+
+#export-content .export-preview-buttons {
+  display: flex;
+  gap: var(--space-8);
+}
+
+#export-content .export-picture {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: var(--radius-s);
+  background: var(--soft);
+}
+
+#create-details .mood-angle {
+  display: inline-block;
+  width: 5ch;
+  text-align: right;
+}
+
+/* The sun's three angles: one slider under the other, each on its own row of the lines' grid with its value. */
+#create-details .mood-line.mood-angles-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: repeat(3, auto);
+  align-items: center;
+  row-gap: var(--space-4);
+}
+
+#create-details .mood-angles-line > .mood-inputs,
+#create-details .mood-angles-line > .mood-value {
+  display: contents;
+}
+
+#create-details .mood-angles-line > .mood-name {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+
+#create-details .mood-angles-line > .mood-reset {
+  grid-column: 4;
+  grid-row: 1 / span 3;
+}
+
+#create-details .mood-angles-line input[type="range"] {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+}
+
+#create-details .mood-angles-line .mood-angle {
+  grid-column: 3;
+  width: auto;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(1),
+#create-details .mood-angles-line .mood-angle:nth-child(1) {
+  grid-row: 1;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(2),
+#create-details .mood-angles-line .mood-angle:nth-child(2) {
+  grid-row: 2;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(3),
+#create-details .mood-angles-line .mood-angle:nth-child(3) {
+  grid-row: 3;
+}
+
+/* ---------- The Import environment (editor/renderer/importPage.ts): a card as Export's, with a 3D view ---------- */
+
+body.env-import {
+  --environment: var(--environment-import);
+  --environment-soft: var(--environment-import-soft);
+  background: var(--pressed);
+}
+
+body.env-import #link-legend {
+  display: none;
+}
+
+.environment-import {
+  color: var(--environment-import);
+  background: var(--environment-import-soft);
+}
+
+#menu .environment-import:hover:not(:disabled),
+.environment-popover .environment-import:hover:not(:disabled) {
+  border-color: var(--environment-import);
+  background: var(--environment-import-soft);
+}
+
+#import-page {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+#import-window {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#import-side {
+  width: 340px;
+  flex: none;
+  overflow-y: auto;
+  padding: var(--space-16);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+#import-side h2 {
+  margin: 0;
+}
+
+#import-view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+#import-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.import-view-toggles {
+  position: absolute;
+  top: var(--space-12);
+  right: var(--space-12);
+  display: flex;
+  gap: var(--space-6);
+}
+
+.import-toggle.pressed {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+  color: var(--environment);
+}
+
+.import-help,
+.import-note {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.import-section {
+  margin: var(--space-10) 0 0;
+  font-size: var(--text-m);
+}
+
+.import-subsection {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.import-models,
+.import-elements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.import-model-row,
+.import-element {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-s);
+}
+
+.import-model-row.selected {
+  background: var(--environment-soft);
+}
+
+.import-model-name {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: var(--weight-strong);
+  text-align: left;
+}
+
+.import-model-detail {
+  flex: 1;
+  font-size: var(--text-xs);
+}
+
+.import-element {
+  border: 1px solid var(--line);
+}
+
+.import-element-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-xs);
+}
+
+.import-element-name {
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-xs);
+}
+
+.import-warning {
+  color: var(--danger);
+}
+
+.import-drop {
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-s);
+}
+
+.import-add,
+.import-new {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  align-self: flex-start;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.import-label {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.import-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.import-save.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+  font-weight: var(--weight-strong);
+}
+
+/* A region's To do list (its Properties): a box to tick and the text of each task (done: grey, struck through), a cross
+   on hover to take it away, then the field that adds one. */
+#create-details .todo-list {
+  list-style: none;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+}
+
+#create-details .todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-radius: var(--radius-s);
+}
+
+#create-details .todo-item input {
+  flex: none;
+  margin: var(--space-2) 0 0;
+}
+
+#create-details .todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#create-details .todo-item.done .todo-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+#create-details .todo-remove {
+  flex: none;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  visibility: hidden;
+}
+
+#create-details .todo-item:hover {
+  background: var(--soft);
+}
+
+#create-details .todo-item:is(:hover, :focus-within) .todo-remove {
+  visibility: visible;
+}
+
+#create-details .todo-add {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+#create-details .todo-add.invalid {
+  border-color: var(--danger);
+}
+
+/* A script's event (its kind, then what it is about), and a script's colours: side by side. */
+#create-details :is(.event-selects, .script-colours) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* A Script block's colours (editor/viewer/scriptBlock.ts): one square button each; the chosen one is outlined. */
+#create-details .script-colour {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 2px solid transparent;
+}
+
+#create-details .script-colour[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+/* A Dig block's "Takes away": a button and its list, each material with its picture. */
+.material-list-choice .piece-material-choice,
+.material-list-item {
+  display: flex;
+  align-items: center;
+  /* An icon and its text: 6px (DESIGN.md, Spacing). */
+  gap: var(--space-6);
+}
+.material-list {
+  max-height: 320px;
+  overflow-y: auto;
+  min-width: var(--menu-min-width);
+  padding: var(--space-8);
+  gap: var(--space-8);
+}
+.material-list-item[aria-pressed="true"] {
+  outline: 2px solid var(--added);
+}
+
+/* Create's Write / Erase / Dig tools: their letter in place of an icon, in the tool bar's grey (pressed: darker). */
+#tools .solid-tool {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+#tools .solid-tool.pressed {
+  color: var(--text);
+}
+
+/* ---------- The Script environment (editor/renderer/scriptPage.ts): lanes of cards on a plane, a panel at the right ---------- */
+
+body.env-script {
+  --environment: var(--environment-script);
+  --environment-soft: var(--environment-script-soft);
+  background: var(--pressed);
+}
+
+body.env-script #link-legend {
+  display: none;
+}
+
+.environment-script {
+  color: var(--environment-script);
+  background: var(--environment-script-soft);
+}
+
+#menu .environment-script:hover:not(:disabled),
+.environment-popover .environment-script:hover:not(:disabled) {
+  border-color: var(--environment-script);
+  background: var(--environment-script-soft);
+}
+
+/* A script's memory: its key word in its colour, to tell them apart at a glance (the Script panel of Create too). */
+.memory-stays {
+  color: var(--memory-stays);
+  font-weight: var(--weight-strong);
+}
+
+.memory-resets {
+  color: var(--memory-resets);
+  font-weight: var(--weight-strong);
+}
+
+#script-page {
+  flex: 1;
+  display: flex;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+/* The plane: bounded, it scrolls (a drag on it too), a grid of dots under the lanes. */
+#script-plane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--space-12);
+  border-radius: var(--radius-l);
+  background-color: var(--soft);
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 14px 14px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+}
+
+#script-plane.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+#script-side {
+  flex: none;
+  width: var(--panel-min-width);
+  overflow-y: auto;
+  padding: var(--space-12);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.script-empty {
+  margin: var(--space-8);
+}
+
+.script-lane {
+  width: max-content;
+  min-width: 240px;
+  margin: 0 0 var(--space-12);
+  padding: var(--space-8) var(--space-10) var(--space-10);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  cursor: default;
+}
+
+.script-lane.current {
+  box-shadow: 0 0 0 1px var(--environment-script-line);
+}
+
+.script-lane-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-8);
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  background: transparent;
+  font-weight: var(--weight-strong);
+}
+
+.script-lane-memory {
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+
+.script-square {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+}
+
+.script-square.small {
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-4);
+}
+
+.script-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.script-lanes,
+.script-fork {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.script-fork {
+  padding-left: var(--space-6);
+  border-left: 2px solid var(--line-strong);
+}
+
+.script-arrow {
+  display: inline-flex;
+  color: var(--faint);
+  padding: 0 var(--space-2);
+}
+
+/* A card: its picture, its name, what it acts on; in its family's colours. */
+.script-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 96px;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid;
+  border-radius: var(--radius-m);
+  text-align: left;
+  font-size: var(--text-s);
+}
+
+.script-card b {
+  font-weight: var(--weight-strong);
+}
+
+.script-card > span {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+
+.script-card.mini {
+  display: inline-flex;
+  width: auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.script-card.unset {
+  border-style: dashed;
+}
+
+.script-card.unset > span {
+  font-style: italic;
+}
+
+.script-card.selected {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.family-event {
+  color: var(--card-event);
+  background: var(--card-event-soft);
+  border-color: var(--card-event-line);
+}
+
+.family-wait {
+  color: var(--card-wait);
+  background: var(--card-wait-soft);
+  border-color: var(--card-wait-line);
+}
+
+.script-card.family-wait {
+  width: 64px;
+  align-items: center;
+}
+
+.family-object {
+  color: var(--card-object);
+  background: var(--card-object-soft);
+  border-color: var(--card-object-line);
+}
+
+.family-character {
+  color: var(--card-character);
+  background: var(--card-character-soft);
+  border-color: var(--card-character-line);
+}
+
+.family-camera {
+  color: var(--card-camera);
+  background: var(--card-camera-soft);
+  border-color: var(--card-camera-line);
+}
+
+.family-after {
+  color: var(--environment-script);
+  background: var(--panel);
+  border-color: var(--environment-script-line);
+  border-style: dashed;
+}
+
+.script-card:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.family-event.script-card:hover,
+.family-wait.script-card:hover,
+.family-object.script-card:hover,
+.family-character.script-card:hover,
+.family-camera.script-card:hover,
+.family-after.script-card:hover {
+  border-color: currentColor;
+}
+
+/* A card that plays once the view is back on DK (its Camera card shows for less long). */
+.script-card.late {
+  border-style: dashed;
+}
+
+/* Under the cards: how long the script's camera is on screen, and the cards it does not show. */
+.script-band {
+  position: relative;
+  height: var(--space-16);
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+}
+
+.script-band > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.script-band > .on-screen {
+  color: var(--card-camera);
+  background: var(--card-camera-soft);
+}
+
+.script-band > .not-seen {
+  color: var(--added-text);
+  background: var(--added-soft);
+}
+
+.script-late {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-xs);
+  color: var(--added-text);
+  background: var(--added-soft);
+}
+
+/* When a camera comes back: its two ways, then the seconds and what they mean (editor/renderer/sceneShotForm.ts). */
+.scene-seconds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+}
+
+.scene-seconds input {
+  width: 64px;
+  height: var(--control-height);
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+/* A script of several rules: one row per rule, its name at the left, then "Add a rule". */
+.script-rule + .script-rule {
+  margin-top: var(--space-8);
+}
+
+.script-rule-name {
+  flex: none;
+  width: 48px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.script-add-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  font-size: var(--text-s);
+}
+
+/* The events: all or one of them, in a frame. */
+.script-events {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-16) var(--space-6) var(--space-6);
+  border: 1px solid var(--card-event-line);
+  border-radius: var(--radius-m);
+}
+
+.script-when {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-6);
+  padding: 0 var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--card-event);
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
+  text-decoration: underline dotted;
+}
+
+.script-plus {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: var(--small-button);
+  height: var(--small-button);
+  margin-left: var(--space-4);
+  padding: 0;
+  border: 1px dashed var(--faint);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.script-plus.big {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-m);
+}
+
+.script-plus:hover:not(:disabled),
+.script-plus.open {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--panel);
+}
+
+/* The menu of a "+": headings, then menu lines with their family's picture colour. */
+.script-menu {
+  position: absolute;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-direction: column;
+  min-width: var(--menu-min-width);
+  padding: var(--space-4);
+  cursor: default;
+}
+
+.script-menu-heading {
+  padding: var(--space-6) var(--space-10) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.script-menu .menu-item {
+  min-height: 28px;
+  padding: var(--space-4) var(--space-10);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+
+.script-menu .menu-item:hover:not(:disabled) {
+  background: var(--environment-soft);
+}
+
+.script-menu .menu-item svg {
+  color: var(--muted);
+}
+
+.script-menu .menu-item.family-event svg { color: var(--card-event); }
+.script-menu .menu-item.family-wait svg { color: var(--card-wait); }
+.script-menu .menu-item.family-object svg { color: var(--card-object); }
+.script-menu .menu-item.family-character svg { color: var(--card-character); }
+.script-menu .menu-item.family-camera svg { color: var(--card-camera); }
+.script-menu .menu-item.family-after svg { color: var(--environment-script); }
+
+/* The panel: Properties (the card chosen) and Scripts (the lane chosen). */
+.script-tabs {
+  margin: 0 0 var(--space-12);
+}
+
+.script-tabs > button {
+  flex: 1;
+}
+
+.script-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-weight: var(--weight-strong);
+}
+
+.script-caption {
+  margin: var(--space-12) 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+/* The panel's fields: the app's light look (never the system's dark one). */
+.script-select {
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--control-height);
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+.script-select:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.script-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  cursor: pointer;
+}
+
+/* "All" or "This many" bananas: the two share the width. */
+#script-side .script-choice > button {
+  flex: 1;
+}
+
+.script-help {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: var(--space-8) 0;
+}
+
+.script-help svg {
+  flex: none;
+  margin-top: var(--space-2);
+}
+
+.script-wide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+}
+
+.script-memory-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.script-memory-choice {
+  text-align: left;
+}
+
+.script-memory-choice[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--pressed);
+}
+
+.script-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-8);
+}
+
+.script-colour {
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius-xs);
+}
+
+.script-colour[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text);
+}
+
+.script-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0;
+}
+
+.script-legend .script-square {
+  border: 1px solid;
+}
+
+/* "New script" in the menu: its icon and its name. */
+#new-script {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}

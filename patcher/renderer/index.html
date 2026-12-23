@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <!-- Only our own files. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'" />
+    <title>Kongrade Patcher</title>
+    <link rel="stylesheet" href="../../ui/tokens.css" />
+    <link rel="stylesheet" href="../../ui/components.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="../../build/patcher/renderer/patcher.js"></script>
+  </head>
+  <body>
+    <header id="bar">
+      <span id="app-name"></span>
+      <span id="versions"></span>
+      <span class="bar-spacer"></span>
+      <button id="import-mod" type="button"></button>
+      <button id="install" class="primary" type="button"></button>
+      <button id="parameters" class="icon-button" type="button"></button>
+    </header>
+    <section id="install-notice"></section>
+    <main id="chains"></main>
+    <footer id="status-bar"><span id="install-progress" hidden><span class="track"><span class="fill"></span></span><span class="percent"></span><span class="elapsed"></span></span><span id="status-text"></span></footer>
+  </body>
+</html>

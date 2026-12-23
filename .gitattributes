@@ -1,0 +1,7 @@
+# The same bytes on every system: the tests compare some of them.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.bnzmap binary

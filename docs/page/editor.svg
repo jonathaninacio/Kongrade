@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Kongrade Editor's icon: Kongrade Patcher's icon (patcher/icon/app-icon.svg) as a blueprint, the editor being
+       where mods are drawn. The same banana and hammer, the same paths and places, drawn in white lines on blueprint
+       blue with its grid. -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a6cc4"/>
+      <stop offset="1" stop-color="#143c7a"/>
+    </linearGradient>
+    <pattern id="gridFine" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="gridMajor" width="128" height="128" patternUnits="userSpaceOnUse">
+      <path d="M128 0H0V128" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="2.5"/>
+    </pattern>
+    <clipPath id="square">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background: a rounded square of blueprint blue, its grid (fine lines, and stronger ones every four). -->
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <g clip-path="url(#square)">
+    <rect width="512" height="512" fill="url(#gridFine)"/>
+    <rect width="512" height="512" fill="url(#gridMajor)"/>
+  </g>
+  <rect x="14" y="14" width="484" height="484" rx="99" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="10 8"/>
+
+  <!-- The banana, at its place in the patcher's icon: its outline in white, a pale wash inside. -->
+  <g transform="translate(286 254) scale(0.82) translate(-300 -292)" fill="none" stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M170 394 C 250 456 384 436 432 328 C 466 248 444 158 354 104 C 340 96 318 104 316 122 C 352 186 362 262 324 306 C 278 356 212 362 170 344 C 158 350 156 384 170 394 Z" fill="#ffffff" fill-opacity="0.1" stroke-width="9"/>
+    <!-- Its ridge: a construction line. -->
+    <path d="M192 394 C 264 430 376 408 414 320 C 440 256 424 180 348 122" stroke-width="4" stroke-dasharray="14 10" stroke-opacity="0.75"/>
+    <ellipse cx="335" cy="112" rx="15" ry="9" transform="rotate(-25 335 112)" stroke-width="6"/>
+    <path d="M178 338 L 106 354 Q 86 358 86 382 Q 86 408 98 418 Q 110 428 128 424 L 186 404 Z" fill="#ffffff" fill-opacity="0.1" stroke-width="8"/>
+  </g>
+
+  <!-- The hammer, at its place in the patcher's icon, over the banana. -->
+  <g transform="translate(66 62) scale(0.76)" fill="none" stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round">
+    <!-- The handle's axis, carried on past both ends: a construction line. -->
+    <path d="M120 172 L 500 491" stroke-width="3" stroke-dasharray="12 9" stroke-opacity="0.6"/>
+    <path d="M153 200 L 441 442 L 475 402 L 187 160 Z" fill="#1f56a6" stroke-width="9"/>
+    <circle cx="458" cy="422" r="26" fill="#1f56a6" stroke-width="9"/>
+    <!-- The centre of the handle's end: a small cross. -->
+    <path d="M446 422h24M458 410v24" stroke-width="3" stroke-opacity="0.8"/>
+    <path d="M160 90 L 262 100 L 108 252 L 52 197 Z" fill="#1f56a6" stroke-width="10"/>
+    <path d="M166 100 L 248 108" stroke-width="4" stroke-dasharray="10 8" stroke-opacity="0.7"/>
+    <path d="M62 196 L 154 104" stroke-width="4" stroke-dasharray="10 8" stroke-opacity="0.7"/>
+  </g>
+</svg>

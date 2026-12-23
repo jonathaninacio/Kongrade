@@ -1,0 +1,10 @@
+{
+  "name": "kongrade-packaging",
+  "version": "1.0.0",
+  "description": "The tool that makes the packages (packaging/make.ts), apart from the project's own: nothing of it goes in the apps.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "electron-builder": "26.18.0"
+  }
+}

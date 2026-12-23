@@ -1,0 +1,37 @@
+{
+  "format": "bnzon",
+  "formatVersion": 1,
+  "recompVersion": "0.5.1+44ba6b1",
+  "game": "Donkey Kong Bananza",
+  "gameVersion": "3.2.0",
+  "tool": "Kongrade Editor",
+  "name": "RaceLevelStage test plateau",
+  "author": "Kongrade Editor examples",
+  "idNamespace": "kongrade-editor/examples/race-test-plateau",
+  "map": "RaceLevelStage",
+  "scenario": 1,
+  "layerCount": 1,
+  "operations": [
+    {
+      "operation": "addVoxelPiece",
+      "map": "RaceLevelStage",
+      "name": "BnzTestPlateau",
+      "partsType": "MapObjDefault80cm",
+      "baseActor": "RaceLevelParts05",
+      "position": { "X": 213.3, "Y": -115, "Z": 82.7 },
+      "rotationY": 0,
+      "idSeed": "test-plateau",
+      "shapes": [
+        {
+          "shape": "cylinder",
+          "centerX": 0,
+          "centerZ": 0,
+          "baseY": 0,
+          "height": 5,
+          "radius": 30,
+          "material": "Rock_Type_00"
+        }
+      ]
+    }
+  ]
+}

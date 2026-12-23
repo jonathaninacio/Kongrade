@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "build",
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true,
+    "lib": [
+      "es2024",
+      "dom"
+    ]
+  },
+  "include": [
+    "start/main.ts",
+    "editor/main.ts",
+    "editor/installTestWorker.ts",
+    "editor/preload.cts",
+    "core/**/*.ts",
+    "editor/viewer/**/*.ts",
+    "editor/ai/**/*.ts",
+    "patcher/main.ts",
+    "patcher/installWorker.ts",
+    "patcher/preload.cts",
+    "patcher/modLibrary.ts",
+    "patcher/patcherTypes.ts"
+  ]
+}

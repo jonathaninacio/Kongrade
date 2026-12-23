@@ -1,0 +1,29 @@
+# Installed dependencies
+node_modules/
+
+# Personal settings: the path to the user's own game installation
+local-settings.json
+
+# Anything computed from game files, and anything copied from the game: never shared
+cache/
+game-files/
+*.alsarc
+*.alsarc.zs
+*.byml
+*.byml.zs
+*.bntx
+*.bfres
+*.zs
+
+# Private difficult examples (they point to game files)
+difficult-examples/
+
+# The authors' working notes, backups and drafts: this whole folder stays on their computer
+private/
+*GUIDELINES*.md
+*.bak-*
+*.log
+
+# Compiled apps (npm run build), and the packages (npm run package)
+build/
+dist/

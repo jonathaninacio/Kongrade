@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <!-- Only our own files. The import map below is allowed by its hash (tests/viewer/rendererPage.test.ts checks it). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-p2wJOWN8rB9YvERkPNjvIDxkJTxs+fOHzf3zG8iFAQc='; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'"
+    />
+    <title>Kongrade Editor</title>
+    <link rel="stylesheet" href="../../ui/tokens.css" />
+    <link rel="stylesheet" href="../../ui/components.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+    <script type="module" src="../../build/editor/renderer/viewer.js"></script>
+  </head>
+  <body>
+    <header id="menu">
+      <span class="popover-anchor">
+        <button id="environment-button" class="environment-button" aria-haspopup="menu"></button>
+        <div id="environment-popover" class="popover environment-popover" role="menu" hidden></div>
+      </span>
+      <span class="menu-separator"></span>
+      <!-- Each environment is a tool of its own: `data-env` names the environments an element belongs to (style.css hides
+           it in the others); an element without one belongs to all. -->
+      <span class="popover-anchor" data-env="view">
+        <button id="choose-map" class="view-button" aria-haspopup="menu"></button>
+        <div id="map-popover" class="popover choice-popover" role="menu" hidden></div>
+      </span>
+      <span class="popover-anchor" data-env="view">
+        <button id="choose-scenario" class="view-button" aria-haspopup="menu" disabled></button>
+        <div id="scenario-popover" class="popover choice-popover" role="menu" hidden></div>
+      </span>
+      <span class="popover-anchor" data-env="view">
+        <button id="choose-sublayer" class="view-button" aria-haspopup="menu" disabled></button>
+        <div id="sublayer-popover" class="popover choice-popover" role="menu" hidden></div>
+      </span>
+      <button id="view-load" class="view-load" data-env="view" disabled></button>
+      <!-- The risky mode only (Parameters, About): the loaded stratum of a game map goes into Create. -->
+      <button id="risk-it" class="view-load risk-it" data-env="view" hidden></button>
+      <!-- The Create environment's file buttons: a new mod, open and save the session. The session is one for every
+           environment: Export has Open and Save too (the session holds its package), and imports a .bnzmap. -->
+      <button id="new-session" class="icon-button" data-env="create"></button>
+      <button id="open-session" class="icon-button" data-env="create script export import"></button>
+      <button id="save-session" class="icon-button" data-env="create script export import"></button>
+      <button id="import-bnzmap" class="icon-button" data-env="export"></button>
+      <!-- The mod buttons belong to the Create and Export environments: hidden in View. -->
+      <button id="open-mod" class="icon-button" hidden></button>
+      <button id="save-mod" class="icon-button" disabled hidden></button>
+      <button id="install-mod" class="icon-button" disabled hidden></button>
+      <!-- Create's edit history (editor/viewer/editHistory.ts): undo (left arrow) and redo (right arrow). -->
+      <span class="menu-separator" data-env="create script"></span>
+      <button id="undo-edit" class="icon-button" data-env="create script" disabled></button>
+      <button id="redo-edit" class="icon-button" data-env="create script" disabled></button>
+      <!-- In every environment, what follows (View's modes, the toggles, Parameters) stays at the right of the menu. -->
+      <span class="menu-spacer"></span>
+      <!-- Create's Bake preview: the terrain of the scene mode (enabled in that mode only), before the modes. -->
+      <button id="bake" class="icon-button" data-env="create" disabled></button>
+      <!-- The Script environment: a new Script block, its lane at the bottom of the plane. -->
+      <button id="new-script" class="menu-text-button" data-env="script"></button>
+      <!-- Export: the package written as a .bnzmap to share. -->
+      <button id="export-bnzmap" class="menu-text-button primary" data-env="export" disabled></button>
+      <nav id="modes" class="segmented" role="tablist" data-env="view create"></nav>
+      <!-- Shows or hides the info window of the environment in use (each has its own). -->
+      <button id="info-toggle" class="icon-button toggle pressed" data-env="view create"></button>
+      <button id="render-toggle" class="icon-button toggle" data-env="view create"></button>
+      <button id="labels-toggle" class="icon-button toggle pressed" data-env="view create"></button>
+      <button id="boxes-toggle" class="icon-button toggle pressed" data-env="view create"></button>
+      <!-- View only: a mod has no sky nor distant view of its own. -->
+      <button id="sky-toggle" class="icon-button toggle" data-env="view"></button>
+      <!-- The slice and the mod highlight: no use in this form any more (2026-12-02); hidden, their code stays. -->
+      <button id="slice-toggle" class="icon-button toggle" hidden></button>
+      <button id="mod-toggle" class="icon-button toggle" hidden></button>
+      <span class="menu-separator"></span>
+      <button id="settings-button" class="icon-button"></button>
+    </header>
+    <main>
+      <nav id="tools" data-env="view create"></nav>
+      <aside id="catalogue" data-env="view create" hidden></aside>
+      <div id="view" data-env="view create"></div>
+      <!-- How the camera moves, at the top middle of the 3D view; the keys of the first person show for ten seconds. -->
+      <nav id="camera-modes" class="segmented" data-env="view create">
+        <button id="camera-orbit" type="button" disabled></button>
+        <button id="camera-first-person" type="button" disabled></button>
+      </nav>
+      <div id="first-person-keys" data-env="view create" hidden></div>
+      <!-- Export: no 3D view; the files of the .bnzmap open at the left, the one chosen at the right. -->
+      <section id="export-page" data-env="export">
+        <div id="export-window">
+          <div id="export-files"></div>
+          <div id="export-content"></div>
+        </div>
+      </section>
+      <!-- Import: the user's 3D models made into voxel pieces (editor/renderer/importPage.ts); a 3D view of its own. -->
+      <!-- The Script environment (editor/renderer/scriptPage.ts): the mod's Script blocks as lanes of cards, and a panel. -->
+      <section id="script-page" data-env="script">
+        <div id="script-plane"></div>
+        <aside id="script-side"></aside>
+      </section>
+      <section id="import-page" data-env="import">
+        <div id="import-window">
+          <div id="import-side"></div>
+          <div id="import-view"></div>
+        </div>
+      </section>
+      <section id="settings-page" hidden>
+        <div id="settings-window">
+          <nav id="settings-topics"></nav>
+          <div id="settings-body"></div>
+        </div>
+      </section>
+      <aside id="info" data-env="view">
+        <nav id="info-tabs" class="segmented" role="tablist">
+          <button id="tab-properties-button" role="tab" data-text="properties"></button>
+          <button id="tab-list-button" role="tab"></button>
+        </nav>
+        <section id="tab-list">
+          <input id="search" type="search" spellcheck="false" />
+          <div id="results"></div>
+        </section>
+        <section id="tab-properties" hidden>
+          <div id="details"></div>
+        </section>
+      </aside>
+      <!-- Create's info window, with View's two tabs: what the mod holds (its tunnels, the copies placed), the copy selected. -->
+      <aside id="create-info" data-env="create">
+        <nav id="create-info-tabs" class="segmented" role="tablist">
+          <button id="create-tab-properties-button" role="tab" data-text="properties"></button>
+          <button id="create-tab-list-button" role="tab"></button>
+          <button id="create-tab-dialogue-button" role="tab" data-text="dialogueTab" hidden></button>
+        </nav>
+        <section id="create-tab-list">
+          <input id="create-search" type="search" spellcheck="false" />
+          <nav id="create-list-sort" class="segmented list-sort">
+            <button id="create-sort-name" type="button"></button>
+            <button id="create-sort-region" type="button"></button>
+          </nav>
+          <div id="create-items"></div>
+        </section>
+        <section id="create-tab-properties" hidden>
+          <div id="create-details"></div>
+        </section>
+        <section id="create-tab-dialogue" hidden>
+          <div id="create-dialogue"></div>
+        </section>
+      </aside>
+    </main>
+    <footer id="status-bar"><span id="status-mode"></span><span id="status-cursor"></span><span id="load-progress" hidden><span class="track"><span class="fill"></span></span><span class="percent"></span></span><span id="status-text"></span></footer>
+    <div id="install" hidden>
+      <div class="card">
+        <p data-text="noInstall"></p>
+        <p id="install-problem" class="muted"></p>
+        <button id="install-settings" class="primary" data-text="openInstallSettings"></button>
+      </div>
+    </div>
+    <div id="context-menu" class="popover context-menu" role="menu" hidden></div>
+    <div id="new-dialog" class="dialog-backdrop" hidden></div>
+    <div id="material-dialog" class="dialog-backdrop" hidden></div>
+  </body>
+</html>

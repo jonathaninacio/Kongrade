@@ -1,0 +1,575 @@
+/*
+ * Kongrade Patcher's own style (docs/DESIGN.md, "Kongrade Patcher"). The shared charter comes first, from
+ * ui/tokens.css and ui/components.css (index.html links them before this sheet); the rules here use tokens only.
+ */
+
+/* What can be selected: the descriptions, the folder, the messages. */
+:is(.mod-description, .folder-path, .error-text) {
+  user-select: text;
+}
+
+/* ---------- the top bar: the name, the versions, then Import mod, Install and Parameters at the right ---------- */
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-6) var(--space-8) var(--space-6) var(--space-12);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#app-name {
+  font-weight: var(--weight-strong);
+}
+
+#versions {
+  color: var(--muted);
+  font-size: var(--text-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-spacer {
+  flex: 1;
+}
+
+#bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--control-height);
+  white-space: nowrap;
+}
+
+#bar .icon-button {
+  padding: 0;
+}
+
+/* ---------- the disclaimer under the bar: an install rebuilds the maps, it is long (the orange of .dialog-note) ---------- */
+
+#install-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-10) var(--space-12);
+  color: var(--added-text);
+  background: var(--added-soft);
+  border: 1px solid var(--added);
+  border-radius: var(--radius-l);
+}
+
+.install-notice-title {
+  font-weight: var(--weight-strong);
+}
+
+.install-notice-text {
+  margin: 0;
+}
+
+/* ---------- the chains: one per game map, its mods under it ---------- */
+
+#chains {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8) var(--space-16);
+}
+
+.problem,
+.empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+}
+
+.error-text {
+  color: var(--danger-text);
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+.map-chain {
+  padding: var(--space-10);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+}
+
+.map-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* The game map's mark: a small square of the game's colour. */
+.map-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--original);
+}
+
+.map-name {
+  font-weight: var(--weight-strong);
+}
+
+.mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+/* A mod: all cards of one height; the grip, the text, the picture of the map. */
+.mod-card {
+  display: flex;
+  align-items: stretch;
+  height: 160px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+.mod-card.dragging {
+  opacity: 0.5;
+}
+
+/* The grip: a grey cell, its six dots in the middle, grabbed to drag the card. */
+.mod-grip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tool-size);
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+  color: var(--faint);
+  cursor: grab;
+}
+
+.mod-grip:active {
+  cursor: grabbing;
+}
+
+/* The modatory mod never moves: a red padlock instead of the grip. */
+.mod-card.mandatory .mod-grip {
+  color: var(--mod);
+  cursor: default;
+}
+
+.mod-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+}
+
+.mod-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.mod-name {
+  font-weight: var(--weight-strong);
+}
+
+/* The description in its own grey box, which scrolls when the text is long. */
+.mod-description {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  color: var(--text-soft);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+}
+
+.mod-description.muted {
+  color: var(--muted);
+}
+
+/* An update's release notes, first in the description's box, apart from the description by a line. */
+.mod-release-notes {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+}
+
+.mod-release-title {
+  color: var(--added-text);
+  font-weight: var(--weight-strong);
+}
+
+/* The last line of the last card: where the chain ends. */
+.mod-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-s);
+}
+
+/* The bin, at the end of the name's line, left of the picture (not on the modatory mod's card). */
+.mod-remove {
+  flex-shrink: 0;
+  margin-left: auto;
+  /* No taller than the badges: the line keeps the height of the other cards'. */
+  margin-block: calc(-1 * var(--space-8));
+}
+
+.mod-remove:hover {
+  color: var(--danger);
+}
+
+/* The picture of the map (256 × 144), as the game's saves show the strata. */
+.mod-picture {
+  flex-shrink: 0;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 256px;
+  height: 144px;
+  margin: var(--space-8);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  color: var(--faint);
+}
+
+.mod-picture .mod-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* ---------- badges: the strata, risky, mandatory, the status ---------- */
+
+.badge {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.badge-mandatory {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.badge-mod {
+  background: var(--mod-soft);
+  color: var(--danger-text);
+}
+
+.badge-installed {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.badge-update {
+  background: var(--added-soft);
+  color: var(--added-text);
+}
+
+.badge-neutral {
+  background: var(--soft);
+  color: var(--muted);
+}
+
+/* ---------- Parameters ---------- */
+
+.parameters-dialog {
+  width: 760px;
+  max-width: calc(100% - var(--space-32));
+}
+
+.parameter h3 {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+}
+
+.parameter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.folder-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.parameter .error-text {
+  margin: var(--space-6) 0 0;
+}
+
+/* Parameters, Saves: one line per copy, its date and why on the left, Restore on the right. */
+.save-copies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.save-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+/* The very first copy, before any mod: never removed, set apart in green. */
+.save-copy.first {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.save-copy-facts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.save-copy-date {
+  font-weight: var(--weight-strong);
+}
+
+/* ---------- the status bar: thin, flat, against the bottom edge, as in the editor ---------- */
+
+#status-bar {
+  flex: none;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--text-s);
+  color: var(--muted);
+  background: var(--status);
+  border-top: 1px solid var(--line-strong);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The progress of an install (patcher.ts, `showProgress`). */
+#install-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#install-progress[hidden] {
+  display: none;
+}
+
+#install-progress .track {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-xs);
+}
+
+#install-progress .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--accent);
+  border-radius: var(--radius-xs);
+  transition: width 0.2s;
+}
+
+#install-progress .percent {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The time passed since the install started. */
+#install-progress .elapsed {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Parameters: the table of contents on the left (as the editor's), the topic's page on the right ---------- */
+
+.parameters-layout {
+  display: flex;
+  min-height: 340px;
+}
+
+.parameters-topics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 150px;
+  padding-right: var(--space-10);
+  /* The thin rule between the table of contents and the page. */
+  border-right: 1px solid var(--line);
+}
+
+.parameters-topics button {
+  border: none;
+  text-align: left;
+  padding: var(--space-6) var(--space-12);
+  color: var(--muted);
+}
+
+.parameters-topics button.selected {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.parameters-body {
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  padding-left: var(--space-20);
+}
+
+.disclaimer p {
+  margin: 0 0 var(--space-8);
+}
+
+/* The advice to copy the saves, set apart. */
+.disclaimer-advice {
+  margin-top: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+}
+
+.disclaimer-advice strong {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--danger-text);
+}
+
+.disclaimer-advice p {
+  margin: 0 0 var(--space-4);
+}
+
+/* The disclaimer's "I have read and I accept", at its bottom. */
+.disclaimer-accept {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+}
+
+.disclaimer-accept p {
+  margin: 0;
+}
+
+/* The risky mode, last in About, apart in a red frame (as the editor's). */
+.risky-zone {
+  margin-top: var(--space-24);
+  padding: var(--space-4) var(--space-16) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+}
+
+.risky-zone h3 {
+  color: var(--danger-text);
+}
+
+.risky-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.risky-zone p {
+  margin: var(--space-6) 0 0;
+}
+
+/* The mandatory mod deactivated (risky mode): greyed, its "Active" checkbox at the end of its name's line. */
+.mod-card.left-out .mod-description,
+.mod-card.left-out .mod-picture {
+  opacity: var(--disabled-opacity);
+}
+
+.mod-active {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: auto;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+/* ---------- Import mod: what the mod chosen changes, before it is added ---------- */
+
+.mod-summary {
+  display: grid;
+  grid-template-columns: max-content auto;
+  margin: 0;
+}
+
+.mod-summary dt,
+.mod-summary dd {
+  margin: 0;
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--line);
+}
+
+.mod-summary dt {
+  padding-right: var(--space-24);
+  color: var(--muted);
+}
+
+.mod-summary dd {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.mod-summary .good {
+  color: var(--success-text);
+}
+
+.mod-summary .bad {
+  color: var(--danger-text);
+}
+
+.mod-summary .warning {
+  color: var(--added-text);
+}

@@ -1,0 +1,66 @@
+# One package for each system, with both apps (docs/DEVELOPER.md "The installer"): made by packaging/make.ts.
+appId: kongrade.editor
+productName: Kongrade
+directories:
+  # Not "build", electron-builder's own choice: our compiled code is there.
+  buildResources: packaging
+  output: dist
+# No update server: the apps never go online.
+publish: null
+npmRebuild: false
+# Without packages of its own to rebuild, the code is one read-only file, checked by packaging/finish.ts.
+asar: true
+files:
+  - build/**/*
+  - "{editor,patcher}/renderer/{index.html,style.css}"
+  - editor/renderer/fruits/*
+  - "{editor,patcher}/icon/app-icon.{ico,png}"
+  - patcher/modatory/*.bnzmap
+  - ui/*.css
+  - package.json
+  - LICENSE
+  # Of three.js, only what the 3D view loads.
+  - "!node_modules/three/src{,/**/*}"
+  - "!node_modules/three/build/!(three.module.js|three.core.js)"
+  # Named apart: electron-builder leaves out a package's own "examples" folder, and three.js keeps these parts there.
+  - from: node_modules/three/examples/jsm
+    to: node_modules/three/examples/jsm
+    filter: "{controls,environments,postprocessing,shaders,utils}/**/*.js"
+electronLanguages:
+  - en-US
+electronFuses:
+  # On: an AI app starts the editor's own server this way (editor/ai/mcpServer.ts).
+  runAsNode: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  # The program runs its own code only, and refuses it changed.
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  # The pages are never opened as files (core/app/localOnly.ts).
+  grantFileProtocolExtraPrivileges: false
+win:
+  target: nsis
+  icon: editor/icon/app-icon.ico
+nsis:
+  artifactName: Kongrade-Setup-${version}.${ext}
+  # In "Program Files": changing the program there needs an administrator.
+  perMachine: true
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  runAfterFinish: false
+  shortcutName: Kongrade Editor
+  uninstallDisplayName: Kongrade Editor + Patcher ${version}
+  installerLanguages: en_US
+  differentialPackage: false
+  include: packaging/installer.nsh
+# The AppImage opens without any package of the system (the tool's own choice, "0.0.0", asks for libfuse2, which recent systems
+# do not have), and it keeps Chromium's sandbox wherever the system allows it.
+toolsets:
+  appimage: "1.0.3"
+linux:
+  # Never tried on a real Linux yet.
+  target: AppImage
+  icon: editor/icon/app-icon.png
+  category: Game
+  executableName: kongrade
+  artifactName: Kongrade-${version}-linux.${ext}

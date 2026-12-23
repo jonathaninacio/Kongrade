@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kongrade: new worlds for Donkey Kong Bananza on PC</title>
+<meta name="description" content="Build new layers for Donkey Kong Bananza on PC (the recomp), and play the ones other players made.">
+<link rel="icon" href="page/editor.svg" type="image/svg+xml">
+<style>
+/* The project's page (GitHub Pages, from this folder). Its colours are Kongrade Patcher's icon's: yellow on red. Only the
+   five environments keep the colours they have in the editor (ui/tokens.css). Its text is larger than the apps': a page
+   is read, not worked in. */
+:root {
+  --window: #a50f1a;
+  --panel: #850a13;
+  --soft: #6d060e;
+  --line: #c4434d;
+  --muted: #ffe88a;
+  --text: #ffe88a;
+  --on-colour: #850a13;
+  --accent: #ffd21f;
+  --accent-strong: #ffe166;
+  --shadow: 0 4px 18px rgba(60, 0, 5, 0.35);
+  --view: #0b6fa4;
+  --view-soft: #dff1fb;
+  --create: #e5322d;
+  --create-soft: #fdebea;
+  --script: #a0610b;
+  --script-soft: #faeeda;
+  --import: #7a4fc4;
+  --import-soft: #efe8fa;
+  --export: #1d6b3a;
+  --export-soft: #e6f6ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--window); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+a, h1, h2, h3, summary, .bar strong { color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+svg.icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 20px; min-height: 56px; }
+.bar strong { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.bar img { width: 30px; height: 30px; }
+.bar a:not(.button) { color: var(--text); text-decoration: none; }
+.bar a:not(.button):hover { text-decoration: underline; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-weight: 600; text-decoration: none; }
+.button:hover { background: var(--soft); }
+.button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-colour); }
+.button.primary:hover { background: var(--accent-strong); }
+.hero { padding-top: 56px; text-align: center; }
+h1 { margin: 0 auto 12px; max-width: 20ch; font-size: clamp(32px, 6vw, 52px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+.hero p { margin: 0 auto; max-width: 58ch; font-size: 18px; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 28px 0 12px; }
+.hero .small { font-size: 14px; }
+.demo { display: block; width: 100%; max-width: 860px; aspect-ratio: 16 / 9; margin: 40px auto 0; border: 3px solid var(--accent); border-radius: 12px; background: var(--panel); }
+section { padding-top: 72px; scroll-margin-top: 0; }
+h2 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
+h2 + p { margin: 0 0 24px; max-width: 68ch; color: var(--muted); }
+h3 { margin: 0 0 6px; font-size: 18px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.card { padding: 24px; border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); }
+.card p { margin: 0; }
+.card.words p + p { margin-top: 14px; }
+h2 + .words { margin-top: 24px; }
+.card.after { margin-top: 16px; }
+.app { display: flex; gap: 18px; align-items: flex-start; }
+.app img { width: 64px; height: 64px; flex: none; }
+ol, ul { margin: 0; padding-left: 22px; }
+li + li { margin-top: 8px; }
+.note, .card .note { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.modes { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.modes li { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; margin: 0; padding: 14px 24px; }
+.modes li + li { border-top: 1px solid var(--line); }
+.mode { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 12px; border-radius: 8px; font-weight: 600; }
+.view { color: var(--view); background: var(--view-soft); }
+.create { color: #b3221e; background: var(--create-soft); }
+.script { color: #85500a; background: var(--script-soft); }
+.import { color: #6a40b5; background: var(--import-soft); }
+.export { color: var(--export); background: var(--export-soft); }
+details { background: var(--panel); border-bottom: 1px solid var(--line); }
+details:first-of-type { border-radius: 10px 10px 0 0; }
+details:last-of-type { border: 0; border-radius: 0 0 10px 10px; }
+summary { padding: 14px 24px; font-weight: 600; cursor: pointer; }
+details p { margin: 0; padding: 0 24px 18px; max-width: 75ch; }
+.questions { border-radius: 10px; box-shadow: var(--shadow); }
+code { overflow-wrap: anywhere; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; }
+.whole { white-space: nowrap; }
+footer { margin-top: 80px; padding: 28px 0 40px; border-top: 1px solid var(--line); background: var(--panel); font-size: 14px; color: var(--muted); }
+footer p { margin: 0 0 8px; max-width: 80ch; }
+@media (max-width: 640px) {
+  .bar a:not(.button) { display: none; }
+  .hero { padding-top: 36px; }
+  section { padding-top: 52px; }
+  .actions .button { width: 100%; }
+  .modes li { grid-template-columns: 1fr; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <strong><img src="page/editor.svg" alt="">Kongrade</strong>
+  <a href="#play">Play a mod</a>
+  <a href="#make">Make a mod</a>
+  <a href="#safe">Safety</a>
+  <a href="https://github.com/jonathaninacio/Kongrade">GitHub</a>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>New worlds for Donkey Kong Bananza</h1>
+    <p>Build your own layer of the game in 3D, share it as one small file, and play the ones other players made. For the PC version, <a href="https://github.com/Lucas-blip-png/dkb-pc-recomp">DKB Recomp</a>.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/jonathaninacio/Kongrade/releases/latest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M12 14l-4-4M12 14l4-4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download for Windows</a>
+      <a class="button" href="#install">How to install</a>
+    </div>
+    <p class="small">Free. Windows 10 or 11, or Linux. You need your own copy of the game.</p>
+    <!-- The demo: our own picture first; the click opens YouTube's player in its place. Nothing is asked of YouTube before. -->
+    <iframe class="demo" title="Kongrade demo (video)" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen srcdoc="
+      <style>body { margin: 0; } img { display: block; width: 100%; height: 100vh; object-fit: cover; }</style>
+      <a href='https://www.youtube-nocookie.com/embed/TT2U9LqCoN4?autoplay=1'><img src='page/demo.jpg' alt='Play the demo'></a>"></iframe>
+  </div>
+
+  <section id="apps">
+    <h2>Two apps, one download</h2>
+    <p>To play mods, Kongrade Patcher is all you need.</p>
+    <div class="grid">
+      <div class="card app"><img src="page/patcher.svg" alt=""><div><h3>Kongrade Patcher</h3><p>Puts mods in your game, and takes them out again.</p></div></div>
+      <div class="card app"><img src="page/editor.svg" alt=""><div><h3>Kongrade Editor</h3><p>Makes mods: a 3D editor where you build a new layer of the game.</p></div></div>
+    </div>
+  </section>
+
+  <section id="author">
+    <h2>A word from the author</h2>
+    <div class="card words">
+      <p>First things first, let's address the elephant in the room: YES, this project was mostly made by Claude. Rest assured, I didn't just sit around, and you will also notice that the project is far from complete.</p>
+      <p>I wanted a tool that makes it easy to create new levels with new challenges for Bananza, and very quickly I felt like adding whole layers to the game. So that is what the patcher does: it adds layers that plug into one another through their entrance and exit tunnels.</p>
+      <p>The files made by Kongrade Editor are <code>.bnzmap</code> files. They contain no file taken from the game, and they don't contain the files of the mod itself either: they contain the recipe to cook you a mod, piping hot out of the patcher. That makes them very light and easy to share, so don't be shy! Share your maps and enjoy, comrades.</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p>You need the game, already installed with <a href="https://github.com/Lucas-blip-png/dkb-pc-recomp">DKB Recomp</a>. Kongrade holds no file from the game and cannot give you one.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Windows</h3>
+        <ol>
+          <li><a href="https://github.com/jonathaninacio/Kongrade/releases/latest">Download</a> <code>Kongrade-Setup-….exe</code> and open it.</li>
+          <li>Tick the apps you want. Each one gets its own shortcut.</li>
+        </ol>
+        <p class="note">Windows may say that the publisher is unknown, because Kongrade has no paid certificate.</p>
+      </div>
+      <div class="card">
+        <h3>Linux</h3>
+        <ol>
+          <li><a href="https://github.com/jonathaninacio/Kongrade/releases/latest">Download</a> <code>Kongrade-…-linux.AppImage</code>. This file holds both apps: there is nothing to install.</li>
+          <li>Allow it to run: in the file's Properties, or in a terminal with <code class="whole">chmod +x Kongrade-*.AppImage</code>.</li>
+          <li>Open it: this is Kongrade Editor. For Kongrade Patcher, start the same file in a terminal: <code class="whole">./Kongrade-*.AppImage --patcher</code>.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card after">
+      <p>At the first start of each app, choose the recomp's install folder: the one that holds <code>romfs</code> and <code>mods</code>.</p>
+      <p class="note">The <code>.sha256</code> file beside each download lets you check your file.</p>
+      <p class="note">When you install the recomp, leave "Use the RomFS where it is" unticked: Kongrade reads the packed copy of the game's files, which that option does not make.</p>
+      <p class="note">Made and tested with the game's version 3.2.0. With another version, a mod may not work.</p>
+    </div>
+  </section>
+
+  <section id="play">
+    <h2>Play a mod</h2>
+    <p>A mod is one <code>.bnzmap</code> file.</p>
+    <div class="card">
+      <ol>
+        <li>Close the game and open <strong>Kongrade Patcher</strong>.</li>
+        <li>Click <strong>Import mod</strong> and choose the file. The app shows what the mod changes before it adds it.</li>
+        <li>Click <strong>Install</strong>, wait for the message at the end, then start the game.</li>
+      </ol>
+      <p class="note">An install can take several minutes: the maps are built again, from your own game files. Your saves are copied before each install.</p>
+    </div>
+  </section>
+
+  <section id="make">
+    <h2>Make a mod</h2>
+    <p>Kongrade Editor has five environments, chosen in the menu at the top left.</p>
+    <ul class="card modes" style="padding: 0">
+      <li><span class="mode view"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12ZM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></svg>View</span><span>Look at the game's own maps, and keep the elements you like in your catalogue.</span></li>
+      <li><span class="mode create"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c2.2 0 3.6-1.2 3.6-3.1a2.6 2.6 0 0 1 5.2 0c0 1.8-1.4 3.1-3.4 3.1H4ZM11.5 13.5l8.2-8.2a1.8 1.8 0 0 1 2.5 2.5L14 16"/></svg>Create</span><span>Build your layer: land, water, characters, enemies, bananas, barrels and cameras.</span></li>
+      <li><span class="mode script"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6ZM6 15.9a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6ZM18 4.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6ZM6 8.1v7.8M18 8.1c0 4-5 4.5-10.6 8.6"/></svg>Script</span><span>Decide what happens, and when: a door opens, an enemy comes, a character speaks.</span></li>
+      <li><span class="mode import"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l4 4v13H9v-5M15 3.5v4h4M3 12.5h9M9 9.5l3 3-3 3"/></svg>Import</span><span>Turn a 3D model of your own into a piece of the game's terrain.</span></li>
+      <li><span class="mode export"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M12 3.5l-4 4M12 3.5l4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Export</span><span>Check your mod, try it, and write the file to share.</span></li>
+    </ul>
+    <p class="note">An AI app on your computer can also build with you. It gets the same tools as you, and nothing more.</p>
+  </section>
+
+  <section id="safe">
+    <h2>Your computer is safe</h2>
+    <p>No check is perfect: take mods from people you trust.</p>
+    <div class="grid">
+      <div class="card"><h3>No Internet</h3><p>Both apps work offline: they send nothing and download nothing.</p></div>
+      <div class="card"><h3>Your game stays whole</h3><p>Your game files are read, never changed. Mods go to the recomp's <code>mods</code> folder.</p></div>
+      <div class="card"><h3>A mod is not a program</h3><p>It is a list of changes, checked before it is read. It cannot run code or write files elsewhere.</p></div>
+    </div>
+  </section>
+
+  <section id="help">
+    <h2>If something goes wrong</h2>
+    <p>Not in the list? <a href="https://github.com/jonathaninacio/Kongrade/issues">Tell us on GitHub</a>: what you did, what you saw, and the versions shown in Parameters, About.</p>
+    <div class="questions">
+      <details><summary>The game crashes with a mod</summary><p>In Kongrade Patcher, remove the mod's card, click Install, and start the game again.</p></details>
+      <details><summary>The apps do not find the game</summary><p>Open Parameters, Install folder, and choose the folder that holds <code>romfs</code>.</p></details>
+      <details><summary>I want an old save back</summary><p>Close the game, then open Parameters, Saves in Kongrade Patcher. A save made with a mod may not load the same way once the mod is gone.</p></details>
+      <details><summary>The editor takes a lot of space</summary><p>It keeps the game's textures so that maps open faster. Parameters, Storage shows what takes space, and clears it.</p></details>
+    </div>
+  </section>
+
+  <section id="licence">
+    <h2>Licence</h2>
+    <p>Kongrade is shared under the <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons BY-NC-SA 4.0</a> licence.</p>
+    <div class="card">
+      <ul>
+        <li><strong>Use it, change it, share it:</strong> yes, for free.</li>
+        <li><strong>Sell it:</strong> no, and not a changed version either.</li>
+        <li><strong>Name it:</strong> when you share Kongrade or a part of it, name the project, link to it and to the licence, and say what you changed.</li>
+        <li><strong>Keep it open:</strong> a changed version that you share keeps this same licence.</li>
+      </ul>
+      <p class="note">Videos and streams about Kongrade are allowed, with ads too. The licence covers Kongrade, not the mods you make with it.</p>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p>Kongrade is made by players. The developers of Bananza do not make, approve or support it.</p>
+  <p>Programmers: the code and its guide are <a href="https://github.com/jonathaninacio/Kongrade">on GitHub</a>. The 3D views are drawn by <a href="https://threejs.org">three.js</a>, and both apps run on <a href="https://www.electronjs.org">Electron</a>.</p>
+</div></footer>
+</body>
+</html>
