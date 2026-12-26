@@ -1079,7 +1079,7 @@ export const text = {
     remixOf: "Remix of",
     remixLine: (name: string, version: string | null, author: string): string => `${name}${version === null ? "" : ` ${version}`}, by ${author}`,
     noMod: "Open a session, or make a mod in Create, to prepare its .bnzmap here; or import a .bnzmap to take it up again.",
-    mapLine: (map: string, scenario: number): string => `Changes ${map}, scenario ${scenario}.`,
+    mapLine: (map: string, scenarios: readonly number[]): string => `Changes ${map}, scenario ${scenarios.join(", ")}.`,
     noPreview: "No preview for this kind of file.",
     notVgeob: "This file is not a voxel file (it does not start with VGEOB).",
     vgeobCells: (count: number): string => `Voxel file: ${count} explicit cells.`,
@@ -1370,6 +1370,9 @@ export const text = {
   scenarioOpenedAt: (step: number, steps: number, label: string): string =>
     `Opens at step ${step} of ${steps} of this layer's story: "${label}".`,
   scenarioUnknown: "The game's files do not say which step of the story opens it.",
+  /** The scenarios a game layer is in, ticked in the mod's details. */
+  presentIn: "Present in",
+  presentInHelp: "The scenario the mod was opened from is always ticked.",
   noInstall:
     "Kongrade Editor needs the game's install folder (the recomp's) to work: no game files were found. Choose the recomp's install folder in the Parameters (Install folder).",
   loading: "Reading the map…",

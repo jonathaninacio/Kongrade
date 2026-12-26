@@ -332,7 +332,7 @@ export function tunnelOperations(patch: BnzonPatch, plugged: boolean): BnzonOper
   if (patch.map !== TUNNEL_RECIPE_STAGE) {
     throw new Error(`"${patch.name}" declares an exit tunnel in ${patch.map}: the patcher only makes the Rhinodrome's (${TUNNEL_RECIPE_STAGE}) yet.`);
   }
-  const operations = exitOperations(exit, [patch.scenario], "tunnel-out", `Kg${namespaceMark(patch.idNamespace)}_TunnelOut`, plugged);
+  const operations = exitOperations(exit, patch.scenarios, "tunnel-out", `Kg${namespaceMark(patch.idNamespace)}_TunnelOut`, plugged);
   // Written as a patch writes them, checked as any patch's.
   const text = JSON.stringify({
     format: "bnzon",

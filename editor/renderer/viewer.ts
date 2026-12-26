@@ -96,6 +96,7 @@ import {
   withBlockChanged,
   withCardPlaced,
   withClipboardPasted,
+  presentInView,
   withDetailsChanged,
   withElementChanged,
   withElementPinned,
@@ -130,7 +131,10 @@ import { buildShapedPieceMesh } from "../viewer/shapedPieceMesh.ts";
 import { setUpEnvironmentMenu } from "./environmentMenu.ts";
 import {
   isRecyclePair,
+  gameLayerScenarios,
   newGameLayer,
+  withOtherScenarios,
+  type GameLayerDocument,
   newSublayer,
   placementTunnel,
   modAssetOf,
@@ -5058,9 +5062,9 @@ function updateSaveButton(): void {
 /**
  * A mod's details, editable: its name, number of layers, a name for each layer, author, version, description, contact,
  * website. Create's Properties show them with nothing selected (`ModInfo` of the session's document); `changed` gets
- * every keystroke.
+ * every keystroke. `afterName` is put under the name.
  */
-function modInfoForm(shown: ModInfo, changed: (next: ModInfo) => void): HTMLElement[] {
+function modInfoForm(shown: ModInfo, changed: (next: ModInfo) => void, afterName: HTMLElement | null = null): HTMLElement[] {
   let current: ModInfo = shown;
   const form = makeElement("div", "", "mod-form");
   // One "Sublayer name n" per layer, made again when the number of layers changes.
@@ -5116,6 +5120,9 @@ function modInfoForm(shown: ModInfo, changed: (next: ModInfo) => void): HTMLElem
     form.append(label);
   };
   field("name", "text");
+  if (afterName !== null) {
+    form.append(afterName);
+  }
   field("layerCount", "number");
   showNames();
   form.append(namesBox);
@@ -8224,6 +8231,42 @@ function tunnelOf(name: TunnelName): Tunnel | undefined {
   return modDocument?.kind === "sublayer" ? modDocument[name] : undefined;
 }
 
+/** The scenarios of a mod's map, one box each: ticked, the mod is in it. Null when its map has only one. */
+function presentInField(mod: GameLayerDocument): HTMLElement | null {
+  const numbers = scenariosToOffer(mod);
+  if (numbers.length < 2) {
+    return null;
+  }
+  const field = makeElement("div", text.presentIn, "mod-form-field");
+  const rows = makeElement("div", "", "scenario-rows");
+  const present = gameLayerScenarios(mod);
+  for (const number of numbers) {
+    const row = makeElement("label", "", "scenario-row");
+    const box = makeElement("input");
+    box.type = "checkbox";
+    box.id = `present-in-${number}`;
+    box.checked = present.includes(number);
+    box.disabled = number === mod.scenario;
+    box.addEventListener("change", () => {
+      if (modDocument?.kind === "gameLayer") {
+        const others = gameLayerScenarios(modDocument).filter((other) => other !== number);
+        setModDocument(withOtherScenarios(modDocument, box.checked ? [...others, number] : others));
+        // The details were drawn again: the keyboard stays on the same box.
+        document.getElementById(box.id)?.focus();
+      }
+    });
+    const name = makeElement("span", text.scenarioNumber(number));
+    const when = scenarioWhen(worldOf(mod.stage), number);
+    if (when !== "") {
+      name.append(makeElement("small", when));
+    }
+    row.append(box, name);
+    rows.append(row);
+  }
+  field.append(rows, makeElement("span", text.presentInHelp));
+  return field;
+}
+
 /** The selected copy's details: what it is a copy of, where it is, and its element as captured. */
 function showCopyDetails(): void {
   const tunnel = isTunnel(selectedCopy) ? tunnelOf(selectedCopy) : undefined;
@@ -8258,11 +8301,15 @@ function showCopyDetails(): void {
         : [
             makeElement("h2", text.createInfo.kinds[modDocument.kind]),
             // The mod's details (moved from View, 2026-12-04): kept in the session as typed, no redraw.
-            ...modInfoForm(modDocument.info ?? EMPTY_MOD_INFO, (next) => {
-              if (modDocument !== null) {
-                modDocument = withModInfo(modDocument, next);
-              }
-            }),
+            ...modInfoForm(
+              modDocument.info ?? EMPTY_MOD_INFO,
+              (next) => {
+                if (modDocument !== null) {
+                  modDocument = withModInfo(modDocument, next);
+                }
+              },
+              modDocument.kind === "gameLayer" ? presentInField(modDocument) : null,
+            ),
             makeElement("p", text.createInfo.nothingSelected, "muted"),
           ]),
       // As View: the terrain's materials in the scene mode.
@@ -12648,6 +12695,18 @@ chooseMapButton.addEventListener("click", () => {
   });
 });
 
+/** The scenarios of a game map: a listed map's, else the open one's by number. */
+function scenarioNumbersOf(stage: string): number[] {
+  const world = worldOf(stage);
+  const count = current !== null && current.stage === stage ? current.scenarioCount : 1;
+  return world !== undefined ? world.scenarios.map((entry) => entry.number) : Array.from({ length: count }, (_, index) => index + 1);
+}
+
+/** The scenarios a mod can be in: its map's, and those it is in already (its map may not be known yet). */
+function scenariosToOffer(mod: GameLayerDocument): number[] {
+  return [...new Set([...scenarioNumbersOf(mod.stage), ...gameLayerScenarios(mod)])].sort((first, second) => first - second);
+}
+
 /** When in the game a scenario of a world comes, as far as the game's files say. */
 function scenarioWhen(world: GameWorld | undefined, number: number): string {
   const scenario = world?.scenarios.find((entry) => entry.number === number);
@@ -12671,10 +12730,8 @@ chooseScenarioButton.addEventListener("click", () => {
     return;
   }
   const world = worldOf(choice.stage);
-  const count = current !== null && current.stage === choice.stage ? current.scenarioCount : 1;
-  const numbers = world !== undefined ? world.scenarios.map((entry) => entry.number) : Array.from({ length: count }, (_, index) => index + 1);
   scenarioPopover.replaceChildren(
-    ...numbers.map((number) =>
+    ...scenarioNumbersOf(choice.stage).map((number) =>
       choiceButton(text.scenarioNumber(number), scenarioWhen(world, number), number === choice.scenario, () => {
         scenarioPopover.hidden = true;
         if (number !== choice.scenario) {
@@ -13248,6 +13305,10 @@ void api.status().then((status) => {
   void api.worlds().then((found) => {
     worlds = found;
     showViewButtons();
+    // A mod's details list its map's scenarios.
+    if (modDocument?.kind === "gameLayer" && selectedCopy === null) {
+      showCopyDetails();
+    }
   });
   if (status.start.patch !== null) {
     openModFile(status.start.patch);
@@ -13458,9 +13519,13 @@ async function runAiCommand(command: AiLinkCommand): Promise<unknown> {
       statusText.textContent = text.placementDeleted(before - next.placements.length, next.placements.length);
       return { removed: input["ids"], elements: next.placements.length };
     }
-    case "set_details":
-      setModDocument(withDetailsChanged(needMod(), input));
-      return { details: modDocument?.info };
+    case "set_details": {
+      if (worlds.length === 0 && input["presentIn"] !== undefined) {
+        worlds = await api.worlds();
+      }
+      setModDocument(withDetailsChanged(needMod(), input, scenariosToOffer));
+      return { details: modDocument?.info, ...presentInView(needMod()) };
+    }
     case "set_block":
       setModDocument(withBlockChanged(needMod(), input["id"], input));
       return { changed: input["id"] };

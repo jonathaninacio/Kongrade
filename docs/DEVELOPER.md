@@ -469,15 +469,22 @@ mod painted on it with Bake's seeds; the rains themselves are not copied; its na
 ones its links lead to (`copyOrder`: the patcher accepts a copy whose links hold an object copied before, not a copy
 whose Id an earlier copy's link already holds), then one `addPreloadEntries`.
 
-**One map per patch.** `map` names the only map the patch changes, and `scenario` the scenario the editor opens. Every
+**One map per patch.** `map` names the only map the patch changes, and `scenario` the scenarios 🔠 of it the mod is in:
+`"scenario": [3, 1, 2]`, said once for the whole mod, the first being the one the editor opens. The mod's tunnels and the
+sublayers placed under it are made in each of them (`BnzonPatch.scenarios`): the modatory mod is in the three of the
+Rhinodrome, so a mod can be played from the first visit on. A plain number (`"scenario": 3`) is still read: the mod is
+in that one alone. Export always writes the list (`gameLayerScenarios`, editor/viewer/modDocument.ts; the session keeps
+the scenarios added to the opened one in `alsoIn`, ticked in Create's Properties, "Present in", or by the AI's
+`set_details` `presentIn`). Every
 operation that changes a map must name this one (`copyObject` may still read another map, through `fromMap`): a patch
 cannot change other stages, even by surprise. The patcher checks it twice: when the file is read, and again before a
 map is written.
 
 **Operations.** A map is named by its stage name (`RaceLevelStage` means `StageData/RaceLevelStage.alsarc.zs`).
-Objects are found by their `Id`. Each operation changes the scenarios 🔠 listed in its optional `scenarios` field
-(numbers from 1, for example `[3]` for the post-game version of RaceLevelStage), or all of them when the field is
-missing or `"all"`. A scenario number that the map does not have stops the patcher. `copyObject` can also say from
+Objects are found by their `Id`. An operation changes the scenarios the patch lists in `scenario`, or all those of the map
+when the patch lists none (a plain number, or a sublayer). One operation can still choose its own, in its optional
+`scenarios` field (numbers from 1, or `"all"`); the editor does not write it. A scenario number that the map does not
+have stops the patcher. `copyObject` can also say from
 which scenario of the source map it copies (`fromScenario`); by default it takes the first scenario that has the
 object.
 

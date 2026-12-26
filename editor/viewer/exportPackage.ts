@@ -104,7 +104,7 @@ export function exportView(exported: ExportPackage, fileName: string): ExportVie
     patchText: exported.patchText,
     details: { name, layerCount, sublayerNames, author, version, description, contact, website, releaseNotes },
     map: patch.map,
-    scenario: patch.scenario,
+    scenarios: patch.scenarios,
     remix: patch.remix,
   };
 }

@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AiEditor, userWorkspace, type Workspace } from "../../editor/ai/editorCommands.ts";
 import { readBuildsFile, writeBuildsFile } from "../../editor/buildsStore.ts";
-import { allowedChanges, buildToAdd } from "../../editor/viewer/aiCommands.ts";
+import { allowedChanges, buildToAdd, presentInView, withDetailsChanged } from "../../editor/viewer/aiCommands.ts";
 import { withScriptChanged } from "../../editor/viewer/aiScripts.ts";
 import { DEFAULT_LANES, DEFAULT_SCRIPT, SCRIPT_KEY } from "../../editor/viewer/scriptBlock.ts";
 import { withPlacement, withScript } from "../../editor/viewer/modDocument.ts";
@@ -20,7 +20,7 @@ import { BUILT_IN_CARDS, placedCard, SOLID_CARDS } from "../../editor/viewer/ass
 import { readSession } from "../../editor/viewer/editorSession.ts";
 import { EMPTY_CATALOGUE } from "../../editor/viewer/assetCatalogue.ts";
 import { BUILDS_FILE_NAME } from "../../editor/viewer/myBuilds.ts";
-import { INTRO_CAMERA_KEY, newSublayer, RETURN_CANNON_KEY, TUNNEL_OUT_KEY } from "../../editor/viewer/modDocument.ts";
+import { INTRO_CAMERA_KEY, newGameLayer, newSublayer, RETURN_CANNON_KEY, TUNNEL_OUT_KEY } from "../../editor/viewer/modDocument.ts";
 
 function workspace(riskyMode: boolean): Workspace {
   return {
@@ -173,6 +173,22 @@ test("the open window runs every tool the AI is offered, and no other", () => {
   // Only the user turns the risky mode on or off: no tool for it, nor for the Parameters.
   assert.ok(offered.every((name) => name !== undefined && !/risky|setting|parameter/.test(name)), "a tool changes the Parameters");
   assert.ok(!/changeSettings|riskyMode\s*=/.test(body), "the window's AI actions change the risky mode");
+});
+
+test("the mod's details: a game layer is in the scenarios ticked, the one it was opened from always; a sublayer has none", () => {
+  const layer = newGameLayer("RaceLevelStage", 3, null);
+  const offered = (): readonly number[] => [1, 2, 3];
+  const everywhere = withDetailsChanged(layer, { name: "Race", presentIn: [3, 1, 2] }, offered);
+  assert.equal(everywhere.info?.name, "Race");
+  assert.deepEqual(presentInView(everywhere), { presentIn: [3, 1, 2] });
+  assert.deepEqual(presentInView(withDetailsChanged(everywhere, { author: "Me" }, offered)), { presentIn: [3, 1, 2] }, "not given: it stays");
+  assert.deepEqual(presentInView(withDetailsChanged(everywhere, { presentIn: [3] }, offered)), { presentIn: [3] });
+  assert.throws(() => withDetailsChanged(layer, { presentIn: [1, 2] }, offered), /opened from scenario 3/);
+  for (const wrong of [[3, 4], ["3"], 3, null]) {
+    assert.throws(() => withDetailsChanged(layer, { presentIn: wrong }, offered), /presentIn must be a list of RaceLevelStage's scenarios: 1, 2, 3/);
+  }
+  assert.throws(() => withDetailsChanged(newSublayer(), { presentIn: [1] }, offered), /for a mod that changes a game map/);
+  assert.deepEqual(presentInView(newSublayer()), {});
 });
 
 interface FullElement {

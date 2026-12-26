@@ -25,6 +25,7 @@ import {
   withBlockChanged,
   withCardPlaced,
   withClipboardPasted,
+  presentInView,
   withDetailsChanged,
   withElementChanged,
   withElementPinned,
@@ -56,7 +57,7 @@ import { scriptChecks } from "../viewer/scriptChecks.ts";
 import type { ExportCheck, TestInstallResult } from "../viewer/exportCheckTypes.ts";
 import { withBakedKept } from "../viewer/bakeTogether.ts";
 import { topOfBlock } from "../viewer/barrelTargets.ts";
-import { customRainOf, isCustomRain, modAssetOf, newSublayer, withFrozenIdKey, withRoundedNumbers, withTidiedPlacements, withUsedAssetsOnly, type ModDocument, type ModPlacement } from "../viewer/modDocument.ts";
+import { customRainOf, gameLayerScenarios, isCustomRain, modAssetOf, newSublayer, withFrozenIdKey, withRoundedNumbers, withTidiedPlacements, withUsedAssetsOnly, type GameLayerDocument, type ModDocument, type ModPlacement } from "../viewer/modDocument.ts";
 import { modPatch, type AppVersions } from "../viewer/modExport.ts";
 import { placementAsset } from "../viewer/placementAsset.ts";
 import { appDataFolder, EDITOR_FOLDER_NAME, localSettingsPath } from "../../core/app/settingsPlace.ts";
@@ -593,10 +594,12 @@ export class AiEditor {
     return { pasted: made.ids };
   }
 
-  /** Export's details form: the texts given change, the others stay. */
+  /** The mod's details form: the texts given change, the others stay. */
   setDetails(change: Readonly<Record<string, unknown>>): object {
-    this.edit(withDetailsChanged(this.document(), change));
-    return { details: this.document().info };
+    const scenarios = (mod: GameLayerDocument): readonly number[] =>
+      this.gameViewer().listWorlds().find((world) => world.stage === mod.stage)?.scenarios.map((entry) => entry.number) ?? gameLayerScenarios(mod);
+    this.edit(withDetailsChanged(this.document(), change, scenarios));
+    return { details: this.document().info, ...presentInView(this.document()) };
   }
 
   undo(): object {

@@ -69,7 +69,7 @@ interface Shown {
 }
 
 function shownOfImported(view: ExportView): Shown {
-  return { source: "imported", fileName: view.fileName, files: view.files, patchText: view.patchText, details: view.details, mapLine: text.exportPage.mapLine(view.map, view.scenario), pending: [], blocker: null, remix: view.remix, localFiles: new Map(), assets: new Map() };
+  return { source: "imported", fileName: view.fileName, files: view.files, patchText: view.patchText, details: view.details, mapLine: text.exportPage.mapLine(view.map, view.scenarios), pending: [], blocker: null, remix: view.remix, localFiles: new Map(), assets: new Map() };
 }
 
 function shownOfMod(draft: ModDraft, preview: Uint8Array | null = null): Shown {

@@ -107,7 +107,7 @@ same bytes.
 
 **Scenario** — one version of a map for a step of the story. A map document holds one or more scenarios, numbered from
 1 in the order of the map. RaceLevelStage has three: 1 = before the layer is cleared, 2 = after it is cleared,
-3 = after the ending (post-game). An operation changes all scenarios, or only the ones in its `scenarios` list.
+3 = after the ending (post-game). A patch says once, in `scenario`, the ones its mod is in.
 
 **Shape** — a box, a vertical cylinder or a tube (a hollow cylinder) written in a patch, from which the patcher builds a voxel piece on the
 player's computer.

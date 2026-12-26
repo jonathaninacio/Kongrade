@@ -33,9 +33,9 @@ export interface ExportView {
   readonly files: readonly ExportFile[];
   readonly patchText: string;
   readonly details: ModDetails;
-  /** The map and scenario the patch changes (read only here). */
+  /** The map the patch changes, and its scenarios the mod is in (read only here). */
   readonly map: string;
-  readonly scenario: number;
+  readonly scenarios: readonly number[];
   /** Its remix credit (a .bnzmap imported gets one; null: an original creation). */
   readonly remix: ExportRemix | null;
 }

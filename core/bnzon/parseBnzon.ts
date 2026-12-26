@@ -451,10 +451,13 @@ function isScenarioNumber(value: TaggedJson | undefined): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1;
 }
 
-/** Reads "scenarios": missing or "all" means every scenario; otherwise a list of different scenario numbers (from 1). */
-function readScenarioSelection(object: JsonObject, where: string): ScenarioSelection {
+/** Reads "scenarios": "all", or a list of different scenario numbers (from 1); missing, it means `unsaid`. */
+function readScenarioSelection(object: JsonObject, where: string, unsaid: ScenarioSelection): ScenarioSelection {
   const value = object["scenarios"];
-  if (value === undefined || value === "all") {
+  if (value === undefined) {
+    return unsaid;
+  }
+  if (value === "all") {
     return "all";
   }
   if (!Array.isArray(value) || value.length === 0 || !value.every(isScenarioNumber)) {
@@ -1292,7 +1295,7 @@ function readIntroRail(json: TaggedJson, where: string): IntroRail {
   };
 }
 
-function readOperation(json: TaggedJson, where: string, sublayer: boolean): BnzonOperation {
+function readOperation(json: TaggedJson, where: string, sublayer: boolean, unsaid: ScenarioSelection): BnzonOperation {
   if (!isJsonObject(json)) {
     throw new Error(`${where} must be an object.`);
   }
@@ -1302,7 +1305,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "setField",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         list: requireText(json, "list", where),
         objectId: requireText(json, "objectId", where),
         field: parseFieldPath(requireText(json, "field", where), `${where}.field`),
@@ -1317,7 +1320,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addObject",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         list: requireText(json, "list", where),
         object,
       };
@@ -1341,7 +1344,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
         fromList,
         objectId: requireText(json, "objectId", where),
         toMap: targetMap(json, "toMap", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         toList: typeof json["toList"] === "string" ? json["toList"] : fromList,
         idSeed: requireText(json, "idSeed", where),
         remove,
@@ -1406,7 +1409,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addBanana",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         fromMap: json["fromMap"] === undefined ? null : requireStageName(json, "fromMap", where),
         copyOf: requireText(json, "copyOf", where),
         idSeed: requireText(json, "idSeed", where),
@@ -1446,7 +1449,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addReturnCannon",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         idSeed: requireText(json, "idSeed", where),
         position: requireVector(json, "position", where),
         rotationY,
@@ -1539,7 +1542,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addTalkingNpc",
         map,
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         // Absent: the character is one of the map's own.
         fromMap: json["fromMap"] === undefined ? null : requireStageName(json, "fromMap", where),
         copyOf: requireText(json, "copyOf", where),
@@ -1583,7 +1586,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addPreloadEntries",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         entries,
       };
     }
@@ -1626,7 +1629,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "addVoxelPiece",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         name,
         partsType: requireText(json, "partsType", where),
         baseActor: baseActor ?? null,
@@ -1649,7 +1652,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "bakeVoxelShapes",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         shapes: shapes.map((shape, index) => readShape(shape, `${where}.shapes[${index}]`, true)),
       };
     }
@@ -1657,7 +1660,7 @@ function readOperation(json: TaggedJson, where: string, sublayer: boolean): Bnzo
       return {
         operation: "removeObject",
         map: targetMap(json, "map", where, sublayer),
-        scenarios: readScenarioSelection(json, where),
+        scenarios: readScenarioSelection(json, where, unsaid),
         list: requireText(json, "list", where),
         objectId: requireText(json, "objectId", where),
       };
@@ -1701,6 +1704,9 @@ export function parseBnzon(text: string): BnzonPatch {
   const isSublayer = kind === "sublayer";
   let map: string;
   let scenario: number;
+  let scenarios: readonly number[];
+  // The scenarios an operation changes when it does not say: the ones the patch lists, or all of them.
+  let unsaid: ScenarioSelection = "all";
   let tunnels: BnzonPatch["tunnels"];
   let floorBoxes: PatchFloorBoxes | null = null;
   let introCamera: Vector3 | undefined;
@@ -1718,6 +1724,7 @@ export function parseBnzon(text: string): BnzonPatch {
     }
     map = SUBLAYER_MAP;
     scenario = 1;
+    scenarios = [1];
     const arrival = readPatchTunnel(json["arrival"], "patch.arrival");
     if (arrival.position.some((value) => value !== 0)) {
       throw new Error("patch.arrival.position must be 0, 0, 0: a sublayer's places are relative to its arrival tunnel.");
@@ -1795,10 +1802,17 @@ export function parseBnzon(text: string): BnzonPatch {
     }
     map = requireStageName(json, "map", "patch");
     const scenarioValue = json["scenario"];
-    if (typeof scenarioValue !== "number" || !Number.isInteger(scenarioValue) || scenarioValue < 1 || scenarioValue > 99) {
-      throw new Error("patch.scenario must be the number (from 1 to 99) of the scenario to open in the editor.");
+    const listed = Array.isArray(scenarioValue) ? scenarioValue : [scenarioValue];
+    const numbers = listed.filter(isScenarioNumber).filter((number) => number <= 99);
+    const [opened] = numbers;
+    if (opened === undefined || new Set(numbers).size !== listed.length) {
+      throw new Error("patch.scenario must be a scenario's number (from 1 to 99), or a list of them: the first is the one the editor opens.");
     }
-    scenario = scenarioValue;
+    scenario = opened;
+    scenarios = [...numbers].sort((first, second) => first - second);
+    if (Array.isArray(scenarioValue)) {
+      unsaid = scenarios;
+    }
     // A game layer may declare a tunnel or two (in its map's places), which the patcher makes.
     const optionalTunnel = (key: string): PatchTunnel | null => (json[key] === undefined ? null : readPatchTunnel(json[key], `patch.${key}`));
     tunnels = { arrival: optionalTunnel("arrival"), exit: optionalTunnel("exit") };
@@ -1846,7 +1860,7 @@ export function parseBnzon(text: string): BnzonPatch {
   }
   const shownName = (key: string, longest: number): string => checkShownName(requireText(json, key, "patch"), `patch.${key}`, longest);
   const remix = readRemix(json["remix"], "patch.remix", 0);
-  const read = operations.map((operation, index) => readOperation(operation, `operations[${index}]`, isSublayer));
+  const read = operations.map((operation, index) => readOperation(operation, `operations[${index}]`, isSublayer, unsaid));
   read.forEach((operation, index) => {
     const changed = changedMapOf(operation);
     if (changed !== null && changed !== map) {
@@ -1884,6 +1898,7 @@ export function parseBnzon(text: string): BnzonPatch {
     idNamespace: shownName("idNamespace", 1000),
     map,
     scenario,
+    scenarios,
     layerCount,
     sublayerNames,
     risky,

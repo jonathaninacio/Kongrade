@@ -108,7 +108,7 @@ function patchWith(operations: BnzonOperation[]): BnzonPatch {
     author: "test",
     idNamespace: "test/namespace",
     map: "Race",
-    scenario: 1,
+    scenario: 1, scenarios: [1],
     layerCount: 1,
     risky: false,
     remix: null,
@@ -386,7 +386,7 @@ test("the patch reader refuses data operations on files the patcher writes itsel
       author: "test",
       idNamespace: "test",
       map: "Race",
-      scenario: 1,
+      scenario: 1, scenarios: [1],
       operations: [operation],
     });
   const setValue = (file: string): string =>

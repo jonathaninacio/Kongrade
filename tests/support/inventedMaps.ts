@@ -72,7 +72,7 @@ export function patchWith(operations: BnzonOperation[]): BnzonPatch {
     author: "test",
     idNamespace: "test/namespace",
     map: "Race",
-    scenario: 1,
+    scenario: 1, scenarios: [1],
     layerCount: 1,
     risky: false,
     remix: null,

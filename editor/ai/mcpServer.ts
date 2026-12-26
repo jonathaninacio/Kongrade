@@ -180,13 +180,13 @@ const TOOLS: readonly Tool[] = [
   },
   {
     name: "set_details",
-    description: "Export's details: the mod's name and author (needed to export), version, description, contact, website, release notes. Those not given stay.",
+    description: "Export's details: the mod's name and author (needed to export), version, description, contact, website, release notes. Those not given stay. presentIn, for a mod that changes a game map only: the numbers of the scenarios of that map it is in (the details' \"Present in\" boxes; describe_mod shows them), the one it was opened from always among them.",
     inputSchema: {
       type: "object",
-      properties: { name: text, author: text, version: text, description: text, contact: text, website: text, releaseNotes: text },
+      properties: { name: text, author: text, version: text, description: text, contact: text, website: text, releaseNotes: text, presentIn: { type: "array", items: { type: "integer" } } },
     },
     run: (editor, input) => {
-      const keys = ["name", "author", "version", "description", "contact", "website", "releaseNotes"] as const;
+      const keys = ["name", "author", "version", "description", "contact", "website", "releaseNotes", "presentIn"] as const;
       return editor.setDetails(Object.fromEntries(keys.filter((key) => input[key] !== undefined).map((key) => [key, input[key]])));
     },
   },

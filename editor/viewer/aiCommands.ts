@@ -84,6 +84,9 @@ import {
   type PlacementTransform,
   type TunnelName,
   type Vec3,
+  gameLayerScenarios,
+  withOtherScenarios,
+  type GameLayerDocument,
 } from "./modDocument.ts";
 import type { ModPatchBlocker } from "./modExport.ts";
 import { isScriptBlock, scriptOf } from "./scriptBlock.ts";
@@ -185,6 +188,7 @@ export function documentView(document: ModDocument, assetOf?: AssetOfPlacement):
   return {
     kind: document.kind,
     details: document.info ?? EMPTY_MOD_INFO,
+    ...presentInView(document),
     tunnels: document.kind === "sublayer" ? { arrival: document.arrival, exit: document.exit } : null,
     models: modelsOf(document).map((model) => ({ id: model.id, name: model.name })),
     regions: regionsOf(document).map(regionView),
@@ -351,8 +355,28 @@ export function withElementsRemoved(document: ModDocument, ids: unknown): ModDoc
 export const DETAIL_KEYS = ["name", "author", "version", "description", "contact", "website", "releaseNotes"] as const;
 export type DetailsChange = Partial<Pick<ModInfo, (typeof DETAIL_KEYS)[number]>>;
 
-/** Export's details form: the texts given change, the others stay. */
-export function withDetailsChanged(document: ModDocument, given: Readonly<Record<string, unknown>>): ModDocument {
+/** The scenarios a game layer is in, as its details tick them; nothing for a sublayer, which has none of its own. */
+export function presentInView(document: ModDocument): { readonly presentIn?: readonly number[] } {
+  return document.kind === "gameLayer" ? { presentIn: gameLayerScenarios(document) } : {};
+}
+
+/** The "Present in" boxes of a game layer's details: `offered` are its map's scenarios; the one it was opened from stays. */
+function withPresentIn(document: ModDocument, given: unknown, offered: (document: GameLayerDocument) => readonly number[]): ModDocument {
+  if (document.kind !== "gameLayer") {
+    throw new Error("presentIn is for a mod that changes a game map (Risk it): a sublayer is where the floor above it is.");
+  }
+  const numbers = offered(document);
+  if (!Array.isArray(given) || !given.every((number): number is number => numbers.includes(number as number))) {
+    throw new Error(`presentIn must be a list of ${document.stage}'s scenarios: ${numbers.join(", ")}.`);
+  }
+  if (!given.includes(document.scenario)) {
+    throw new Error(`The mod was opened from scenario ${document.scenario}: it is always present in it.`);
+  }
+  return withOtherScenarios(document, given);
+}
+
+/** The mod's details form: the texts given change, the others stay; `presentIn` gives a game layer's scenarios, among those `offered`. */
+export function withDetailsChanged(document: ModDocument, given: Readonly<Record<string, unknown>>, offered: (document: GameLayerDocument) => readonly number[]): ModDocument {
   const info = document.info ?? EMPTY_MOD_INFO;
   const change: Record<string, string> = {};
   for (const key of DETAIL_KEYS) {
@@ -365,7 +389,8 @@ export function withDetailsChanged(document: ModDocument, given: Readonly<Record
     }
     change[key] = value;
   }
-  return withModInfo(document, { ...info, ...change });
+  const changed = withModInfo(document, { ...info, ...change });
+  return given["presentIn"] === undefined ? changed : withPresentIn(changed, given["presentIn"], offered);
 }
 
 /** What keeps a mod from being exported, in words for the AI (Export's own reasons); null: nothing. */

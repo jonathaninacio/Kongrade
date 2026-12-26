@@ -265,6 +265,20 @@ test("in the patcher's list, a sublayer mod is in the modatory mod's chain", () 
   assert.equal(chainMapOf("OtherStage", modatory), "OtherStage");
 });
 
+test("a floor above in every scenario: its tunnel and the sublayer under it are made in each", () => {
+  const modatory = parseBnzon(sublayerText([], { kind: undefined, arrival: undefined, exit: MODATORY_EXIT, map: "RaceLevelStage", scenario: [3, 1, 2], name: "Exit", idNamespace: "test/exit", risky: true }));
+  const above = floorAboveOf(modatory);
+  assert.ok(above !== null);
+  const cannon = { operation: "addReturnCannon", idSeed: "p2/cannon", position: { X: 5, Y: -20, Z: 0 }, rotationY: 90 };
+  const first = placeSublayer(parseBnzon(sublayerText([COPY, cannon])), above, false);
+  const second = placeSublayer(parseBnzon(sublayerText([COPY])), first.floor, true);
+  for (const operations of [tunnelOperations(modatory, false), first.patch.operations, second.patch.operations]) {
+    const placed = operations.filter((operation) => "scenarios" in operation);
+    assert.ok(placed.length > 0);
+    assert.deepEqual([...new Set(placed.map((operation) => String((operation as { scenarios: unknown }).scenarios)))], ["1,2,3"]);
+  }
+});
+
 test("the patcher makes a game layer's declared exit: plugged when last (no peg, no zones), open with its peg otherwise", () => {
   const exit = { position: { X: 265.8, Y: -27.2, Z: 174 }, direction: 17.8, radius: 15 };
   const layer = parseBnzon(sublayerText([], { kind: undefined, arrival: undefined, exit, map: "RaceLevelStage", scenario: 3 }));
@@ -392,7 +406,7 @@ test("turning around the vertical: a point around a centre, a game rotation (Z, 
 
 test("a sublayer is turned so that its arrival faces as the exit above: places, turns, its exit and death zone with it", () => {
   // The exit above faces 90°, the arrival 0°: the sublayer turns by 90°.
-  const above = { map: "RaceLevelStage", scenario: 3, floor: 1100, floorIndex: 1, exit: { position: [100, -27, 50] as const, direction: 90, radius: 15 }, bottom: -600, worldBorder: 130, fogZones: [] };
+  const above = { map: "RaceLevelStage", scenario: 3, scenarios: [3], floor: 1100, floorIndex: 1, exit: { position: [100, -27, 50] as const, direction: 90, radius: 15 }, bottom: -600, worldBorder: 130, fogZones: [] };
   const cannon = { operation: "addReturnCannon", idSeed: "p2/cannon", position: { X: 0, Y: -20, Z: 10 }, rotationY: 90 };
   const sublayer = parseBnzon(sublayerText([COPY, cannon]));
   const { patch, floor } = placeSublayer(sublayer, above, true);
@@ -430,7 +444,7 @@ test("a placed sublayer is a floor of its level: its floor area (the level's own
 });
 
 test("a sublayer's cameras turn with it: a script's camera zone and an NPC's scene still show the same thing", () => {
-  const above = { map: "RaceLevelStage", scenario: 3, floor: 1100, floorIndex: 1, exit: { position: [100, -27, 50] as const, direction: 90, radius: 15 }, bottom: -600, worldBorder: 130, fogZones: [] };
+  const above = { map: "RaceLevelStage", scenario: 3, scenarios: [3], floor: 1100, floorIndex: 1, exit: { position: [100, -27, 50] as const, direction: 90, radius: 15 }, bottom: -600, worldBorder: 130, fogZones: [] };
   const camera = { lookAt: { X: 1, Y: 2, Z: 3 }, angleH: 300, angleV: 15, distance: 25 };
   const zone = { ...COPY, fromMap: "LakeLevelStage", fromList: "AreaList", idSeed: "script/s/camera-zone", camera };
   const npc = { operation: "addTalkingNpc", fromMap: "BranchLevelStage", copyOf: "npc", idSeed: "p2/npc", moveTo: { X: 0, Y: 0, Z: 0 }, talk: "message", line: "Look!", scene: { waitFrames: 60, camera } };

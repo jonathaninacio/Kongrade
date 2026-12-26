@@ -3,8 +3,8 @@
  * A sublayer's places are relative to its arrival tunnel; placed, it becomes a patch of the floor above's map:
  *   - it is turned around its arrival so that the arrival faces as the exit above (their arrows the same way), then its
  *     arrival goes where the exit tube above ends (its bottom, under the axis of the exit above): every place and turn of
- *     the sublayer follows (core/bnzon/turnAround.ts), and its operations change that map, in the scenario of the floor
- *     above;
+ *     the sublayer follows (core/bnzon/turnAround.ts), and its operations change that map, in the scenarios of the
+ *     floor above;
  *   - it is the next floor: the floor above's number + 1 (the Rhinodrome's own floor is 1100), given to its bananas;
  *   - its exit tunnel is made with the exit recipe of core/bnzon/patchTunnels.ts, open (a mod follows) or plugged (the
  *     last one), its tube down to under its death zone; open with no ground in its ring, the patcher closes it with a
@@ -108,10 +108,11 @@ export function sublayerExitBottom(exitY: number, deathZone?: { readonly box: Pa
   return reaches ? Math.min(usual, exitY + (box.position[1] - box.scale[1] * 5 - exit[1]) - TUBE_UNDER_DEATH_ZONE) : usual;
 }
 
-/** The floor a sublayer goes under: its map and scenario, its number, its exit tunnel and where that tunnel's tube ends. */
+/** The floor a sublayer goes under: its map and the scenarios it is played in, its number, its exit tunnel and where that tunnel's tube ends. */
 export interface FloorAbove {
   readonly map: string;
   readonly scenario: number;
+  readonly scenarios: readonly number[];
   readonly floor: number;
   /** Its floor index ("FloorIdx" of its floor area). */
   readonly floorIndex: number;
@@ -137,7 +138,7 @@ export function floorAboveOf(patch: BnzonPatch): FloorAbove | null {
   if (patch.kind !== "map" || exit === null || patch.map !== TUNNEL_RECIPE_STAGE) {
     return null;
   }
-  return { map: patch.map, scenario: patch.scenario, floor: RHINODROME_FLOOR, floorIndex: RHINODROME_FLOOR_INDEX, exit, bottom: RHINODROME_EXIT_BOTTOM, worldBorder: WORLD_BORDER.scale, fogZones: [] };
+  return { map: patch.map, scenario: patch.scenario, scenarios: patch.scenarios, floor: RHINODROME_FLOOR, floorIndex: RHINODROME_FLOOR_INDEX, exit, bottom: RHINODROME_EXIT_BOTTOM, worldBorder: WORLD_BORDER.scale, fogZones: [] };
 }
 
 /** A sublayer placed: its patch (of the floor above's map, its tunnels made), and the floor it makes for the next one. */
@@ -163,7 +164,7 @@ export function returnCannonLanding(exit: PatchTunnel): Vector3 {
 function returnCannonOperations(seed: string, position: Vector3, rotationY: number, landing: Vector3, map: string, scenarios: readonly number[]): object[] {
   // The Lagoon's cannon (core/bnzon/cannonRecipe.ts), its own shot but for the landing (and its cameras, off).
   return [
-    ...cannonCopies(seed, position, rotationY, { landing: { at: landing } }, { cannon: "MOD: return cannon (up to the floor above)", ground: "MOD: return cannon's ground (keeps it open)" }, { toMap: map }, scenarios),
+    ...cannonCopies(seed, position, rotationY, { landing: { at: landing } }, { cannon: "MOD: return cannon (up to the floor above)", ground: "MOD: return cannon's ground (keeps it open)" }, { toMap: map, scenarios }),
     { operation: "addPreloadEntries", map, scenarios, entries: CANNON_PRELOAD },
   ];
 }
@@ -630,8 +631,7 @@ export function placeSublayer(patch: BnzonPatch, above: FloorAbove, plugged: boo
   };
   const floor = above.floor + 1;
   const floorIndex = above.floorIndex + 1;
-  const { map } = above;
-  const scenarios = [above.scenario];
+  const { map, scenarios } = above;
   const placedExit: PatchTunnel = { ...exit, position: placed(exit.position, placing), direction: wrapDegrees(exit.direction + placing.turn) };
   const floorBoxes = patch.floorBoxes ?? defaultFloorBoxes(exit.position);
   const { worldWall, deathZone } = floorBoxes;
@@ -693,12 +693,13 @@ export function placeSublayer(patch: BnzonPatch, above: FloorAbove, plugged: boo
     kind: "map",
     map,
     scenario: above.scenario,
+    scenarios,
     tunnels: { arrival: null, exit: null },
     // The made operations first: the floor's line in the banana list must be there before the sublayer's bananas.
     operations: [...checked(made), ...operations],
   };
   const stopper = stone?.operation === "addVoxelPiece" ? { tube: exitTubeTop(placedExit), piece: stone } : null;
-  return { patch: placedPatch, floor: { map, scenario: above.scenario, floor, floorIndex, exit: placedExit, bottom, worldBorder, fogZones: [...above.fogZones, ...fogZones] }, stopper };
+  return { patch: placedPatch, floor: { map, scenario: above.scenario, scenarios, floor, floorIndex, exit: placedExit, bottom, worldBorder, fogZones: [...above.fogZones, ...fogZones] }, stopper };
 }
 
 // ---------- The floor intro's rail camera ----------

@@ -171,11 +171,14 @@ test("a sublayer's own mood reaches the installed mods folder: a profile of its 
       };
       assert.deepEqual(files("kgfloor1101.baglccr"), [], "the new profile names its colours file");
       const root = readByml(read("StageData/RaceLevelStage.alsarc.zs").get("RaceLevelStage.byml") ?? new Uint8Array()).root ?? undefined;
-      const areas = isBymlArray(root) ? root.items.flatMap((scenario) => (isBymlHash(scenario) ? [scenario.entries.get("AreaList")] : [])) : [];
-      const named = areas.flatMap((list) => (isBymlArray(list) ? list.items : [])).filter((area) => isBymlHash(area) && area.entries.get("GraphicsEnvName") === "KgFloor1101");
-      assert.equal(named.length, 1, "the sublayer's floor area alone names its profile");
-      const tunnels = areas.flatMap((list) => (isBymlArray(list) ? list.items : [])).filter((area) => isBymlHash(area) && area.entries.get("EnvName") === "KgTunnel");
-      assert.equal(tunnels.length, 1, "the open exit above the sublayer has the tunnels' mood; the sublayer's own exit, plugged, has none");
+      const scenarios = isBymlArray(root) ? root.items : [];
+      const areasOf = (field: string, name: string): number[] =>
+        scenarios.map((scenario) => {
+          const list = isBymlHash(scenario) ? scenario.entries.get("AreaList") : undefined;
+          return isBymlArray(list) ? list.items.filter((area) => isBymlHash(area) && area.entries.get(field) === name).length : 0;
+        });
+      assert.deepEqual(areasOf("GraphicsEnvName", "KgFloor1101"), [1, 1, 1], "in each scenario, the sublayer's floor area alone names its profile");
+      assert.deepEqual(areasOf("EnvName", "KgTunnel"), [1, 1, 1], "in each, the open exit above the sublayer has the tunnels' mood; the sublayer's own exit, plugged, has none");
     },
     { environment: { from: "ForestLevel", profile: "forestlevel_f03", kinds: ["baglccr"] } },
   );

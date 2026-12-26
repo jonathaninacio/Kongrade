@@ -860,8 +860,14 @@ export interface BnzonPatch {
    * maps, even by surprise (it may still read them, to copy an object). The editor opens this map.
    */
   readonly map: string;
-  /** The scenario the editor opens (numbered from 1); the operations still choose their own scenarios. */
+  /** The scenario the editor opens (numbered from 1): the first the patch gives. */
   readonly scenario: number;
+  /**
+   * The scenarios of its map that the mod is played in, in order: its tunnels are made in each, and so are the sublayers
+   * under it. Written in the patch as "scenario": a list, the first the one the editor opens (`scenario`); its operations
+   * that name none change these. "scenario" as a number: that one alone, and an operation that names none changes them all.
+   */
+  readonly scenarios: readonly number[];
   /**
    * How many layers ("strates") of the game the creation makes: 1 today, more when a creation adds several layers.
    * Written after `scenario`; a patch without it makes 1.

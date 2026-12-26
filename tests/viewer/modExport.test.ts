@@ -14,7 +14,7 @@ import { withoutMist, withTakenAway, customRainOf, DEFAULT_CUSTOM_RAIN, newCusto
   withSublayerBlock,
 } from "../../editor/viewer/modDocument.ts";
 import { modIdNamespace, modPatch, scriptTargetOf, WATER_SURFACES, WATER_ZONES } from "../../editor/viewer/modExport.ts";
-import { newWaterBlock, withWater } from "../../editor/viewer/modDocument.ts";
+import { newWaterBlock, gameLayerScenarios, withOtherScenarios, withWater } from "../../editor/viewer/modDocument.ts";
 import { SWITCH_AND_KEY, SWITCH_AND_MODEL, withSwitchLink } from "../../editor/viewer/switchLinks.ts";
 import { newVoxelSolid, encodeTriangles, PIECE_CELL_SIZES, PIECE_TYPES, modelKey, withModel, withoutModel } from "../../editor/viewer/modDocument.ts";
 import { CELL_SIZE_BY_PARTS_TYPE } from "../../core/voxel/voxelPieceFiles.ts";
@@ -139,18 +139,19 @@ test("a group copy places each of its elements where Create shows it; its links 
   const made = modPatch(mod, assetOf, VERSIONS);
   const header = JSON.parse(made.text) as Record<string, unknown>;
   assert.equal(header["map"], "RaceLevelStage");
-  assert.equal(header["scenario"], 2);
+  assert.deepEqual(header["scenario"], [2], "said once, for the whole mod");
+  assert.equal(made.text.includes("scenarios"), false);
   assert.equal(header["risky"], true, "a game layer changes a game map");
   const copies = operations(made.text).filter((operation) => operation["operation"] === "copyObject");
   const door = mod.placements[0];
   assert.ok(door !== undefined);
   assert.deepEqual(
-    copies.map((operation) => [operation["objectId"], operation["toMap"], operation["moveTo"], operation["scenarios"]]),
+    copies.map((operation) => [operation["objectId"], operation["toMap"], operation["moveTo"]]),
     [
-      ["switch", "RaceLevelStage", { X: 20, Y: 0, Z: 5 }, [2]],
-      ["door", "RaceLevelStage", { X: 20, Y: 0, Z: 0 }, [2]],
-      ["frame", "RaceLevelStage", { X: 22, Y: 0, Z: 0 }, [2]],
-      ["rock", "RaceLevelStage", { X: 100, Y: 50, Z: 0 }, [2]],
+      ["switch", "RaceLevelStage", { X: 20, Y: 0, Z: 5 }],
+      ["door", "RaceLevelStage", { X: 20, Y: 0, Z: 0 }],
+      ["frame", "RaceLevelStage", { X: 22, Y: 0, Z: 0 }],
+      ["rock", "RaceLevelStage", { X: 100, Y: 50, Z: 0 }],
     ],
   );
   assert.deepEqual(copies[1]?.["linkIdSeeds"], { "Links.SwitchOn.0": `${door.id}/switch` });
@@ -158,7 +159,24 @@ test("a group copy places each of its elements where Create shows it; its links 
   assert.equal("set" in (copies[3] ?? {}), false, "not turned, not stretched: nothing set");
   const preload = operations(made.text).find((operation) => operation["operation"] === "addPreloadEntries");
   assert.deepEqual(preload?.["entries"], ["Pack/Actor/Door.pack", "Pack/Actor/Rock.pack"]);
-  assert.equal(parseBnzon(made.text).operations.length, 5, "the patcher reads it");
+  const read = parseBnzon(made.text).operations;
+  assert.equal(read.length, 5, "the patcher reads it");
+  assert.ok(read.every((operation) => "scenarios" in operation && String(operation.scenarios) === "2"), "each in the mod's scenario");
+});
+
+test("a game layer can be in several scenarios: kept in its session, written once in its patch, the one it was opened from first", () => {
+  const layer = withPlacement(withModInfo(newGameLayer("RaceLevelStage", 3, null), INFO), { assetKey: "rock", label: "Rock", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] });
+  assert.ok(layer.kind === "gameLayer");
+  const everywhere = withOtherScenarios(layer, [2, 3, 1, 2]);
+  assert.deepEqual(gameLayerScenarios(everywhere), [3, 1, 2]);
+  assert.deepEqual(readModDocument(JSON.parse(JSON.stringify(everywhere)), "session"), everywhere);
+  assert.throws(() => readModDocument({ ...JSON.parse(JSON.stringify(layer)), alsoIn: [0] }, "session"), /alsoIn must be a list of scenario numbers/);
+  const text = modPatch(everywhere, assetOf, VERSIONS).text;
+  assert.deepEqual((JSON.parse(text) as Record<string, unknown>)["scenario"], [3, 1, 2]);
+  const patch = parseBnzon(text);
+  assert.deepEqual([patch.scenario, patch.scenarios], [3, [1, 2, 3]]);
+  assert.ok(patch.operations.every((operation) => "scenarios" in operation && String(operation.scenarios) === "1,2,3"));
+  assert.deepEqual(withOtherScenarios(everywhere, []), layer, "back to its own alone");
 });
 
 test("what the patch cannot say yet: a second tunnel of a kind, lost assets (a RecycleVoxel pair, an unused switch are said)", () => {

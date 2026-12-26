@@ -83,7 +83,7 @@ function mod(name: string, map: string, entries: string[]): { name: string; patc
     author: "test",
     idNamespace: `test/${name}`,
     map,
-    scenario: 1,
+    scenario: 1, scenarios: [1],
     layerCount: 1,
     risky: false,
     remix: null,

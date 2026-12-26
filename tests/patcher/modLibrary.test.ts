@@ -186,6 +186,7 @@ test("the patcher ships its modatory mod in its own files", () => {
   const read = readBnzmap(readFileSync(join(shipped, names[0] ?? "")));
   assert.equal(read.patch.risky, true);
   assert.notEqual(read.patch.tunnels?.exit ?? null, null, "it adds the exit tunnel");
+  assert.deepEqual(read.patch.scenarios, [1, 2, 3], "from the first visit on: nobody has to finish the game to play a mod");
 });
 
 test("the modatory mod comes first of its chain, and must be risky", () => {

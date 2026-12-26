@@ -283,6 +283,8 @@ export interface GameLayerDocument {
   readonly stage: string;
   /** Numbered from 1, as the game's scenarios. */
   readonly scenario: number;
+  /** The other scenarios of its map that the mod is in, in order (absent: none; `withOtherScenarios`). */
+  readonly alsoIn?: readonly number[];
   /** The sublayer View showed (its index), or null for all of them. */
   readonly sublayer: number | null;
   readonly placements: readonly ModPlacement[];
@@ -404,6 +406,18 @@ export function isRiskyDocument(document: ModDocument): boolean {
 /** The game's stratum shown in View, opened in Create by "Risk it": nothing changed or added yet. */
 export function newGameLayer(stage: string, scenario: number, sublayer: number | null): GameLayerDocument {
   return { kind: "gameLayer", stage, scenario, sublayer, placements: [], switches: [] };
+}
+
+/** The scenarios a game layer is in: the one it was opened from first, then those its author added. */
+export function gameLayerScenarios(document: GameLayerDocument): readonly number[] {
+  return [document.scenario, ...(document.alsoIn ?? [])];
+}
+
+/** The game layer in the scenarios `others` too, and no other but the one it was opened from. */
+export function withOtherScenarios(document: GameLayerDocument, others: readonly number[]): GameLayerDocument {
+  const { alsoIn: _, ...rest } = document;
+  const alsoIn = [...new Set(others)].filter((number) => number !== document.scenario).sort((first, second) => first - second);
+  return alsoIn.length === 0 ? rest : { ...rest, alsoIn };
 }
 
 /** The kinds of mod "New" offers (only the sublayer for now; the game layer comes from View's "Risk it"). */
@@ -2184,7 +2198,11 @@ export function readModDocument(value: unknown, where: string): ModDocument {
     if (sublayer !== null && (typeof sublayer !== "number" || !Number.isInteger(sublayer) || sublayer < 0 || sublayer > 99)) {
       throw new Error(`${where}.sublayer must be a sublayer's index, or null.`);
     }
-    return { kind: "gameLayer", ...info, stage, scenario, sublayer, placements: read, switches, ...models, ...assets };
+    const alsoIn = value["alsoIn"] ?? [];
+    if (!Array.isArray(alsoIn) || !alsoIn.every((number): number is number => typeof number === "number" && Number.isInteger(number) && number >= 1 && number <= 99)) {
+      throw new Error(`${where}.alsoIn must be a list of scenario numbers (from 1).`);
+    }
+    return withOtherScenarios({ kind: "gameLayer", ...info, stage, scenario, sublayer, placements: read, switches, ...models, ...assets }, alsoIn);
   }
   // A sublayer saved before its floor boxes, its intro camera, its return camera or its world limit gets them (around
   // its tunnels; its wall around all it holds).

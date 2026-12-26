@@ -132,7 +132,6 @@ export function loneBarrelCopy(
   shot: Omit<CannonShot, "landing">,
   comment: string,
   where: Readonly<Record<string, unknown>>,
-  scenarios: unknown,
 ): object {
   return {
     operation: "copyObject",
@@ -140,7 +139,6 @@ export function loneBarrelCopy(
     fromList: "ObjectList",
     objectId: LONE_BARREL.objectId,
     ...where,
-    scenarios,
     toList: "ObjectList",
     idSeed: loneBarrelSeed(seed),
     ...(shot.next === undefined
@@ -162,7 +160,7 @@ export function loneBarrelCopy(
 /**
  * The two copies a cannon is made of, as patch operations (JSON): the cannon (with its target, landing and keep-open
  * switch, each a new copy named from `seed`) at `position`, turned by `rotationY` around the vertical, and its keep-open
- * ground under it. `where` gives the map the copies go to ({ toMap } in a map's patch, nothing in a sublayer's). The
+ * ground under it. `where` gives the map the copies go to, and its scenarios ({ toMap } in a map's patch, nothing in a sublayer's). The
  * preload lines (CANNON_PRELOAD) are the caller's to add.
  */
 export function cannonCopies(
@@ -172,7 +170,6 @@ export function cannonCopies(
   shot: CannonShot,
   comments: { readonly cannon: string; readonly ground: string },
   where: Readonly<Record<string, unknown>>,
-  scenarios: unknown,
 ): object[] {
   const landing = shot.landing;
   const landingSet =
@@ -186,7 +183,6 @@ export function cannonCopies(
       fromList: "ObjectList",
       objectId: LAGOON_CANNON.objectId,
       ...where,
-      scenarios,
       toList: "ObjectList",
       idSeed: `${seed}/switch`,
       // Always there: not shown by a saved switch of the Lagoon.
@@ -219,7 +215,6 @@ export function cannonCopies(
       fromList: "AreaList",
       objectId: LAGOON_CANNON.keepGround,
       ...where,
-      scenarios,
       toList: "AreaList",
       idSeed: `${seed}/keep-ground`,
       moveTo: at([position[0], position[1] - KEEP_GROUND_BELOW, position[2]]),

@@ -57,7 +57,7 @@ import { bakedGroupOf, bakedLeads, withPlaceOf } from "./bakedGroups.ts";
 import { andInputLinks, copySwitchOperation, isSwitchAnd, switchInSlot, switchLinkValue, switchSlotsOf, SWITCH_AND_MODEL, type SwitchSlot } from "./switchLinks.ts";
 import { modIdKey, type ModInfo } from "./modDocument.ts";
 import { isWaterBlock, waterOf, type WaterLook, type WaterType } from "./modDocument.ts";
-import { EMPTY_MOD_INFO, isCustomRain, customRainOf, RECYCLE_VOXEL_KEY, isRecyclePair, type PlacementTransform, cellSizeOf, floorBoxOf, isMovingCamera, isReturnCamera, showsIntroView, introCamerasOf, type FloorBoxName, isWorldResetBlock, worldResetOf, isReturnCannon, isModInfoValid, isRiskyDocument, placementTunnel, tunnelOfPlacement, type ModDocument, type ModPlacement, type Tunnel, type TunnelName, type Vec3 } from "./modDocument.ts";
+import { EMPTY_MOD_INFO, isCustomRain, customRainOf, RECYCLE_VOXEL_KEY, isRecyclePair, type PlacementTransform, cellSizeOf, floorBoxOf, isMovingCamera, isReturnCamera, showsIntroView, introCamerasOf, type FloorBoxName, isWorldResetBlock, worldResetOf, isReturnCannon, isModInfoValid, isRiskyDocument, placementTunnel, gameLayerScenarios, tunnelOfPlacement, type ModDocument, type ModPlacement, type Tunnel, type TunnelName, type Vec3 } from "./modDocument.ts";
 import { elementTransform } from "./placementAsset.ts";
 import { customRainPaint, orderedModRains, rainOf, rainsOn, writeBlockPieces } from "./terrainPreview.ts";
 import { DIALOGUE_EVENT_FILES, type NpcDialogue } from "./npcDialogue.ts";
@@ -360,7 +360,6 @@ function copyOperations(
   copied: readonly CapturedElement[],
   origin: Vec3,
   toMap: Record<string, unknown>,
-  scenarios: unknown,
   banana = false,
   paletteOf: PaletteOfAsset = () => undefined,
 ): object[] {
@@ -388,7 +387,6 @@ function copyOperations(
     if (banana && element === asset.element) {
       return {
         operation: "addBanana",
-        scenarios,
         fromMap: asset.stage,
         copyOf: element.id,
         idSeed: copySeed(placement, element.id),
@@ -407,7 +405,6 @@ function copyOperations(
       fromList: element.list,
       objectId: element.id,
       ...toMap,
-      scenarios,
       toList: element.list,
       idSeed: copySeed(placement, element.id),
       ...leftOutLinksOf(asset, element),
@@ -508,7 +505,7 @@ export const WATER_SURFACES: Readonly<
  * A Water block's two copies (its zone, its surface on the zone's top, stretched to it, the surface's model put back on
  * the block's middle) and the preload lines they need. Only its turn around the vertical counts (the water stays flat).
  */
-export function waterOperations(block: ModPlacement, relative: (at: Vec3) => Vec3, toMap: Record<string, unknown>, scenarios: unknown): { operations: object[]; preload: readonly string[] } {
+export function waterOperations(block: ModPlacement, relative: (at: Vec3) => Vec3, toMap: Record<string, unknown>): { operations: object[]; preload: readonly string[] } {
   const water = waterOf(block);
   const zone = WATER_ZONES[water.type];
   const surface = WATER_SURFACES[water.look];
@@ -531,7 +528,6 @@ export function waterOperations(block: ModPlacement, relative: (at: Vec3) => Vec
         fromList: "AreaList",
         objectId: zone.id,
         ...toMap,
-        scenarios,
         toList: "AreaList",
         idSeed: `${block.id}/water-zone`,
         moveTo: point(relative(block.position)),
@@ -544,7 +540,6 @@ export function waterOperations(block: ModPlacement, relative: (at: Vec3) => Vec
         fromList: "ObjectList",
         objectId: surface.id,
         ...toMap,
-        scenarios,
         toList: "ObjectList",
         idSeed: `${block.id}/water-surface`,
         moveTo: point(relative(top)),
@@ -693,7 +688,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
   const origin: Vec3 = isSublayer ? document.arrival.position : [0, 0, 0];
   const toMap = isSublayer ? {} : { toMap: document.stage };
   const map = isSublayer ? {} : { map: document.stage };
-  const scenarios = isSublayer ? "all" : [document.scenario];
   const relative = (vector: Vec3): Vec3 => [vector[0] - origin[0], vector[1] - origin[1], vector[2] - origin[2]];
 
   const counts = { switches: 0, dialogues: 0, tunnels: 0, missing: 0, cameras: scenesWithoutCamera(document).length };
@@ -906,7 +900,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
         operations.push({
           operation: "addVoxelPiece",
           ...map,
-          scenarios,
           name: pieceName(namespace, placement, index),
           partsType: pieceTypeOf(cellSizeOf(placement)),
           position: point(relative(shown.position)),
@@ -938,7 +931,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
         operations.push({
           operation: "addTalkingNpc",
           ...map,
-          scenarios,
           ...(isSublayer || asset.stage !== document.stage ? { fromMap: asset.stage } : {}),
           copyOf: element.id,
           idSeed: copySeed(placement, element.id),
@@ -961,7 +953,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
           const at = placement.position;
           operations.push({
             operation: "addBanana",
-            scenarios,
             fromMap: GIVEN_BANANA.map,
             copyOf: GIVEN_BANANA.id,
             idSeed: givenBananaSeed(placement),
@@ -984,7 +975,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
     });
     // A game banana of a sublayer: a new collectable of its floor.
     const banana = isSublayer && asset.element.list === "ObjectList" && isBananaUnit(asset.element.unitName) && copied.includes(asset.element);
-    operations.push(...copyOperations(placement, asset, copied, origin, toMap, scenarios, banana, paletteOf));
+    operations.push(...copyOperations(placement, asset, copied, origin, toMap, banana, paletteOf));
     for (const line of asset.resources?.preloadPaths ?? []) {
       preload.add(line);
     }
@@ -1001,7 +992,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
     operations.push({
       operation: "addVoxelPiece",
       ...map,
-      scenarios,
       name: pieceName(namespace, placement, 0),
       partsType: pieceTypeOf(model.cellSize),
       position: point(relative(placement.position)),
@@ -1035,7 +1025,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
     operations.push({
       operation: "addVoxelPiece",
       ...map,
-      scenarios,
       name: pieceName(namespace, block, 0),
       partsType: pieceTypeOf(cellSizeOf(block)),
       // At its box's lowest corner (terrainPreview.ts `writeBlockPieces`), so that a big piece stays visible.
@@ -1076,7 +1065,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       fromList: "AreaList",
       objectId: FOG_ZONE.id,
       ...toMap,
-      scenarios,
       toList: "AreaList",
       idSeed: `${block.id}/default-environment`,
       moveTo: point(relative(block.position)),
@@ -1092,7 +1080,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       fromList: TRIGGER_AREA_MODEL.list,
       objectId: TRIGGER_AREA_MODEL.id,
       ...toMap,
-      scenarios,
       toList: TRIGGER_AREA_MODEL.list,
       idSeed: triggerAreaSeed(area),
       remove: [...TRIGGER_AREA_MODEL.remove],
@@ -1109,7 +1096,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       fromList: DEATH_AREA_MODEL.list,
       objectId: DEATH_AREA_MODEL.id,
       ...toMap,
-      scenarios,
       toList: DEATH_AREA_MODEL.list,
       idSeed: dangerZoneSeed(zone),
       moveTo: point(relative(zone.position)),
@@ -1118,7 +1104,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
   }
   // The Water blocks: a swim zone and a water surface of the game each.
   for (const block of waterBlocks) {
-    const made = waterOperations(block, relative, toMap, scenarios);
+    const made = waterOperations(block, relative, toMap);
     operations.push(...made.operations);
     for (const line of made.preload) {
       preload.add(line);
@@ -1134,7 +1120,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       fromList: "ObjectList",
       objectId: RECYCLE_VOXEL_MODEL.id,
       ...toMap,
-      scenarios,
       toList: "ObjectList",
       idSeed: `${pair.id}/recycle-voxel`,
       moveTo: point(relative(pair.position)),
@@ -1155,7 +1140,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
   for (const cannon of cannons) {
     operations.push({
       operation: "addReturnCannon",
-      scenarios,
       idSeed: `${cannon.id}/return-cannon`,
       position: point(relative(cannon.position)),
       rotationY: tidy(cannon.rotation[1]),
@@ -1182,7 +1166,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       preload.add(line);
     }
     if (shot.alone === true) {
-      operations.push(loneBarrelCopy(aloneSeed(barrel.id), relative(barrel.position), facing, offset, settings, `MOD: ${barrel.label}`, toMap, scenarios));
+      operations.push(loneBarrelCopy(aloneSeed(barrel.id), relative(barrel.position), facing, offset, settings, `MOD: ${barrel.label}`, toMap));
       continue;
     }
     operations.push(
@@ -1193,7 +1177,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
         { landing: { offset, facing }, ...settings, ...(isUpright ? {} : { lean: flight.lean }) },
         { cannon: `MOD: ${barrel.label}`, ground: `MOD: ${barrel.label}'s ground (keeps it open)` },
         toMap,
-        scenarios,
       ),
     );
   }
@@ -1205,7 +1188,6 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
       fromList: SWITCH_AND_MODEL.list,
       objectId: SWITCH_AND_MODEL.id,
       ...toMap,
-      scenarios,
       toList: SWITCH_AND_MODEL.list,
       idSeed: `${block.id}/and`,
       remove: [...SWITCH_AND_MODEL.remove],
@@ -1216,7 +1198,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
   }
   // The Script blocks' logic objects, timers and their invisible walls.
   for (const object of scripted.objects) {
-    operations.push({ ...object, ...toMap, scenarios });
+    operations.push({ ...object, ...toMap });
   }
   for (const line of scripted.preload) {
     preload.add(line);
@@ -1233,7 +1215,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
   const switchOperations = document.switches.filter((entry) => usedSwitches.has(entry.id)).map((entry) => ({ ...copySwitchOperation(entry), ...map }));
   operations.unshift(...switchOperations, ...scripted.switches.map((operation) => ({ ...operation, ...map })));
   if (preload.size > 0) {
-    operations.push({ operation: "addPreloadEntries", ...map, scenarios, entries: [...preload] });
+    operations.push({ operation: "addPreloadEntries", ...map, entries: [...preload] });
   }
 
   const header = {
@@ -1251,7 +1233,7 @@ export function modPatch(given: ModDocument, assetOf: AssetOfPlacement, versions
     ...optional("website", info.website),
     ...optional("releaseNotes", info.releaseNotes),
     idNamespace: namespace,
-    ...(isSublayer ? { kind: "sublayer" } : { map: document.stage, scenario: document.scenario }),
+    ...(isSublayer ? { kind: "sublayer" } : { map: document.stage, scenario: gameLayerScenarios(document) }),
     ...(tunnels.arrival === null ? {} : { arrival: tunnelJson(tunnels.arrival, origin) }),
     ...(tunnels.exit === null ? {} : { exit: tunnelJson(tunnels.exit, origin) }),
     // The first three or none (a sublayer always has them, with its wall and its death zone).

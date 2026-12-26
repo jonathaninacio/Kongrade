@@ -81,6 +81,17 @@ test("without a scenario list, an operation changes all scenarios", () => {
   assert.deepEqual(lampHeights(result.files), [{ $f32: 5 }, { $f32: 5 }, { $f32: 5 }]);
 });
 
+test("the patch can list its scenarios once: the operations that name none follow, the first is the one the editor opens", () => {
+  const listed = parseBnzon(patchText([setHeight(undefined)], { scenario: [3, 1] }));
+  assert.deepEqual([listed.scenario, listed.scenarios], [3, [1, 3]]);
+  assert.deepEqual(lampHeights(applyBnzonPatch(listed, threeScenarioSource()).files), [{ $f32: 5 }, { $f32: 1 }, { $f32: 5 }]);
+  const own = parseBnzon(patchText([setHeight([2])], { scenario: [3, 1] }));
+  assert.deepEqual(lampHeights(applyBnzonPatch(own, threeScenarioSource()).files), [{ $f32: 1 }, { $f32: 5 }, { $f32: 1 }]);
+  for (const scenario of [[], [0], [1, 1], ["3"], [100], "all"]) {
+    assert.throws(() => parseBnzon(patchText([], { scenario })), /patch\.scenario must be a scenario's number/);
+  }
+});
+
 test("a scenario number that the map does not have stops the patcher", () => {
   assert.throws(
     () => applyBnzonPatch(parseBnzon(patchText([setHeight([4])])), threeScenarioSource()),

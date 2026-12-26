@@ -2303,6 +2303,35 @@ main {
   border-color: var(--danger);
 }
 
+/* "Present in": the scenarios of a mod's map, a box each, with when the scenario comes under its name. */
+#create-details .mod-form .scenario-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+#create-details .mod-form .scenario-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-8);
+  align-items: start;
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+#create-details .mod-form .scenario-row input {
+  width: auto;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+#create-details .mod-form .scenario-row small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 /* The buttons of the Properties (Isolate, Hide…): light grey, to stand out from the text around them. */
 #details button {
   background: var(--pressed);
