@@ -1,5 +1,5 @@
 /**
- * Puts a 3D model of the game in its rest pose, ready to be drawn.
+ * Puts a 3D model of the game in its rest pose, or in a pose of an animation, ready to be drawn.
  *
  * In the file, the points of a shape can be in the frame of a bone of the skeleton. How many bones a point follows says
  * where it is:
@@ -7,12 +7,13 @@
  *   - 0: the whole shape follows one bone, and its points are in the frame of this bone;
  *   - 1: each point follows a bone of its own, and is in the frame of this bone. The point has the number of a matrix,
  *     and the skeleton says which bone has this matrix;
- *   - 2 or more: the points are already where they must be. The bones only move them during an animation.
+ *   - 2 or more: at rest, the points are already where they must be. An animation moves them (`bonePull.ts`).
  */
 
 import type { BfresModel, BfresShape, BfresSkeleton } from "../../../core/formats/bfres/modelTypes.ts";
 import { boneWorldMatrices, type Matrix4 } from "../../../core/formats/bfres/restPose.ts";
 import { readVertexAttribute } from "../../../core/formats/bfres/vertexAttributes.ts";
+import { type BonePull, bonePull, type MatrixOfPoint, SEVERAL_BONES } from "./bonePull.ts";
 
 /** The points of a shape. All are in the frame of the model. */
 export interface ShapePoints {
@@ -36,12 +37,18 @@ export interface ModelShapeMesh extends ShapePoints {
 /** The names that the game gives to what it says of each point. */
 const ATTRIBUTES = { position: "_p0", normal: "_n0", textureCoordinates: "_u0", matrix: "_i0" } as const;
 
-/** The matrix that a point follows. */
-type MatrixOfPoint = (point: number) => Matrix4;
-
 /** `level` is the level of detail. 0 has the most details. A shape with fewer levels gives its last one. */
-export function modelRestPose({ shapes, skeleton }: BfresModel, level = 0): ModelShapeMesh[] {
-  const worlds = boneWorldMatrices(skeleton);
+export function modelRestPose(model: BfresModel, level = 0): ModelShapeMesh[] {
+  return shapesInPose(model, boneWorldMatrices(model.skeleton), null, level);
+}
+
+/** `bones` has the matrix of each bone during the pose, in the frame of the model (`skeletonMotion.ts`). */
+export function modelInPose(model: BfresModel, bones: readonly Matrix4[], level = 0): ModelShapeMesh[] {
+  return shapesInPose(model, bones, bonePull(model.skeleton, bones), level);
+}
+
+/** `pull` moves the points that follow several bones. Null: the model is at rest, and they stay where they are. */
+function shapesInPose({ shapes, skeleton }: BfresModel, bones: readonly Matrix4[], pull: BonePull | null, level: number): ModelShapeMesh[] {
   return shapes.map((shape) => {
     const mesh = shape.meshes[Math.min(level, shape.meshes.length - 1)];
     const positions = readPoints(shape, ATTRIBUTES.position, 3);
@@ -49,7 +56,7 @@ export function modelRestPose({ shapes, skeleton }: BfresModel, level = 0): Mode
       throw new Error(`Shape "${shape.name}" has no triangles or no positions.`);
     }
     const points = { positions, normals: readPoints(shape, ATTRIBUTES.normal, 3) };
-    const matrixOf = matrixOfPoints(shape, skeleton, worlds);
+    const matrixOf = shape.vertexSkinCount >= SEVERAL_BONES ? (pull?.(shape) ?? null) : matrixOfPoints(shape, skeleton, bones);
     return {
       shapeName: shape.name,
       materialIndex: shape.materialIndex,
@@ -77,11 +84,8 @@ function readPoints(shape: BfresShape, name: string, count: number): Float32Arra
   return points;
 }
 
-/** Null: the points are already in the frame of the model. */
-function matrixOfPoints(shape: BfresShape, skeleton: BfresSkeleton, worlds: readonly Matrix4[]): MatrixOfPoint | null {
-  if (shape.vertexSkinCount >= 2) {
-    return null;
-  }
+/** For a shape whose points each follow one bone. */
+function matrixOfPoints(shape: BfresShape, skeleton: BfresSkeleton, worlds: readonly Matrix4[]): MatrixOfPoint {
   if (shape.vertexSkinCount === 0) {
     const world = worlds[shape.boneIndex];
     if (world === undefined) {

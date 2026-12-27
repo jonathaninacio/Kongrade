@@ -16,7 +16,7 @@ function cardView(card: PlacingCard): JsonObject {
   const { key } = card;
   const name = cardName(card);
   if (isBuiltInCard(card)) {
-    return { key, name, from: "built in" };
+    return { key, name, from: card.model === undefined ? "built in" : "My models" };
   }
   if (isBuildCard(card)) {
     return { key, name, from: "My builds", elements: card.placements.length, ...(isBakedBuild(card) ? { baked: true } : {}) };

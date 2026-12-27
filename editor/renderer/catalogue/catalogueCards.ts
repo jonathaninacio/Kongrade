@@ -1,16 +1,17 @@
 /**
- * The catalogue of the window: its panel, and the cards that the open mod gives it.
+ * The catalogue of the window: its panel, and the cards of the user's 3D models.
  */
 
 import { makeElement } from "../../../ui/makeElement.ts";
 import type { AssetCatalogue } from "../../viewer/catalogue/assetCatalogue.ts";
-import { modelKey, modelsOf } from "../../viewer/document/importedModel.ts";
+import { modelCardsOf } from "../../viewer/catalogue/blockCards.ts";
+import { usedModelKeys } from "../../viewer/catalogue/models/modelsInMod.ts";
 import { modState } from "../create/modState.ts";
 import { text } from "../strings.ts";
 import { catalogueElement, statusText } from "../window/pageElements.ts";
 import { errorText } from "../window/statusLine.ts";
 import { api } from "../window/viewerApi.ts";
-import type { BuiltInAsset } from "./builtInCards.ts";
+import type { ModelAsset } from "./builtInCards.ts";
 import { CataloguePanel } from "./cataloguePanel.ts";
 
 export const catalogueButton = makeElement("button");
@@ -27,19 +28,17 @@ export async function keepCatalogue(changed: AssetCatalogue): Promise<void> {
 }
 
 export function showCatalogue(): void {
-  const used = new Set(modState.modDocument?.placements.map(({ assetKey }) => assetKey) ?? []);
+  const mod = modState.modDocument;
+  const used = new Set(mod === null ? [] : [...mod.placements.map(({ assetKey }) => assetKey), ...usedModelKeys(mod)]);
   cataloguePanel.show({ catalogue: modState.catalogue, used, models: modelCards(), builds: modState.builds });
 }
 
-/** A card for each 3D model that the user imported in the mod. */
-export function modelCards(): BuiltInAsset[] {
-  const models = modState.modDocument === null ? [] : modelsOf(modState.modDocument);
-  return models.map((model) => ({
-    builtIn: true,
-    key: modelKey(model.id),
-    name: model.name,
-    detail: text.builtIns.imported(model.elements.length, model.cellSize),
+/** The cards of "My models". */
+export function modelCards(): ModelAsset[] {
+  return modelCardsOf(modState.myModels.models, modState.modDocument).map((card) => ({
+    ...card,
+    detail: text.builtIns.model(card.model.elements.length, card.model.cellSize),
     iconName: "voxel",
-    origin: text.builtIns.importedHere,
+    origin: text.builtIns.modelOrigin,
   }));
 }

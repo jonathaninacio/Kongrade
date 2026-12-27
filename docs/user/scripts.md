@@ -56,6 +56,7 @@ To show the door to the player while it breaks, place a **Camera** in **Create**
 
 ## Good to know
 
+- A block that a script makes appear also shows on the map that the player opens in the game.
 - A character that a script makes appear stays there for good. No script can make it go away.
 - Some enemies can only be there from the start. The list of **Appears** shows those that a script can bring.
 - If you delete an element that a script uses, the **Checks** in **Export** tell you.

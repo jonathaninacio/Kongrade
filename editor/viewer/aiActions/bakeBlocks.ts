@@ -58,7 +58,7 @@ export function withRainChoice(
   for (const id of idsOf(document, ids)) {
     const placement = elementOf(document, id);
     if (!takesRain(document, placement, isPiece)) {
-      throw new Error(`${placement.label} (${id}) takes no rain. Only Write blocks, copies of voxel pieces and copies of imported models do.`);
+      throw new Error(`${placement.label} (${id}) takes no rain. Only Write blocks, copies of voxel pieces and copies of 3D models made in Voxelize do.`);
     }
     for (const member of bakedGroupOf(document.placements, id)?.members ?? [placement]) {
       changed.add(member.id);

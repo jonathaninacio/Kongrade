@@ -156,8 +156,8 @@
 }
 
 /*
- * The facts of a material, in the Properties and on the Import page. They unfold under the row of the material, and are
- * smaller than in the window.
+ * The facts of a material, in the Properties. They unfold under the row of the material, and are smaller than in the
+ * window.
  */
 .material-info {
   margin: var(--space-4) 0 var(--space-8);

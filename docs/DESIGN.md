@@ -81,7 +81,7 @@ Each environment of the editor has a colour. It shows on its button, on what is 
 | Create | `--environment-create`, red | It is the colour of a mod. |
 | Script | `--environment-script`, amber | |
 | Export | `--environment-export`, green | The mod is ready. |
-| Import | `--environment-import`, violet | |
+| Voxelize | `--environment-voxelize`, violet | |
 
 A rule uses `--environment` and `--environment-soft`, which have the colours of the open environment.
 
@@ -176,6 +176,17 @@ A button that cannot be used is grey, and says why under the mouse.
 | Choice card | A picture, a name, a line. | A choice that needs an explanation, such as the kind of a new mod. |
 | Colours | Eight squares. The chosen one has a ring. | The colour of a region or of a script. |
 
+### A zone that takes files
+
+`.drop-zone` has a dashed border, an icon, a name and a line that says what to do. Files are dropped on it, and a click opens the
+window that chooses them. So it is the only control for this action: there is no button beside it.
+
+- `.large` is for an empty page. It is in the middle, and it is the only thing to do.
+- `.small` is in a panel, after the things that it adds to.
+
+While files are dragged over the page, the border of each zone takes the colour of the environment. The zone under the mouse also
+takes its soft colour.
+
 ### Panels and menus
 
 - **Panel.** `--panel-glass`, `--radius-l` and `--shadow`. The tool bar, the catalogue, the information window and the menus have
@@ -203,6 +214,7 @@ A button that cannot be used is grey, and says why under the mouse.
 | Warning | `--added-text` on `--added-soft` | What the user should know. It stops nothing. |
 | Success | `--success-text` | What is done. |
 | Small mark | A word on a soft colour, `--text-xs`, bold | "MOD", "Edible", "Installed"… |
+| Tags of a material (`.tag`) | Small marks. Green helps DK, red hurts him, grey is the rest. | What a material does. |
 | Status bar | One line at the bottom | What just happened, and the progress of what is long. |
 
 A field with a wrong value is red, and says why under the mouse. The value of before is kept.
@@ -210,11 +222,13 @@ A field with a wrong value is red, and says why under the mouse. The value of be
 ### Cards
 
 - **Card of the catalogue.** A picture, a name and two lines. A cross shows when the mouse is on it, and it asks before it removes
-  the card. A red dot says that the mod uses this element.
+  the card. The cards that Kongrade makes have no cross. A red dot says that the mod uses this element.
 - **Card of a mod, in the patcher.** At the left, a grip to drag it. Then its name, its version, its author, its small marks and its
   description. Its picture is at the right. The modatory mod has a padlock instead of the grip.
 - **Card of a script.** A picture, a name, and what it acts on. Its colour says its family: blue for an event, grey for a wait,
   orange for an object, violet for a character, red for the camera. A card with a choice to make has a dashed border.
+- **Card of a part of a 3D model** (`.part-card`). The picture of its material, its name, and a button with the material. Under them,
+  the tags of the material. An arrow opens a larger picture and all the facts.
 
 ## The 3D view of the editor
 
@@ -227,6 +241,17 @@ A field with a wrong value is red, and says why under the mouse. The value of be
 - **A Write block** is green, an Erase block is red, and a Dig block is orange. Blocks baked together are blue.
 - **A tunnel** is a ring, a see-through tube, and an arrow that shows where the player faces. The top of the ring is where the
   tunnel opens.
+
+## The Voxelize page
+
+- **While there is no model**, one card in the middle of the page takes the files. The panels and the toggles of the view are
+  hidden, because they have nothing to act on.
+- **Then** the models are at the left, the open one is at the right, and the 3D view fills the page behind them. The model is in the
+  middle of the space between the panels.
+- **The view shows one thing at a time**: the 3D model, or its voxels. The panel at the right follows. No control switches between
+  the two, because the main button does it.
+- **The main button** is at the foot of the panel, in the colour of the environment. It always says the next step.
+- **Donkey Kong** gives the size. He stands on the surface under the mouse and faces the camera.
 
 ## A narrow window
 

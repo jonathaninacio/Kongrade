@@ -8,6 +8,7 @@ import { writeWholeFile } from "../../core/app/writeWholeFile.ts";
 import type { JsonObject, JsonValue } from "../../core/formats/json.ts";
 import type { AiSession } from "../viewer/aiTools/aiHost.ts";
 import { withBakedKept } from "../viewer/bake/keepBaked.ts";
+import { withUsedModelsOnly } from "../viewer/catalogue/models/modelsInMod.ts";
 import { type EditHistory, recorded, redone, startHistory, undone } from "../viewer/document/editHistory.ts";
 import { type EditorSession, SESSION_EXTENSION, sessionText } from "../viewer/document/editorSession.ts";
 import { withUsedAssetsOnly } from "../viewer/document/modAssets.ts";
@@ -75,7 +76,7 @@ export class SessionFile implements AiSession {
   /** Only the assets that are still placed are kept, as when the window saves. */
   save(): JsonObject {
     const { path, rest, history } = this.#requireOpen();
-    writeWholeFile(path, sessionText({ ...rest, create: { ...rest.create, document: withUsedAssetsOnly(history.present) } }));
+    writeWholeFile(path, sessionText({ ...rest, create: { ...rest.create, document: withUsedModelsOnly(withUsedAssetsOnly(history.present)) } }));
     return { saved: path };
   }
 

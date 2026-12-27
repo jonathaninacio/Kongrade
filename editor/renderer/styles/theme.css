@@ -14,9 +14,9 @@
   /* Export is green: the mod is ready. */
   --environment-export: var(--success);
   --environment-export-soft: var(--success-soft);
-  /* Import is violet, the colour of what comes from outside the game. */
-  --environment-import: #7a4fc4;
-  --environment-import-soft: #efe8fa;
+  /* Voxelize is violet, the colour of what comes from outside the game. */
+  --environment-voxelize: #7a4fc4;
+  --environment-voxelize-soft: #efe8fa;
   /* Script is amber, the first colour of the Script blocks. */
   --environment-script: #a0610b;
   --environment-script-soft: #faeeda;
@@ -32,7 +32,7 @@
   --card-object-soft: var(--added-soft);
   --card-object-line: #efc48a;
   --card-character: #5b37a0;
-  --card-character-soft: var(--environment-import-soft);
+  --card-character-soft: var(--environment-voxelize-soft);
   --card-character-line: #c5afe9;
   --card-camera: var(--danger-text);
   --card-camera-soft: var(--mod-soft);
@@ -84,11 +84,11 @@
   --rail-junction-glow: #333333;
   --rail-station: var(--added);
   --preview-teapot: #c9a227;
-  /* The view of the Import page: its background, the light from below, and the lines of its floor. */
-  --import-background: #f3f4f6;
-  --import-ground-light: #8a8f99;
-  --import-floor: #d4d7dc;
-  --import-floor-middle: #9aa0aa;
+  /* The view of the Voxelize page: its background, the light from below, and the lines of its floor. */
+  --voxelize-background: #f3f4f6;
+  --voxelize-ground-light: #8a8f99;
+  --voxelize-floor: #d4d7dc;
+  --voxelize-floor-middle: #9aa0aa;
 
   /*
    * ---- The colours of the materials of the ground ----

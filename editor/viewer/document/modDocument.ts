@@ -51,7 +51,7 @@ interface ModParts {
   readonly info?: ModInfo | undefined;
   readonly placements: readonly ModPlacement[];
   readonly switches: readonly ModSwitch[];
-  /** The 3D models that the user imported. */
+  /** The 3D models that the mod uses, or that only the mod has. */
   readonly models?: readonly ImportedModel[] | undefined;
   /** The cards of the catalogue that the mod uses, by their key (`modAssets.ts`). */
   readonly assets?: Readonly<Record<string, CatalogueAsset>> | undefined;

@@ -79,7 +79,7 @@ Open **Kongrade Editor**. The menu at the top left changes what you do:
 | **View** | Look at the game's own maps, and capture the elements you like into your catalogue |
 | **Create** | Build your layer: land, water, characters, enemies, bananas, barrels, cameras, and how far the player can go |
 | **Script** | Decide what happens, and when: a door opens, an enemy comes, a character speaks |
-| **Import** | Turn a 3D model of your own into a piece of the game's terrain |
+| **Voxelize** | Turn a 3D model of your own into a piece of the game's terrain |
 | **Export** | Check your mod, try it, and write the `.bnzmap` to share |
 
 A mod adds a new layer under a map of the game and leaves the game's own layers as they are. Changing those is possible too, but

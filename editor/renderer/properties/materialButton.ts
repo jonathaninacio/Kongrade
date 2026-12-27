@@ -68,14 +68,40 @@ export function materialRow(name: string, help: string, shown: MaterialShown, op
   return [row, facts];
 }
 
+/** What the choice of a material changes. */
+interface MaterialTrial {
+  readonly tryIt: (choice: MaterialChoice) => void;
+  /** Called when the window is closed without a choice. */
+  readonly giveUp: () => void;
+  /** Called with the material that is chosen. It is one step of Undo. */
+  readonly keep: (choice: MaterialChoice) => void;
+}
+
+/** Opens the material window. A material that is tried shows at once, and it makes no step of Undo. */
+export async function tryMaterials(asked: Omit<MaterialRequest, "apply">, { tryIt, giveUp, keep }: MaterialTrial): Promise<void> {
+  modState.tryingMaterial = true;
+  let choice: MaterialChoice | null;
+  try {
+    choice = await openMaterialWindow({ ...asked, apply: tryIt });
+  } finally {
+    modState.tryingMaterial = false;
+  }
+  if (choice === null) {
+    giveUp();
+  } else {
+    keep(choice);
+  }
+}
+
 /** What the material window opens for, and the mod once a material is chosen. */
 export interface MaterialQuestion extends Omit<MaterialRequest, "scenePalettes" | "apply"> {
   readonly withChoice: (choice: MaterialChoice) => ModDocument;
+  /** Called after the user chose, and not when they only try a material. */
+  readonly whenChosen?: () => void;
 }
 
 /**
- * Opens the material window for an element of the mod. A material that is tried shows at once. The one that is chosen
- * is one step of Undo, and nothing changes when the window is closed without a choice.
+ * Opens the material window for an element of the mod. Nothing changes when it is closed without a choice.
  *
  * `ask` gives null when the element is no longer there.
  */
@@ -89,17 +115,13 @@ export async function chooseMaterial(ask: (mod: ModDocument, scenePalettes: read
   if (question === null) {
     return;
   }
-  const { withChoice, ...asked } = question;
-  modState.tryingMaterial = true;
-  let choice: MaterialChoice | null;
-  try {
-    choice = await openMaterialWindow({ ...asked, scenePalettes, apply: (tried) => setModDocument(withChoice(tried), "history") });
-  } finally {
-    modState.tryingMaterial = false;
-  }
-  if (choice === null) {
-    setModDocument(mod, "history");
-  } else {
-    setModDocument(withChoice(choice), "edit");
-  }
+  const { withChoice, whenChosen, ...asked } = question;
+  await tryMaterials({ ...asked, scenePalettes }, {
+    tryIt: (tried) => setModDocument(withChoice(tried), "history"),
+    giveUp: () => setModDocument(mod, "history"),
+    keep: (choice) => {
+      setModDocument(withChoice(choice), "edit");
+      whenChosen?.();
+    },
+  });
 }

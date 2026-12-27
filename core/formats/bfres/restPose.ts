@@ -5,6 +5,7 @@
  * then around Z.
  */
 
+import { invertAffine } from "../../geometry/affine.ts";
 import { type Vector3, vectorFrom } from "../../geometry/vector3.ts";
 import type { BfresBone, BfresSkeleton, RotationKind } from "./modelTypes.ts";
 
@@ -30,6 +31,17 @@ export function multiply(first: Matrix4, second: Matrix4): Matrix4 {
     }
   }
   return result;
+}
+
+/** The matrix that undoes this one. Neither has a perspective: the last row is 0, 0, 0, 1. */
+export function inverseOf(matrix: Matrix4): Matrix4 {
+  const at = (row: number, column: number): number => matrix[column * 4 + row] ?? 0;
+  const [a, b, c, x, d, e, f, y, g, h, i, z] = invertAffine([
+    at(0, 0), at(0, 1), at(0, 2), at(0, 3),
+    at(1, 0), at(1, 1), at(1, 2), at(1, 3),
+    at(2, 0), at(2, 1), at(2, 2), at(2, 3),
+  ]);
+  return Float64Array.of(a, d, g, 0, b, e, h, 0, c, f, i, 0, x, y, z, 1);
 }
 
 /** The turn of a bone, as a matrix of 3 × 3 numbers, row by row. */

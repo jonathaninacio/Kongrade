@@ -7,7 +7,8 @@ import { icon, type IconName } from "../../../ui/icons.ts";
 import { makeElement } from "../../../ui/makeElement.ts";
 import { withModelForm, withSimpleForm } from "../../viewer/blocks/solidForm.ts";
 import { SOLID_ROUNDING_MAX, SOLID_ROUNDING_STEP, type VoxelSolid } from "../../viewer/blocks/voxelSolid.ts";
-import { type ImportedModel, modelsOf } from "../../viewer/document/importedModel.ts";
+import { modelsForBlocks } from "../../viewer/catalogue/models/modelsInMod.ts";
+import type { ImportedModel } from "../../viewer/document/importedModel.ts";
 import type { ModPlacement } from "../../viewer/document/modDocument.ts";
 import { changeMod } from "../create/changeMod.ts";
 import { modState } from "../create/modState.ts";
@@ -16,7 +17,7 @@ import { changeSolid } from "./changeSolid.ts";
 import { choiceButtons, controlLine, menu, sliderLine } from "./controls.ts";
 
 export function formLines(placement: ModPlacement, solid: VoxelSolid): HTMLElement[] {
-  const models = modState.modDocument === null ? [] : modelsOf(modState.modDocument);
+  const models = modState.modDocument === null ? [] : modelsForBlocks(modState.myModels.models, modState.modDocument);
   return [
     formTiles(placement, solid, models),
     effectLine(placement, solid),
@@ -68,7 +69,7 @@ function chooseForm(id: string, form: SolidForm, firstModel: ImportedModel | und
   if (form !== "model") {
     changeMod((mod) => withSimpleForm(mod, id, form));
   } else if (firstModel !== undefined) {
-    changeMod((mod) => withModelForm(mod, id, firstModel.id));
+    changeMod((mod) => withModelForm(mod, id, firstModel));
   }
 }
 
@@ -84,7 +85,12 @@ function effectLine(placement: ModPlacement, solid: VoxelSolid): HTMLElement {
 
 function modelLine(placement: ModPlacement, solid: VoxelSolid, models: readonly ImportedModel[]): HTMLElement {
   const choices = models.map((model) => [model.id, model.name] as const);
-  const list = menu(choices, solid.model ?? "", (model) => changeSolid(placement, { model }));
+  const list = menu(choices, solid.model ?? "", (id) => {
+    const model = models.find((candidate) => candidate.id === id);
+    if (model !== undefined) {
+      changeMod((mod) => withModelForm(mod, placement.id, model));
+    }
+  });
   return controlLine(text.solid.modelChoice, text.solid.modelChoiceHelp, list);
 }
 

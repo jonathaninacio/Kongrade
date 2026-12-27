@@ -73,7 +73,8 @@ name is a play on words: a mod that is mandatory.
 
 **Palette** — the list of the materials that the ground of a map can have.
 
-**Parts type** — the kind of a voxel piece, such as `MapObjDefault80cm`. It sets the size of its cells.
+**Parts type** — the kind of a voxel piece, such as `MapObjDefault80cm`. It sets the size of its cells, and says if the piece
+shows on the map that the player opens in the game.
 
 **Patch** — the list of the changes that a mod makes to the game.
 

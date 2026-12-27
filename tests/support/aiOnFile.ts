@@ -25,6 +25,7 @@ export const EMPTY_WORKSPACE: Workspace = {
   installFolder: null,
   catalogue: EMPTY_CATALOGUE,
   builds: [],
+  models: [],
   gameNpcs: [],
   modatoryFolder: "",
 };

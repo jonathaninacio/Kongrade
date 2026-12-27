@@ -22,7 +22,7 @@
 body.env-view :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="view"]),
 body.env-create :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="create"]),
 body.env-export :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="export"]),
-body.env-import :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="import"]),
+body.env-voxelize :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="voxelize"]),
 body.env-script :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="script"]) {
   display: none;
 }
@@ -67,27 +67,27 @@ body.env-export #link-legend {
   background: var(--environment-export-soft);
 }
 
-/* The Import environment is a card, as Export, with a 3D view. */
+/* The Voxelize environment has a 3D view of its own, and two panels over it. */
 
-body.env-import {
-  --environment: var(--environment-import);
-  --environment-soft: var(--environment-import-soft);
+body.env-voxelize {
+  --environment: var(--environment-voxelize);
+  --environment-soft: var(--environment-voxelize-soft);
   background: var(--pressed);
 }
 
-body.env-import #link-legend {
+body.env-voxelize #link-legend {
   display: none;
 }
 
-.environment-import {
-  color: var(--environment-import);
-  background: var(--environment-import-soft);
+.environment-voxelize {
+  color: var(--environment-voxelize);
+  background: var(--environment-voxelize-soft);
 }
 
-#menu .environment-import:hover:not(:disabled),
-.environment-popover .environment-import:hover:not(:disabled) {
-  border-color: var(--environment-import);
-  background: var(--environment-import-soft);
+#menu .environment-voxelize:hover:not(:disabled),
+.environment-popover .environment-voxelize:hover:not(:disabled) {
+  border-color: var(--environment-voxelize);
+  background: var(--environment-voxelize-soft);
 }
 
 /* The Script environment has lanes of cards, and a panel on the right. */

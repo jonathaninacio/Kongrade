@@ -92,6 +92,10 @@ export class ViewerSession {
     return this.#shapes.objectModel(name, level);
   }
 
+  donkeyKong(): ObjectModelData {
+    return this.#shapes.donkeyKong();
+  }
+
   voxelNpcModel(actor: string, stage: string): ObjectModelData {
     return this.#shapes.voxelNpcModel(actor, stage, this.#maxSamples);
   }

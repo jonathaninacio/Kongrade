@@ -3,11 +3,12 @@
  * it.
  */
 
-/** The parts that the user can clear. Kongrade makes them again when it needs them. */
+/** The caches, that the user can clear. Kongrade makes them again when it needs them. */
 export const CLEARABLE_PARTS = ["textures", "view"] as const;
 export type ClearablePart = (typeof CLEARABLE_PARTS)[number];
 
-export const STORAGE_PARTS = ["textures", "apps", "view", "yours"] as const;
+/** The user can also delete their "models", but Kongrade cannot make those again. */
+export const STORAGE_PARTS = ["textures", "apps", "view", "models", "yours"] as const;
 export type StoragePart = (typeof STORAGE_PARTS)[number];
 
 /** The size of each part, in bytes. */

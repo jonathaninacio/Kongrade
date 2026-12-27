@@ -3,6 +3,7 @@
  */
 
 import { isOneOf } from "../../../core/lists.ts";
+import { askConfirm } from "../../../ui/confirmDialog.ts";
 import { makeElement } from "../../../ui/makeElement.ts";
 import {
   CLEARABLE_PARTS,
@@ -62,6 +63,8 @@ function partRow(part: StoragePart, view: StorageView, whole: number, actions: S
   );
   if (isOneOf(CLEARABLE_PARTS, part)) {
     row.append(clearButton(part, view[part] === 0 || isClearedLater, actions, show));
+  } else if (part === "models") {
+    row.append(deleteModelsButton(actions, show));
   }
   return row;
 }
@@ -73,6 +76,30 @@ function clearButton(part: ClearablePart, isDisabled: boolean, actions: Settings
     button.disabled = true;
     // A part that could not be cleared is measured again, to show what is left.
     void actions.clearStorage(part).then(show, () => void actions.storage().then(show));
+  });
+  return button;
+}
+
+/** The models are not a cache: once they are deleted, they do not come back. So the button asks first. */
+function deleteModelsButton(actions: SettingsActions, show: ShowStorage): HTMLElement {
+  const words = text.settingsPage;
+  const count = actions.modelCount();
+  const button = makeElement("button", words.storageDelete);
+  button.disabled = count === 0;
+  button.addEventListener("click", () => {
+    const question = {
+      title: words.storageParts.models,
+      message: words.storageDeleteAsk(count),
+      confirm: words.storageDelete,
+      cancel: text.cancel,
+      danger: true,
+    };
+    askConfirm(question, (yes) => {
+      if (yes) {
+        button.disabled = true;
+        void actions.deleteModels().then(show);
+      }
+    });
   });
   return button;
 }

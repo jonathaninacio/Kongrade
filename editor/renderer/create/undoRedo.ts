@@ -1,11 +1,11 @@
-/** Undo and Redo in Create. */
+/** Undo and Redo, in Create and in Voxelize. */
 
-import { type EditHistory, recorded, redone, undone } from "../../viewer/document/editHistory.ts";
-import type { ModDocument } from "../../viewer/document/modDocument.ts";
+import type { ModelsAndMod } from "../../viewer/catalogue/models/modelsInMod.ts";
+import { type EditHistory, redone, undone } from "../../viewer/document/editHistory.ts";
 import { text } from "../strings.ts";
-import { setModDocument } from "../window/actions.ts";
+import { setModelsAndMod } from "../window/actions.ts";
 import { redoEditButton, statusText, undoEditButton } from "../window/pageElements.ts";
-import { userSettings } from "../window/userSettings.ts";
+import { recordStep } from "./editedState.ts";
 import { modState } from "./modState.ts";
 import { selectCopy } from "./selectElement.ts";
 
@@ -14,8 +14,8 @@ import { selectCopy } from "./selectElement.ts";
  * kept only at its end.
  */
 function rememberEdit(): void {
-  if (!modState.tryingMaterial && modState.modDocument !== modState.editHistory.present) {
-    modState.editHistory = recorded(modState.editHistory, modState.modDocument, userSettings.historySteps);
+  if (!modState.tryingMaterial) {
+    recordStep();
     showHistoryButtons();
   }
 }
@@ -26,13 +26,13 @@ export function showHistoryButtons(): void {
 }
 
 /** Shows a step of the history. The selection loses the elements that this step does not have. */
-function showHistoryStep(step: EditHistory<ModDocument | null>): void {
+function showHistoryStep(step: EditHistory<ModelsAndMod>): void {
   modState.editHistory = step;
-  const ids = new Set(step.present?.placements.map((placement) => placement.id) ?? []);
+  const ids = new Set(step.present.document?.placements.map((placement) => placement.id) ?? []);
   if (modState.selectedCopy !== null && !ids.has(modState.selectedCopy)) {
     selectCopy(null);
   }
-  setModDocument(step.present, "history");
+  setModelsAndMod(step.present, "history");
 }
 
 export function undoEdit(): void {

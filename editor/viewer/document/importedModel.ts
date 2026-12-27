@@ -1,8 +1,9 @@
 /**
- * The 3D models that the user imports. The export makes a piece of ground from each of them, and a copy of a model
- * places its piece.
+ * The 3D models that a mod uses. The export makes a piece of ground from each of them, and a copy of a model places its
+ * piece.
  */
 
+import type { Vector3 } from "../../../core/geometry/vector3.ts";
 import { withItemAt } from "../../../core/lists.ts";
 import type { ModDocument, ModPlacement } from "./modDocument.ts";
 import { freeId, withEachPlacement } from "./placementList.ts";
@@ -13,6 +14,26 @@ export type ImportedModel = {
   /** The size of the cells of the piece, in metres (`PIECE_CELL_SIZES`). */
   readonly cellSize: number;
   readonly elements: readonly ImportedModelElement[];
+  /** How its files became metres. Undefined: the model comes from an older session, that did not keep it. */
+  readonly frame?: FileFrame | undefined;
+  /**
+   * The model of the user's catalogue that this one is a copy of (`catalogue/models/modelsInMod.ts`). Undefined: only
+   * the mod has it.
+   */
+  readonly catalogueId?: string | undefined;
+};
+
+/**
+ * How the numbers of the files of a model become metres. A file does not say its unit, nor which way is up. A file that
+ * is added later goes through the same steps, so it takes its place beside the others.
+ */
+export type FileFrame = {
+  /** First, quarter turns around the X axis, from 0 to 3 (`modelShape.ts`). */
+  readonly turns: number;
+  /** Then, how many metres one unit of the files is. */
+  readonly scale: number;
+  /** Last, what is taken away, in metres: the middle of the bottom of the model goes to the origin. */
+  readonly shift: Vector3;
 };
 
 /** A part of a model. It comes from one file, and has one material. */
@@ -20,7 +41,10 @@ export type ImportedModelElement = {
   readonly name: string;
   /** A material slot, such as "Rock_Type_00". The palette of the map says what it looks like. */
   readonly material: string;
-  /** The palette where the user chose the material. It only gives the name of the material. */
+  /**
+   * The palette where the user chose the material. All the parts of a model have the same one (`modelMaterials.ts`). The
+   * sessions made before this rule can have several: the first one then counts.
+   */
   readonly palette: string | null;
   /** In metres, from the middle of the bottom of the model (`modelTriangles.ts`). */
   readonly triangles: string;
@@ -70,7 +94,7 @@ export function modelWithPartMaterials(model: ImportedModel, partMaterials: read
  */
 export function withModel(
   document: ModDocument,
-  model: Omit<ImportedModel, "id"> & { readonly id?: string },
+  model: Omit<ImportedModel, "id"> & { readonly id?: string | undefined },
 ): { readonly document: ModDocument; readonly id: string } {
   const models = modelsOf(document);
   const { id = freeId("m", models) } = model;
@@ -83,13 +107,24 @@ export function withModel(
   return { id, document: { ...renamed, models: index < 0 ? [...models, made] : withItemAt(models, index, made) } };
 }
 
-/** The mod without a model and its copies. A block that had the shape of the model becomes a cube. */
-export function withoutModel(document: ModDocument, id: string): ModDocument {
-  const kept: ModDocument = {
-    ...document,
-    models: modelsOf(document).filter((model) => model.id !== id),
-    placements: document.placements.filter(({ assetKey }) => assetKey !== modelKey(id)),
-  };
-  return withEachPlacement(kept, (placement) =>
-    (placement.solid?.model === id ? { ...placement, solid: { ...placement.solid, form: "cube", model: undefined } } : placement));
+/** The mod with the model, unless the mod has the same model already. `id` is the one that the model has in the mod. */
+export function withModelOnce(document: ModDocument, model: ImportedModel): { readonly document: ModDocument; readonly id: string } {
+  const same = modelsOf(document).find((candidate) => isSameModel(candidate, model));
+  return same === undefined ? withModel(document, { ...model, id: undefined }) : { document, id: same.id };
+}
+
+/** Whether two models only differ by their id. */
+function isSameModel(first: ImportedModel, second: ImportedModel): boolean {
+  return (
+    first.catalogueId === second.catalogueId &&
+    first.name === second.name &&
+    first.cellSize === second.cellSize &&
+    JSON.stringify(first.frame) === JSON.stringify(second.frame) &&
+    first.elements.length === second.elements.length &&
+    first.elements.every((part, index) => isSamePart(part, second.elements[index]))
+  );
+}
+
+function isSamePart(first: ImportedModelElement, second: ImportedModelElement | undefined): boolean {
+  return first.name === second?.name && first.material === second.material && first.palette === second.palette && first.triangles === second.triangles;
 }

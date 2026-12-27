@@ -3,11 +3,10 @@
  */
 
 import * as THREE from "three";
-import { buildMeshPiece } from "../../../core/voxel/models/buildMeshPiece.ts";
 import { type ImportedModel, modelOfPlacement } from "../../viewer/document/importedModel.ts";
 import type { ModPlacement } from "../../viewer/document/modDocument.ts";
-import { decodeTriangles } from "../../viewer/document/modelTriangles.ts";
-import { buildShapedPieceMesh } from "../../viewer/gameModels/shapedPieceMesh.ts";
+import { paletteOfParts } from "../../viewer/document/modelMaterials.ts";
+import { importedModelMesh } from "../../viewer/gameModels/importedModelMesh.ts";
 import { materialOfSlot } from "../../viewer/materials/paletteSlots.ts";
 import { pieceParts } from "../scene/geometries.ts";
 import { pieceMaterial } from "../scene/modColors.ts";
@@ -37,7 +36,7 @@ export function importedModelDrawing(placement: ModPlacement): THREE.Object3D | 
 
 /** The palette that gives its materials to the element. The game reads all the materials of a piece in one palette. */
 function paletteOfModel(placement: ModPlacement, model: ImportedModel): string | null {
-  return placement.palette ?? model.elements.find(({ palette }) => palette !== null)?.palette ?? modPiecePalette();
+  return placement.palette ?? paletteOfParts(model.elements) ?? modPiecePalette();
 }
 
 function drawingOf(model: ImportedModel): THREE.Object3D | null {
@@ -55,11 +54,9 @@ function drawingOf(model: ImportedModel): THREE.Object3D | null {
   return made;
 }
 
-function drawModel({ name, elements, cellSize }: ImportedModel): THREE.Object3D {
-  const triangles = elements.map((element) => ({ triangles: decodeTriangles(element.triangles), material: element.material }));
-  const piece = buildShapedPieceMesh(name, buildMeshPiece(triangles, cellSize));
+function drawModel(model: ImportedModel): THREE.Object3D {
   const drawing = new THREE.Group();
-  for (const { name: slot, geometry } of pieceParts(piece, true)) {
+  for (const { name: slot, geometry } of pieceParts(importedModelMesh(model), true)) {
     const mesh = new THREE.Mesh(geometry);
     dressPiece(mesh, { slot, isAdded: false, mode: "scene", colorMaterial: pieceMaterial(slot, false), gameMaterial: null });
     drawing.add(mesh);

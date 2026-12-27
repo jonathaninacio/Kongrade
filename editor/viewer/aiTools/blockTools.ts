@@ -8,6 +8,7 @@ import { withCameraChanged } from "../aiActions/changeCamera.ts";
 import { withRainChanged } from "../aiActions/changeRain.ts";
 import { withSolidChanged } from "../aiActions/changeSolid.ts";
 import { rainTargets } from "../blocks/customRain.ts";
+import { isBuiltInCard } from "../catalogue/placeCard.ts";
 import type { AiHost } from "./aiHost.ts";
 import {
   type AiTool,
@@ -46,10 +47,16 @@ export const BLOCK_TOOLS: readonly AiTool[] = [
             "cube, sphere, cylinder, cone, pyramid, wedge, ring or model.",
             "A wedge is a ramp that climbs towards its own -Z.",
             "A ring is flat, and its hole takes 60 % of its width. Use it for a well, a pipe or a rim.",
-            "model gives the block the form of an imported model.",
+            "model gives the block the form of a 3D model that the user made in Voxelize.",
           ),
         ),
-        model: described(TEXT, "With form model: one of the models of describe_mod. At scale 1, the block has the size of the model."),
+        model: described(
+          TEXT,
+          sentences(
+            "With form model: the id of one of the models of describe_mod, or the key of a card of list_catalogue that is from My models.",
+            "At scale 1, the block has the size of the model.",
+          ),
+        ),
         effect: described(TEXT, "write adds matter. erase takes every material away. dig takes one material away."),
         sides: described(orNull("integer"), "The number of sides of a cylinder, from 3 to 12. null makes it round."),
         rounding: described(NUMBER, "How round the edges of a cube, a cylinder or a ring are, in metres: 0 to 10, by steps of 0.25."),
@@ -75,7 +82,10 @@ export const BLOCK_TOOLS: readonly AiTool[] = [
       },
       ["id"],
     ),
-    run: (host, input) => changeElement(host, input, withSolidChanged(host.session.mod(), input["id"], input)),
+    run: async (host, input) => {
+      const offered = (await host.cards()).flatMap((card) => (isBuiltInCard(card) && card.model !== undefined ? [{ key: card.key, model: card.model }] : []));
+      return changeElement(host, input, withSolidChanged(host.session.mod(), input["id"], input, offered));
+    },
   },
   {
     name: "set_rain",

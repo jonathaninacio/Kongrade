@@ -16,7 +16,7 @@ import { hasExitTunnel, newTunnelPlacement } from "../blocks/sublayer/tunnels.ts
 import { newTriggerArea, TRIGGER_AREA_KEY } from "../blocks/triggerArea.ts";
 import { newVoxelSolid, voxelSolidOfCard } from "../blocks/voxelSolid.ts";
 import { newWaterBlock } from "../blocks/waterBlock.ts";
-import { isModelPlacement } from "../document/importedModel.ts";
+import { modelKey, withModelOnce } from "../document/importedModel.ts";
 import { withModAsset } from "../document/modAssets.ts";
 import type { ModDocument, NewPlacement } from "../document/modDocument.ts";
 import { withPlacement } from "../document/placementList.ts";
@@ -68,7 +68,11 @@ export function placedCard(document: ModDocument, card: PlacingCard, name: strin
   if (card.key === TUNNEL_OUT_KEY && hasExitTunnel(document)) {
     return "exitThere";
   }
-  return withPlacement(document, newBlock(document, card, at));
+  if (card.model !== undefined) {
+    const { document: withCopy, id } = withModelOnce(document, card.model);
+    return withPlacement(withCopy, { assetKey: modelKey(id), label: card.name, position: at, rotation: [0, 0, 0], scale: [1, 1, 1] });
+  }
+  return withPlacement(document, newBlock(document, card.key, at));
 }
 
 /**
@@ -96,10 +100,7 @@ const NEW_BLOCKS: ReadonlyMap<string, (document: ModDocument, at: Vector3) => Ne
   [CAMERA_KEY, (document, at) => newCamera(document, at)],
 ]);
 
-function newBlock(document: ModDocument, { key, name }: BuiltInCard, at: Vector3): NewPlacement {
-  if (isModelPlacement({ assetKey: key })) {
-    return { assetKey: key, label: name, position: at, rotation: [0, 0, 0], scale: [1, 1, 1] };
-  }
+function newBlock(document: ModDocument, key: string, at: Vector3): NewPlacement {
   const solid = voxelSolidOfCard(key);
   if (solid !== null) {
     return newVoxelSolid(at, solid);

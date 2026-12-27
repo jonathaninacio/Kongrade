@@ -19,7 +19,7 @@ test("a block: its form, its relief, its cells", () =>
     await ai.refuses("set_block", { id, rounding: 1.1 }, /by 0\.25/);
     await ai.refuses("set_block", { id, relief: { strength: 3 } }, /strength must be one of/);
     await ai.refuses("set_block", { id, cellSize: 0.7 }, /cellSize must be one of/);
-    await ai.refuses("set_block", { id, form: "model" }, /no imported model/);
+    await ai.refuses("set_block", { id, form: "model" }, /no 3D model/);
     await ai.use("set_block", { id, reliefOn: false });
     assert.equal(ai.element(id).block?.reliefOff, true);
     await ai.use("set_block", { id, effect: "erase" });

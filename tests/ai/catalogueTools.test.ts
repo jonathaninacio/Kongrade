@@ -1,4 +1,4 @@
-/** The builds of the user, for an AI that works without the window. It can list them, look at them and place them. */
+/** The builds and the 3D models of the user, for an AI that works without the window. It can list them and place them. */
 
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,8 +10,11 @@ import { CATALOGUE_FILE_NAME, CatalogueFiles } from "../../editor/catalogueFiles
 import { buildToAdd } from "../../editor/viewer/aiActions/groups.ts";
 import type { Build } from "../../editor/viewer/catalogue/builds/build.ts";
 import { BUILDS_FILE_NAME } from "../../editor/viewer/catalogue/builds/readBuilds.ts";
+import { myModelKey } from "../../editor/viewer/catalogue/models/modelsInMod.ts";
+import { myModelsFile } from "../../editor/viewer/catalogue/models/readMyModels.ts";
 import { AiOnFile, withFolder, withNewMod, WRITE } from "../support/aiOnFile.ts";
 import { asSaved } from "../support/asSaved.ts";
+import { TOWER_ID, withTowerVoxels } from "../support/voxelizedModels.ts";
 
 const PICTURE = "data:image/webp;base64,AAAA";
 
@@ -49,6 +52,22 @@ test("the user's builds are listed, shown, and placed whole, still baked", () =>
     assert.equal(ai.view().elements.length, before + 2);
     await ai.use("undo");
     assert.equal(ai.view().elements.length, before, "one step of the history");
+  }));
+
+test("the user's 3D models are listed and placed, and a block takes their form", () =>
+  withFolder(async (folder) => {
+    const catalogue = join(folder, CATALOGUE_FILE_NAME);
+    new CatalogueFiles(catalogue).writeMyModels(asSaved(myModelsFile(withTowerVoxels())));
+    const ai = new AiOnFile(userWorkspace(folder, { BNZ_VIEWER_CATALOGUE_FILE: catalogue }));
+    await ai.use("new_mod", { path: join(folder, "mod.bnzsession") });
+    const key = myModelKey(TOWER_ID);
+    assert.deepEqual((await ai.use("list_catalogue", { search: "tower" }))["cards"], [{ key, name: "Tower", from: "My models" }]);
+    const copy = await ai.place(key);
+    const block = await ai.place(WRITE);
+    await ai.use("set_block", { id: block, form: "model", model: key });
+    assert.deepEqual([ai.element(copy).card, ai.view().models], ["model:m1", [{ id: "m1", name: "Tower" }]]);
+    await ai.refuses("set_block", { id: block, model: "m2" }, /model must be one of/);
+    await ai.use("set_block", { id: block, model: "m1" });
   }));
 
 test("a damaged file of builds is copied beside before it is written over", () =>

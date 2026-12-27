@@ -26,7 +26,7 @@ a subject, and each file sets itself up with a `setUp…` function.
 What the window shows now is in a few shared objects: `mapState` for View, `modState` for Create, and one for each other
 environment.
 
-The page has five environments: View, Create, Script, Import and Export. `data-env` in `index.html` says which ones an element of
+The page has five environments: View, Create, Script, Voxelize and Export. `data-env` in `index.html` says which ones an element of
 the page belongs to.
 
 ### View
@@ -77,10 +77,34 @@ the export turns a script into switches, gates and links (`export/scripts/`). An
 
 A script can play each time, once for each visit, or once for ever. The third one needs a switch that the save keeps.
 
-### Import
+### Voxelize
 
-Import turns the 3D models of the author into voxels. The page shows the model as the game will show it, before it goes into the
-mod. The models are STL files.
+Voxelize turns the 3D models of the author into voxels. The models are STL files.
+
+**The models are the author's, not the mod's** (`catalogue/models/myModels.ts`). They are in the catalogue, so the page works without
+a mod, and all the mods can use them. Each change is saved at once (`renderer/create/keepMyModels.ts`).
+
+**A model has two states.** First it is a draft: the triangles as the files hold them, then a turn and a scale. "Voxelize" makes an
+`ImportedModel` from the draft (`document/importedModel.ts`). Its triangles are in metres, and Create can place it. "Voxelize again"
+makes a draft from the model, with the same id. The model stays until the new voxels take its place.
+
+**A mod has its own copy of each model that it uses** (`catalogue/models/modelsInMod.ts`). So a session can be shared, and a mod that
+is not open never changes. The copy keeps the id of the model in the catalogue (`catalogueId`). While the mod is open, both stay the
+same: a change in Voxelize goes to the copy, and a material chosen in Create goes to the catalogue.
+
+**A step of Undo has the mod and the models** (`renderer/create/editedState.ts`), because one change can touch both.
+
+**The page is drawn from the models.** Each action makes a new list of models, then `voxelizePage.ts` draws the panels and the view
+again. `pageState.ts` only holds what is not in the models: which one is open, and which cards are open.
+
+**The parts share one palette** 🔠, because the game reads one palette for a piece. `document/modelMaterials.ts` applies this rule
+everywhere: on the page, in Create and for the AI.
+
+**The voxels of the page are those of the game.** `gameModels/importedModelMesh.ts` calls the same code as the patcher. It keeps the
+last shapes, so a new material does not make the voxels again.
+
+**DK** comes from the game of the author (`gameModels/donkeyKong.ts`). He takes the first moment of his waiting animation.
+`gameModels/standingPlace.ts` finds where he stands, from the surface under the mouse.
 
 ### Export
 
@@ -100,7 +124,8 @@ session made by an older version is read too.
 ## The catalogue
 
 Each captured element is kept in the user's folder, with its picture (`editor/catalogueFiles.ts`). A capture also takes what the
-element needs: the files that its map loads for it, and the objects of its links (`catalogue/`).
+element needs: the files that its map loads for it, and the objects of its links (`catalogue/`). The groups and the 3D models that
+the author keeps have their own files, beside it.
 
 A file that cannot be read is copied before it is written over, so nothing is lost.
 

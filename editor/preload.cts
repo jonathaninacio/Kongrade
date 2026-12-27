@@ -38,6 +38,7 @@ const api: ViewerApi = {
     });
   },
   objectModel: (name, level) => electron.ipcRenderer.invoke("viewer:objectModel", name, level),
+  donkeyKong: () => electron.ipcRenderer.invoke("viewer:donkeyKong"),
   voxelNpcModel: (actor, stage) => electron.ipcRenderer.invoke("viewer:voxelNpcModel", actor, stage),
   assetShapes: (stage, scenario, elements) => electron.ipcRenderer.invoke("viewer:assetShapes", stage, scenario, elements),
   npcTexts: (stage, npcId) => electron.ipcRenderer.invoke("viewer:npcTexts", stage, npcId),
@@ -65,6 +66,8 @@ const api: ViewerApi = {
   saveCatalogue: (catalogue) => electron.ipcRenderer.invoke("viewer:saveCatalogue", catalogue),
   builds: () => electron.ipcRenderer.invoke("viewer:builds"),
   saveBuilds: (builds) => electron.ipcRenderer.invoke("viewer:saveBuilds", builds),
+  myModels: () => electron.ipcRenderer.invoke("viewer:myModels"),
+  saveMyModels: (models) => electron.ipcRenderer.invoke("viewer:saveMyModels", models),
   saveSession: (text, saveAs) => electron.ipcRenderer.invoke("viewer:saveSession", text, saveAs),
   autosaveSession: (text) => electron.ipcRenderer.invoke("viewer:autosaveSession", text),
   openSession: () => electron.ipcRenderer.invoke("viewer:openSession"),

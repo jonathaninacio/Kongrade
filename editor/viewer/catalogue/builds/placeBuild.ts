@@ -5,7 +5,7 @@
 import type { Vector3 } from "../../../../core/geometry/vector3.ts";
 import { ELEMENT_NAME_MAX } from "../../document/elementNames.ts";
 import { groupNames, withGroupRenamed } from "../../document/groups.ts";
-import { type ImportedModel, modelsOf, withModel } from "../../document/importedModel.ts";
+import { withModelOnce } from "../../document/importedModel.ts";
 import { withModAsset } from "../../document/modAssets.ts";
 import { type ModDocument, type ModSwitch, SWITCH_NAME_MAX } from "../../document/modDocument.ts";
 import { withSwitch } from "../../document/modSwitches.ts";
@@ -60,13 +60,6 @@ function withEachAdded<Thing extends { readonly id: string }>(
     newIds.set(thing.id, added.id);
   }
   return { document: changed, newIds };
-}
-
-/** The mod with the model of the build, unless the mod has the same model already. */
-function withModelOnce(document: ModDocument, { id: _, ...model }: ImportedModel): Added {
-  const content = JSON.stringify(model);
-  const same = modelsOf(document).find(({ id, ...other }) => JSON.stringify(other) === content);
-  return same === undefined ? withModel(document, model) : { document, id: same.id };
 }
 
 /** The mod with one more switch. Each copy of a build has switches of its own. */

@@ -8,6 +8,7 @@ import { type Capture, captureAssets, captureGroup } from "../../viewer/catalogu
 import type { CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
 import type { ResourceOwner } from "../../viewer/gameMap/captureResourceTypes.ts";
 import type { SceneData, SceneObject } from "../../viewer/gameMap/mapTypes.ts";
+import { removeModelCard } from "../create/changeMyModels.ts";
 import { modState } from "../create/modState.ts";
 import { mapState } from "../map/mapState.ts";
 import { requestRender } from "../scene/renderLoop.ts";
@@ -17,7 +18,7 @@ import { armAsset } from "../window/chosenTool.ts";
 import { statusText } from "../window/pageElements.ts";
 import { errorText } from "../window/statusLine.ts";
 import { api } from "../window/viewerApi.ts";
-import { showCatalogue } from "./catalogueCards.ts";
+import { modelCards, showCatalogue } from "./catalogueCards.ts";
 import { picturePartsOf } from "./pictureParts.ts";
 import { type PicturePart, turnaroundPicture } from "./turnaroundPicture.ts";
 
@@ -79,11 +80,16 @@ function ownersIn({ element, parts, dependencies, linkedTargets }: CatalogueAsse
   return [...elements, ...linkedTargets.map(({ id, unitName }) => ({ id, unitName, modelName: null, pieceGeometry: null }))];
 }
 
-/** Removes an asset or a build from the catalogue. The card asked the user first. */
+/** Removes an asset, a build or a 3D model from the catalogue. The card asked the user first. */
 export async function removeAsset(key: string): Promise<void> {
   const isBuild = modState.builds.some((build) => build.key === key);
-  if (isBuild && modState.armedAsset?.key === key) {
+  const model = modelCards().find((card) => card.key === key);
+  if ((isBuild || model !== undefined) && modState.armedAsset?.key === key) {
     armAsset(null);
+  }
+  if (model !== undefined) {
+    removeModelCard(model);
+    return;
   }
   try {
     if (isBuild) {

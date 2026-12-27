@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="styles/statusBar.css" />
     <link rel="stylesheet" href="styles/environments.css" />
     <link rel="stylesheet" href="styles/exportPage.css" />
-    <link rel="stylesheet" href="styles/importPage.css" />
+    <link rel="stylesheet" href="styles/voxelizePage.css" />
     <link rel="stylesheet" href="styles/scriptLanes.css" />
     <link rel="stylesheet" href="styles/scriptPanel.css" />
     <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
@@ -60,16 +60,16 @@
       <button id="risk-it" class="view-load risk-it" data-env="view" hidden></button>
       <!-- The buttons of the files. All the environments share one session, so most of them can open it and save it. -->
       <button id="new-session" class="icon-button" data-env="create"></button>
-      <button id="open-session" class="icon-button" data-env="create script export import"></button>
-      <button id="save-session" class="icon-button" data-env="create script export import"></button>
+      <button id="open-session" class="icon-button" data-env="create script export voxelize"></button>
+      <button id="save-session" class="icon-button" data-env="create script export voxelize"></button>
       <!-- For a mod file opened in View. -->
       <button id="open-mod" class="icon-button" hidden></button>
       <button id="save-mod" class="icon-button" disabled hidden></button>
       <button id="install-mod" class="icon-button" disabled hidden></button>
       <!-- Undo and redo (editor/viewer/document/editHistory.ts). -->
-      <span class="menu-separator" data-env="create script"></span>
-      <button id="undo-edit" class="icon-button" data-env="create script" disabled></button>
-      <button id="redo-edit" class="icon-button" data-env="create script" disabled></button>
+      <span class="menu-separator" data-env="create script voxelize"></span>
+      <button id="undo-edit" class="icon-button" data-env="create script voxelize" disabled></button>
+      <button id="redo-edit" class="icon-button" data-env="create script voxelize" disabled></button>
       <!-- What follows stays at the right of the menu. -->
       <span class="menu-spacer"></span>
       <!-- "Bake preview". It works only in the scene mode. -->
@@ -81,7 +81,9 @@
       <nav id="modes" class="segmented" role="tablist" data-env="view create"></nav>
       <!-- Shows or hides the window at the right. View and Create each have their own. -->
       <button id="info-toggle" class="icon-button toggle pressed" data-env="view create"></button>
-      <button id="render-toggle" class="icon-button toggle" data-env="view create"></button>
+      <button id="render-toggle" class="icon-button toggle" data-env="view create voxelize"></button>
+      <!-- Shows or hides Donkey Kong beside a 3D model of the user. -->
+      <button id="donkey-kong-toggle" class="icon-button toggle" data-env="voxelize"></button>
       <button id="labels-toggle" class="icon-button toggle pressed" data-env="view create"></button>
       <button id="boxes-toggle" class="icon-button toggle pressed" data-env="view create"></button>
       <!-- Only in View, because a mod has no sky and no distant view of its own. -->
@@ -114,12 +116,12 @@
         <div id="script-plane"></div>
         <aside id="script-side"></aside>
       </section>
-      <!-- The Import environment (editor/renderer/import/importPage.ts). It has a 3D view of its own. -->
-      <section id="import-page" data-env="import">
-        <div id="import-window">
-          <div id="import-side"></div>
-          <div id="import-view"></div>
-        </div>
+      <!-- The Voxelize environment (editor/renderer/voxelize/voxelizePage.ts). It has a 3D view of its own. -->
+      <section id="voxelize-page" data-env="voxelize">
+        <div id="voxelize-view"></div>
+        <div id="voxelize-welcome" hidden></div>
+        <aside id="voxelize-models" class="voxelize-panel" hidden></aside>
+        <aside id="voxelize-model" class="voxelize-panel" hidden></aside>
       </section>
       <section id="settings-page" hidden>
         <div id="settings-window">

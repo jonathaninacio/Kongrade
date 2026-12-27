@@ -13,12 +13,13 @@ import { setUpAiLink } from "./ai/aiLink.ts";
 import { setUpCaptureObject } from "./catalogue/captureObject.ts";
 import { setUpGameCharacters } from "./catalogue/gameCharacters.ts";
 import { setUpBuilds } from "./create/builds.ts";
+import { setUpMyModels } from "./create/changeMyModels.ts";
 import { setUpClipboard } from "./create/clipboard.ts";
 import { makeCopySelection } from "./create/copySelection.ts";
 import { setUpCreateTabs } from "./create/createTabs.ts";
 import { drawModAgain } from "./create/creatorView.ts";
 import { modState } from "./create/modState.ts";
-import { replaceModDocument, setUpOpenMod } from "./create/openMod.ts";
+import { replaceModDocument, replaceModelsAndMod, setUpOpenMod } from "./create/openMod.ts";
 import { setUpPlaceAsset } from "./create/placeAsset.ts";
 import { setUpTerrainBake } from "./create/terrainBake.ts";
 import { setUpUndoRedo } from "./create/undoRedo.ts";
@@ -65,7 +66,7 @@ import { setUpKeyboard } from "./window/keyboard.ts";
 import { setUpLoadingBar } from "./window/loadingBar.ts";
 import { enterMode, setUpModes } from "./window/modes.ts";
 import { setUpNarrowMenu } from "./window/narrowMenu.ts";
-import { setUpPages } from "./window/pages.ts";
+import { refreshVoxelizePage, setUpPages } from "./window/pages.ts";
 import { recall } from "./window/remembered.ts";
 import { setGameRenderShown, setLabelsShown, setModShown, setUpRenderOptions } from "./window/renderOptions.ts";
 import { setUpSceneClicks } from "./window/sceneClicks.ts";
@@ -83,6 +84,7 @@ declare global {
 
 provideWindowActions({
   setModDocument: replaceModDocument,
+  setModelsAndMod: replaceModelsAndMod,
   showCreatorScene: drawModAgain,
   showModItems: fillModItems,
   showCopyDetails: fillCopyDetails,
@@ -92,6 +94,7 @@ provideWindowActions({
   selectAll: makeSelection,
   showDetails: fillDetails,
   showViewButtons: fillViewButtons,
+  showVoxelizePage: refreshVoxelizePage,
   setEnvironment: enterEnvironment,
   setMode: enterMode,
   updateTools: refreshTools,
@@ -128,6 +131,7 @@ setUpSelectionBox();
 setUpCaptureObject();
 setUpGameCharacters();
 setUpBuilds();
+setUpMyModels();
 setUpContextMenu();
 setUpClipboard();
 setUpTerrainBake();
@@ -157,7 +161,7 @@ setModShown(false);
 setGameRenderShown(recall("render") === "shown");
 const recalledEnvironment = recall("environment");
 
-if (recalledEnvironment === "create" || recalledEnvironment === "script" || recalledEnvironment === "export" || recalledEnvironment === "import") {
+if (recalledEnvironment === "create" || recalledEnvironment === "script" || recalledEnvironment === "export" || recalledEnvironment === "voxelize") {
   setEnvironment(recalledEnvironment);
 }
 void api.settings().then(useSettings);

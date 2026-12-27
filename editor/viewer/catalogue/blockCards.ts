@@ -31,9 +31,10 @@ import { DEATH_ZONE_KEY, DEATH_ZONE_NAME, SURVIVE_ZONE_KEY, SURVIVE_ZONE_NAME } 
 import { REGION_KEY, REGION_NAME } from "../blocks/region/regionBlock.ts";
 import { TRIGGER_AREA_KEY, TRIGGER_AREA_NAME } from "../blocks/triggerArea.ts";
 import { voxelSolidCardKey } from "../blocks/voxelSolid.ts";
-import { modelKey, modelsOf } from "../document/importedModel.ts";
+import type { ImportedModel } from "../document/importedModel.ts";
 import type { ModDocument } from "../document/modDocument.ts";
 import { SCRIPT_KEY, SCRIPT_NAME } from "../scripts/scriptBlock.ts";
+import { offeredModels } from "./models/modelsInMod.ts";
 
 export interface BuiltInCard {
   readonly builtIn: true;
@@ -41,7 +42,12 @@ export interface BuiltInCard {
   readonly name: string;
   /** Only the risky mode shows this card. */
   readonly riskyOnly?: true;
+  /** The 3D model that the card places. The mod gets its own copy of it. */
+  readonly model?: ImportedModel;
 }
+
+/** The card of a 3D model of the user. */
+export type ModelCard = BuiltInCard & { readonly model: ImportedModel };
 
 /** The cards of "Essentials", in the order that the catalogue shows them. */
 export const BUILT_IN_CARDS: readonly BuiltInCard[] = [
@@ -74,9 +80,9 @@ export const SOLID_CARDS: readonly BuiltInCard[] = SOLID_EFFECTS.map((effect) =>
   effect.charAt(0).toUpperCase() + effect.slice(1),
 ));
 
-/** One card for each model that the user imported in the mod. */
-export function modelCardsOf(document: ModDocument | null): BuiltInCard[] {
-  return document === null ? [] : modelsOf(document).map(({ id, name }) => builtInCard(modelKey(id), name));
+/** The cards of "My models": those of the user, then the models that only the mod has. */
+export function modelCardsOf(models: readonly ImportedModel[], document: ModDocument | null): ModelCard[] {
+  return offeredModels(models, document).map(({ key, model }) => ({ ...builtInCard(key, model.name), model }));
 }
 
 function builtInCard(key: string, name: string): BuiltInCard {

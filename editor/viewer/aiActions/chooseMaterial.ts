@@ -8,8 +8,9 @@ import { isOneOf } from "../../../core/lists.ts";
 import { PALETTE_LIMIT, type VoxelMaterialPresets } from "../../../core/voxel/materials/materialTypes.ts";
 import { customRainOf, isCustomRain, withCustomRain } from "../blocks/customRain.ts";
 import { isVoxelSolid, type VoxelSolid, voxelSolidOf, withVoxelSolid } from "../blocks/voxelSolid.ts";
-import { type ImportedModel, isModelPlacement, modelOfPlacement, modelsOf, withModel } from "../document/importedModel.ts";
+import { type ImportedModel, isModelPlacement, modelOfPlacement, modelsOf } from "../document/importedModel.ts";
 import type { ModDocument, ModPlacement } from "../document/modDocument.ts";
+import { withModelPartMaterial } from "../document/modelMaterials.ts";
 import { withPlacementMaterialChoice } from "../document/placementSettings.ts";
 import { materialOfSlot } from "../materials/paletteSlots.ts";
 import { type PaletteFinder, scenePaletteCount } from "../materials/scenePalettes.ts";
@@ -29,7 +30,9 @@ export interface MaterialChosen {
   /** What took the material, in words. */
   readonly changed: string;
   readonly material: string;
-  /** Not null when the scene of the mod would hold too many palettes. */
+  /**
+   * Not null when the scene of the mod would hold too many palettes, or when other parts of a model lost their material.
+   */
   readonly warning: string | null;
 }
 
@@ -44,6 +47,8 @@ interface MaterialChange {
   readonly document: ModDocument;
   readonly changed: string;
   readonly palettes: number;
+  /** The parts of a model that the new palette has no material for. */
+  readonly lost?: readonly string[];
 }
 
 /**
@@ -58,8 +63,8 @@ export function withMaterialChosen(document: ModDocument, id: JsonValue | undefi
   if (material === null) {
     throw new Error(`The palette ${choice.palette} has no slot ${choice.slot}: see list_materials with the palette.`);
   }
-  const { document: changed, changed: name, palettes } = changeOf(placement)(document, placement, choice, fields, context);
-  return { document: changed, changed: name, material, warning: paletteWarning(palettes) };
+  const { document: changed, changed: name, palettes, lost = [] } = changeOf(placement)(document, placement, choice, fields, context);
+  return { document: changed, changed: name, material, warning: paletteWarning(palettes) ?? lostWarning(lost) };
 }
 
 function readPaletteIn(palettes: VoxelMaterialPresets) {
@@ -76,6 +81,11 @@ function paletteWarning(count: number): string | null {
   return count > PALETTE_LIMIT
     ? `With this palette, the scene would hold ${count} palettes: the game crashes at loading past ${PALETTE_LIMIT}, and the patcher refuses it.`
     : null;
+}
+
+/** All the parts of a model take their material in one palette. */
+function lostWarning(lost: readonly string[]): string | null {
+  return lost.length === 0 ? null : `All the elements of a model use one palette. This one does not have the material of ${lost.join(", ")}. Plain rock was chosen instead.`;
 }
 
 type ChangeMaterial = (document: ModDocument, placement: ModPlacement, choice: MaterialChoice, given: JsonFields, context: MaterialContext) => MaterialChange;
@@ -146,21 +156,24 @@ function withRainMaterial(
   return { document: withCustomRain(document, placement.id, { ...rain, material: slot, palette }), changed: placement.id, palettes };
 }
 
-/** Changes a part of an imported model, so all the copies of the model change. It adds no palette to the scene. */
+/**
+ * Changes a part of an imported model, so all the copies of the model change. The other parts take the new palette too.
+ * It adds no palette to the scene.
+ */
 function withModelMaterial(
   document: ModDocument,
   placement: ModPlacement,
   { palette, slot }: MaterialChoice,
   given: JsonFields,
-  { scene }: MaterialContext,
+  { scene, palettes }: MaterialContext,
 ): MaterialChange {
   const model = modelOfPlacement(document, placement);
   if (model === null) {
     throw new Error("The model this copy places is not in the mod.");
   }
   const chosen = given.read("element", readPartOf(model));
-  const elements = model.elements.map((part, index) => (index === chosen ? { ...part, material: slot, palette } : part));
-  return { document: withModel(document, { ...model, elements }).document, changed: `${model.name}, element ${chosen}`, palettes: scene.length };
+  const { document: changed, lost } = withModelPartMaterial(document, model.id, chosen, { slot, palette }, palettes);
+  return { document: changed, changed: `${model.name}, element ${chosen}`, palettes: scene.length, lost };
 }
 
 /**
@@ -177,7 +190,9 @@ function withPieceMaterial(
   const slots = pieceSlotsOf(placement);
   const asset = finder.assetOf(placement);
   if (slots === null || asset === undefined) {
-    throw new Error("This element has no material to choose. Only Write blocks, custom rains, copies of voxel pieces and copies of imported models have one.");
+    throw new Error(
+      "This element has no material to choose. Only Write blocks, custom rains, copies of voxel pieces and copies of 3D models made in Voxelize have one.",
+    );
   }
   const changed = given.read("pieceSlot", (value) => {
     if (!isOneOf(slots, value)) {

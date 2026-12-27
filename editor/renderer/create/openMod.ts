@@ -1,11 +1,12 @@
 /**
- * Changes the open mod: the scene, the lists and the properties follow.
+ * Changes the open mod: the scene, the lists and the properties follow. The user's own 3D models are kept with it,
+ * because one change can touch both.
  */
 
 import { bakedMembers, bakedNames } from "../../viewer/bake/bakedGroups.ts";
 import { withBakedKept } from "../../viewer/bake/keepBaked.ts";
 import { isVoxelSolid, voxelSolidOf } from "../../viewer/blocks/voxelSolid.ts";
-import { recorded, startHistory } from "../../viewer/document/editHistory.ts";
+import { type ModelsAndMod, withMaterialsOfMod } from "../../viewer/catalogue/models/modelsInMod.ts";
 import type { ModDocument } from "../../viewer/document/modDocument.ts";
 import { withTidiedPlacements } from "../../viewer/document/movePlacements.ts";
 import { showCatalogue } from "../catalogue/catalogueCards.ts";
@@ -16,26 +17,36 @@ import { requestRender } from "../scene/renderLoop.ts";
 import { creatorScene } from "../scene/scene3d.ts";
 import { text } from "../strings.ts";
 import { loadName, nameKindOfPlacement } from "../texts/elementTexts.ts";
-import { showModItems, updateTools } from "../window/actions.ts";
+import { type ModChange, showModItems, showVoxelizePage, updateTools } from "../window/actions.ts";
 import { statusText } from "../window/pageElements.ts";
-import { importPage, scriptPage } from "../window/pages.ts";
-import { userSettings } from "../window/userSettings.ts";
+import { scriptPage } from "../window/pages.ts";
 import { windowState } from "../window/windowState.ts";
 import { showActionLines } from "./actionLines.ts";
 import { drawingOfPlacement } from "./copyDrawings.ts";
 import { showMapInCreate } from "./creatorView.ts";
+import { recordStep, restartHistory } from "./editedState.ts";
+import { keepMyModels } from "./keepMyModels.ts";
 import { modState } from "./modState.ts";
 import { outlineCopy } from "./outlineCopy.ts";
 import { showCreateModes } from "./showModes.ts";
 import { showHistoryButtons } from "./undoRedo.ts";
 
+/** Shows a new state of the mod. A material chosen on the copy of a 3D model also goes to the model in the catalogue. */
+export function replaceModDocument(document: ModDocument | null, how: ModChange = "edit"): void {
+  const { myModels, modDocument } = modState;
+  const isEdit = how === "edit" && document !== null && modDocument !== null;
+  replaceModelsAndMod({ mine: isEdit ? withMaterialsOfMod(myModels, modDocument, document) : myModels, document }, how);
+}
+
 /**
- * Shows a new state of the mod. `how` says where it comes from:
+ * Shows a new state of the mod and of the user's 3D models. `how` says where it comes from:
  * - "edit": a change, which is a step of the history;
  * - "load": another mod, which starts a new history;
- * - "history": a step undone or redone.
+ * - "history": a step undone or redone, or a material that is only tried.
  */
-export function replaceModDocument(document: ModDocument | null, how: "edit" | "load" | "history" = "edit"): void {
+export function replaceModelsAndMod({ mine, document }: ModelsAndMod, how: ModChange = "edit"): void {
+  // The scene is long to draw. A change of a model that the mod does not use leaves it as it is.
+  const isSameMod = document === modState.modDocument && mine !== modState.myModels;
   // The barrels aim at their targets again, and the numbers are kept to a millimetre.
   if (document !== null) {
     document = withTidiedPlacements(document);
@@ -58,12 +69,22 @@ export function replaceModDocument(document: ModDocument | null, how: "edit" | "
     document = { ...document, info: { ...document.info, idKey } };
   }
   modState.modDocument = document;
+  modState.myModels = mine;
   if (how === "load") {
-    modState.editHistory = startHistory(document);
+    restartHistory();
   } else if (how === "edit") {
-    modState.editHistory = recorded(modState.editHistory, document, userSettings.historySteps);
+    recordStep();
   }
+  void keepMyModels();
   showHistoryButtons();
+  showCatalogue();
+  showVoxelizePage();
+  if (!isSameMod) {
+    showModEverywhere(document);
+  }
+}
+
+function showModEverywhere(document: ModDocument | null): void {
   showMapInCreate();
   creatorScene.show(document, drawingOfPlacement);
   showActionLines(document);
@@ -74,10 +95,6 @@ export function replaceModDocument(document: ModDocument | null, how: "edit" | "
   outlineCopy();
   updateTools();
   updateCameraButtons();
-  showCatalogue();
-  if (how === "load" && windowState.environment === "import") {
-    importPage.refresh();
-  }
   if (windowState.environment === "script") {
     scriptPage.refresh();
   }

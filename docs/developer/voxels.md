@@ -15,6 +15,10 @@ number, it draws the piece half a cell too low, and the objects on it seem to fl
 **The type of a piece sets the size of its cells.** The game ignores the size that the file gives. It uses the one of the parts
 type 🔠. The editor offers five sizes, from 0.5 to 1.5 m, and writes the type that goes with each (`files/partsTypes.ts`).
 
+**The type also says if the piece shows on the map that the player opens in the game.** The five types of the editor show there,
+whatever the size of their cells. A piece that a script makes appear shows there too. ⚠️ The type `SculptureSceneMapObj` also
+has cells of 0.5 m, but the game never shows its pieces on this map. So the editor writes `MapObj50cm`.
+
 **A new piece needs three files** (`files/voxelPieceFiles.ts`): its cells, their description, and an actor. The actor is a copy of
 the actor of a piece of the game. It says in which box the piece shows. ⚠️ The game hides a piece when this box is out of view, so
 the box must be larger than the piece.

@@ -39,7 +39,7 @@ export const GROUP_TOOLS: readonly AiTool[] = [
     description: sentences(
       "Makes one piece of the game with several Write blocks, as Bake together does in the right-click menu of Create.",
       "Use it for anything that you build with several blocks of one material, such as a bow, a statue or an arch.",
-      "No seam shows between the blocks, and the mod is far lighter than with an imported model.",
+      "No seam shows between the blocks, and the mod is far lighter than with a 3D model made in Voxelize.",
       "For the scripts, the blocks are one object: when it breaks, it breaks whole.",
       "The blocks must have the same material, the same palette and the same cell size. If they do not fit, the answer says why.",
       "They become a group, or stay in theirs. You can still move, turn and reshape each block.",

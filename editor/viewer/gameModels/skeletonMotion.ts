@@ -3,7 +3,7 @@
  */
 
 import type { BfresSkeleton } from "../../../core/formats/bfres/modelTypes.ts";
-import { boneWorldMatrices, placeOfMatrix } from "../../../core/formats/bfres/restPose.ts";
+import { boneWorldMatrices, type Matrix4, placeOfMatrix } from "../../../core/formats/bfres/restPose.ts";
 import { type BfresAnimationPose, type BfresSkeletalAnimation, bonePoseAt } from "../../../core/formats/bfres/skeletalAnimations.ts";
 import type { NpcPoseBone, NpcPoseData } from "./npcPoseData.ts";
 
@@ -15,6 +15,15 @@ const MOST_STEPS = 1200;
  * they are at rest.
  */
 export function posedBones(skeleton: BfresSkeleton, animation: BfresAnimationPose | null): NpcPoseBone[] {
+  const matrices = posedMatrices(skeleton, animation);
+  return skeleton.bones.map(({ name, parentIndex }, index) => {
+    const matrix = matrices[index];
+    return { name, parent: parentIndex, position: matrix === undefined ? [0, 0, 0] : placeOfMatrix(matrix) };
+  });
+}
+
+/** The matrix of each bone in the frame of the model, at the first frame of an animation. */
+export function posedMatrices(skeleton: BfresSkeleton, animation: BfresAnimationPose | null): Matrix4[] {
   if (animation !== null && animation.rotation !== skeleton.rotation) {
     throw new Error(`The animation "${animation.name}" turns its bones with ${animation.rotation} angles, its skeleton with ${skeleton.rotation} ones.`);
   }
@@ -23,11 +32,7 @@ export function posedBones(skeleton: BfresSkeleton, animation: BfresAnimationPos
     const { scale, rotation, translation } = poses.get(bone.name) ?? bone;
     return { ...bone, scale: scale ?? bone.scale, rotation: rotation ?? bone.rotation, translation: translation ?? bone.translation };
   });
-  const worlds = boneWorldMatrices({ ...skeleton, bones });
-  return bones.map(({ name, parentIndex }, index) => {
-    const matrix = worlds[index];
-    return { name, parent: parentIndex, position: matrix === undefined ? [0, 0, 0] : placeOfMatrix(matrix) };
-  });
+  return boneWorldMatrices({ ...skeleton, bones });
 }
 
 /** The places of the bones during all of an animation. */

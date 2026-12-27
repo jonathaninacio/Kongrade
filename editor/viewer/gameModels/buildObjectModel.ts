@@ -8,7 +8,7 @@ import { readBfres } from "../../../core/formats/bfres/readBfres.ts";
 import type { GameFileSource } from "../../../core/maps/stageMapFile.ts";
 import { TEXTURE_NAME_PATTERN } from "../materials/gameTextures.ts";
 import { hiddenBonesAtRest } from "./hiddenBones.ts";
-import { modelRestPose, visibleShapes } from "./modelRestPose.ts";
+import { modelRestPose, type ModelShapeMesh, visibleShapes } from "./modelRestPose.ts";
 import type { ObjectModelData, ObjectModelPart } from "./modelTypes.ts";
 
 /** The names that a material gives to its textures. */
@@ -47,22 +47,26 @@ export function buildObjectModel(source: GameFileSource, name: string, level: nu
     }
     const isShown = visibleShapes(model, hiddenBones ?? hiddenBonesAtRest(source, name));
     const shown = modelRestPose(model, level).filter((_, index) => isShown[index] !== false);
-    const parts = shown.map(({ shapeName, materialIndex, ...mesh }): ObjectModelPart => {
-      const material = model.materials[materialIndex];
-      return {
-        ...mesh,
-        shape: shapeName,
-        material: material?.name ?? "",
-        colorTexture: textureOf(material, SAMPLERS.color, source),
-        opacityTexture: textureOf(material, SAMPLERS.opacity, source),
-        ...drawingOf(material),
-        gameMaterial: null,
-      };
-    });
-    return { name, parts, problem: null };
+    return { name, parts: modelParts(source, model, shown), problem: null };
   } catch (error: unknown) {
     return { name, parts: [], problem: errorMessage(error) };
   }
+}
+
+/** The shapes of a model with what their materials look like. */
+export function modelParts(source: GameFileSource, { materials }: BfresModel, shapes: readonly ModelShapeMesh[]): ObjectModelPart[] {
+  return shapes.map(({ shapeName, materialIndex, ...mesh }) => {
+    const material = materials[materialIndex];
+    return {
+      ...mesh,
+      shape: shapeName,
+      material: material?.name ?? "",
+      colorTexture: textureOf(material, SAMPLERS.color, source),
+      opacityTexture: textureOf(material, SAMPLERS.opacity, source),
+      ...drawingOf(material),
+      gameMaterial: null,
+    };
+  });
 }
 
 /** The texture that a material uses for something. Null: it has none, or the game does not have the file. */

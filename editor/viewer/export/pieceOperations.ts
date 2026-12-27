@@ -25,6 +25,7 @@ import { cellSizeOf, pieceTypeOf } from "../blocks/pieceCells.ts";
 import type { CapturedElement } from "../catalogue/capturedAsset.ts";
 import { type ImportedModel, modelsOf } from "../document/importedModel.ts";
 import type { ModPlacement } from "../document/modDocument.ts";
+import { paletteOfParts } from "../document/modelMaterials.ts";
 import { decodeTriangles } from "../document/modelTriangles.ts";
 import { elementTransform } from "../document/placementAsset.ts";
 import { worldResetOf } from "../mood/worldMood.ts";
@@ -106,7 +107,7 @@ export function modelPiece(draft: PatchDraft, { placement, model }: ModelCopy): 
     at: placement.position,
     cellSize: model.cellSize,
     comment: `${placement.label}, made from the model ${model.name}`,
-    palette: placement.palette ?? model.elements.find(({ palette }) => palette !== null)?.palette ?? undefined,
+    palette: placement.palette ?? paletteOfParts(model.elements) ?? undefined,
     model: { elements: modelFiles(draft, model), ...turnAndStretch(placement), cellSize: model.cellSize, rainfalls: paintedRains(draft, placement) },
   });
 }

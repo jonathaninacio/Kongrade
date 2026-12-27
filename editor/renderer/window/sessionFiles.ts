@@ -2,6 +2,7 @@
  * New, Open and Save: the session file that keeps the work.
  */
 
+import { withUsedModelsOnly } from "../../viewer/catalogue/models/modelsInMod.ts";
 import { type EditorSession, sessionText } from "../../viewer/document/editorSession.ts";
 import { withUsedAssetsOnly } from "../../viewer/document/modAssets.ts";
 import type { ModKind } from "../../viewer/document/modDocument.ts";
@@ -44,8 +45,8 @@ export function sessionNow(): EditorSession {
         },
       camera: cameras.view,
     },
-    // The mod only keeps the assets that its copies use.
-    create: { document: modState.modDocument === null ? null : withUsedAssetsOnly(modState.modDocument), camera: cameras.create },
+    // The mod only keeps the assets and the models that its copies use.
+    create: { document: modState.modDocument === null ? null : withUsedModelsOnly(withUsedAssetsOnly(modState.modDocument)), camera: cameras.create },
   };
 }
 

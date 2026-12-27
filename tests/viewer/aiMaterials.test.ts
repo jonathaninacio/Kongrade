@@ -114,6 +114,19 @@ test("a material chosen as the window's Choose: a Write block, a rain, a piece's
   assert.deepEqual(modelled.models?.[0]?.elements[0]?.material, "Grass_Type_00");
 });
 
+test("a palette that lacks the material of another part of the model: the AI reads which part changed", () => {
+  const start = mod();
+  const parts = ["Top", "Base"].map((name) => ({ name, material: "Rock_Type_01", palette: "Default", triangles: "" }));
+  const twoParts = { ...start, models: [{ id: "m1", name: "Arch", cellSize: 1, elements: parts }] };
+  const id = start.placements.at(-1)?.id ?? "";
+  const { document, warning } = withMaterialChosen(twoParts, id, { palette: "Lagoon", materialSlot: "Rock_Type_00", element: 0 }, context([]));
+  assert.match(String(warning), /does not have the material of Base/);
+  assert.deepEqual(document.models?.[0]?.elements.map(({ material, palette }) => `${material} of ${palette}`), [
+    "Rock_Type_00 of Lagoon",
+    "Rock_Type_00 of Lagoon",
+  ]);
+});
+
 test("the window's refusals, and its warning past the palette limit", () => {
   const start = mod();
   const [write = "", , piece = "", model = ""] = start.placements.slice(-4).map((placement) => placement.id);

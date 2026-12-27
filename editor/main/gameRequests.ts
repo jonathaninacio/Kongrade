@@ -131,6 +131,7 @@ function answerShapeRequests(): void {
     MODEL_LEVELS,
     "a level of detail",
   )));
+  onRequest("donkeyKong", () => requireGame().session.donkeyKong());
   onRequest("voxelNpcModel", (_request, actor, stage) => requireGame().session.voxelNpcModel(readName(actor, "a character"), readName(stage, "a map")));
   onRequest("assetShapes", (_request, stage, scenario, elements) => {
     const from = readWholeNumber(scenario, ASSET_SCENARIOS, "a scenario");

@@ -15,6 +15,10 @@ export interface SettingsActions {
   readonly copyAiSettings: () => Promise<void>;
   readonly storage: () => Promise<StorageView>;
   readonly clearStorage: (part: ClearablePart) => Promise<StorageView>;
+  /** How many 3D models the catalogue has. */
+  readonly modelCount: () => number;
+  /** Deletes all the 3D models of the catalogue. */
+  readonly deleteModels: () => Promise<StorageView>;
   /** Opens the page of the project in the user's browser. */
   readonly openProjectPage: () => void;
 }
