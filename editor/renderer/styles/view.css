@@ -1,0 +1,133 @@
+/* The 3D view, and what is drawn over it. */
+
+
+main {
+  flex: 1;
+  position: relative;
+  z-index: var(--layer-panel);
+  display: flex;
+  min-height: 0;
+  margin: var(--space-8);
+  /* A click between the floating windows goes to the 3D view. */
+  pointer-events: none;
+}
+
+#view {
+  position: fixed;
+  z-index: var(--layer-view);
+  inset: 0 0 var(--status-height) 0;
+  pointer-events: auto;
+}
+
+/*
+ * The two buttons that choose how the camera moves. They are under the menu, in the middle of the part of the view that
+ * the windows leave free. `--view-middle` is this middle, from the left edge of the window (`updateViewCenter`).
+ */
+#camera-modes {
+  position: absolute;
+  z-index: var(--layer-panel);
+  top: 0;
+  left: calc(var(--view-middle, 50vw) - var(--space-8));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--panel-glass);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+#camera-modes button.selected {
+  background: var(--pressed);
+  box-shadow: none;
+}
+
+/* The keys of the first person show for ten seconds, in the place of the legend of the links. */
+#first-person-keys {
+  position: fixed;
+  z-index: var(--layer-raised);
+  left: 50%;
+  bottom: calc(var(--status-height) + var(--space-12));
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-16);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-m);
+  background: var(--panel-glass);
+  box-shadow: var(--shadow-floating);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#first-person-keys[hidden],
+.first-person-keys-shown #link-legend {
+  display: none;
+}
+
+#first-person-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+/* The legend of the links, at the bottom of the view. It has one row for each colour that is drawn. */
+#link-legend {
+  position: fixed;
+  z-index: var(--layer-raised);
+  left: 50%;
+  bottom: calc(var(--status-height) + var(--space-12));
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-16);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-m);
+  background: var(--panel-glass);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-xs);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+#link-legend .link-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#link-legend .link-legend-line {
+  width: 16px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+}
+
+#view canvas {
+  display: block;
+}
+
+/*
+ * The frame of the game, while the view looks through a camera. What is outside is darker, and the view does not get
+ * the mouse.
+ */
+#camera-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#camera-frame > div {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--mod);
+  box-shadow: 0 0 0 9999px var(--scrim);
+}
+
+/*
+ * The box of the select tool: a thin frame in the colour of the environment, over a light veil. The mouse goes through
+ * it.
+ */
+.selection-box {
+  position: fixed;
+  z-index: var(--layer-panel);
+  border: 1px solid var(--environment);
+  background: color-mix(in srgb, var(--environment-soft) 45%, transparent);
+  pointer-events: none;
+}

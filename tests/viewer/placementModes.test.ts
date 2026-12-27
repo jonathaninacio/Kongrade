@@ -1,17 +1,16 @@
-/**
- * One element, one mode (editor/viewer/placementModes.ts): what each element of Create shows in,
- * for every card built in the editor.
- */
+/** Each element of Create shows in one mode, and can be clicked there only. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BUILT_IN_CARDS, placedCard, SOLID_CARDS, type BuiltInCard } from "../../editor/viewer/assetPlacing.ts";
-import { modesOfPlacement } from "../../editor/viewer/placementModes.ts";
-import { newSublayer, type ModPlacement } from "../../editor/viewer/modDocument.ts";
+import { test } from "node:test";
 import { text } from "../../editor/renderer/strings.ts";
+import { BUILT_IN_CARDS, type BuiltInCard, SOLID_CARDS } from "../../editor/viewer/catalogue/blockCards.ts";
+import { placedCard } from "../../editor/viewer/catalogue/placeCard.ts";
+import type { ModPlacement } from "../../editor/viewer/document/modDocument.ts";
+import { newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { modesOfPlacement } from "../../editor/viewer/lists/placementModes.ts";
 
-/** The element a card places in a sublayer without its own blocks. */
+/** The element that a card places, in a sublayer without its own blocks. */
 function placed(card: BuiltInCard): ModPlacement {
   const document = placedCard({ ...newSublayer(), placements: [] }, card, card.name, [0, 0, 0]);
   assert.ok(typeof document !== "string", card.name);

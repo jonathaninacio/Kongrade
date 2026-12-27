@@ -1,22 +1,16 @@
 /**
- * The app's parameters: read from the settings file with defaults, changed by the window only to listed values, and
- * the dithering patterns they choose.
+ * The settings of the app. The file gives them, and what is missing has a usual value. The window can only choose among
+ * listed values. The last tests are about the patterns of the dithering.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  actionOfHotkey,
-  assignHotkey,
-  changeInterfaceSettings,
-  clusteredDitherMatrix,
-  DEFAULT_HOTKEYS,
-  DEFAULT_SETTINGS,
-  hotkeyOf,
-  maxSamplesOf,
-  readAppSettings,
-  wheelDistanceFactor,
-} from "../../editor/viewer/appSettings.ts";
+import { test } from "node:test";
+import { DEFAULT_SETTINGS } from "../../editor/viewer/settings/appSettings.ts";
+import { clusteredDitherMatrix } from "../../editor/viewer/settings/clusteredDither.ts";
+import { actionOfHotkey, assignHotkey, DEFAULT_HOTKEYS, hotkeyOf } from "../../editor/viewer/settings/hotkeys.ts";
+import { wheelDistanceFactor } from "../../editor/viewer/settings/mouseMoves.ts";
+import { changeInterfaceSettings, readAppSettings } from "../../editor/viewer/settings/readAppSettings.ts";
+import { maxSamplesOf } from "../../editor/viewer/settings/terrainDetail.ts";
 
 test("keys saved before the four modes give the four modes their default keys; the other actions keep theirs", () => {
   const settings = readAppSettings({ hotkeys: { "mode-voxel": "1", "mode-object": "3", "mode-area": "4", "mode-action": "5", info: "k" } });
@@ -25,7 +19,7 @@ test("keys saved before the four modes give the four modes their default keys; t
   assert.equal(settings.hotkeys["mode-area"], "3");
   assert.equal(settings.hotkeys["mode-action"], "4");
   assert.equal(settings.hotkeys.info, "k");
-  // Older still: the "mode-box" layout.
+  // An even older file, with the choice "mode-box".
   assert.equal(readAppSettings({ hotkeys: { "mode-area": "7", "mode-box": "8" } }).hotkeys["mode-area"], "3");
 });
 
@@ -108,21 +102,21 @@ test("the zoom speed is kept between 0.2 and 3, in steps of 0.1", () => {
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { zoomSpeed: 50 }).zoomSpeed, 3);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { zoomSpeed: 0 }).zoomSpeed, 0.2);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { zoomSpeed: "fast" }).zoomSpeed, 1);
-  // The move speed: the same range.
+  // The speed of the moves has the same limits.
   assert.equal(DEFAULT_SETTINGS.panSpeed, 1);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { panSpeed: 2.04 }).panSpeed, 2);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { panSpeed: 9 }).panSpeed, 3);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { panSpeed: null }).panSpeed, 1);
-  // The terrain detail: one of its names, High by default; Full keeps every sample.
+  // The detail of the ground has a name, and is High at first. Full keeps all the samples.
   assert.equal(DEFAULT_SETTINGS.terrainDetail, "4");
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { terrainDetail: "full" }).terrainDetail, "full");
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { terrainDetail: "ultra" }).terrainDetail, "4");
   assert.equal(maxSamplesOf("1.5"), 1_500_000);
   assert.equal(maxSamplesOf("full"), Number.POSITIVE_INFINITY);
-  // The former names, saved before the slider, become their steps.
+  // The names of the first versions become steps of the slider.
   assert.equal(readAppSettings({ terrainDetail: "light" }).terrainDetail, "1.5");
   assert.equal(readAppSettings({ terrainDetail: "high" }).terrainDetail, "4");
-  // Holding Space to swap the buttons that turn and move the view: off by default, only a yes or a no.
+  // Space exchanges the buttons that turn and move the view. It is off at first, and can only be a yes or a no.
   assert.equal(DEFAULT_SETTINGS.spaceSwapsDrag, false);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { spaceSwapsDrag: true }).spaceSwapsDrag, true);
   assert.equal(changeInterfaceSettings(DEFAULT_SETTINGS, { spaceSwapsDrag: "yes" }).spaceSwapsDrag, false);

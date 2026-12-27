@@ -1,8 +1,8 @@
 /**
- * Makes the package of this system in "dist" (a Windows installer, or a Linux AppImage) and its SHA-256 beside it.
- * GitHub runs it (.github/workflows/package.yml); by hand, after "npm ci" here and in "packaging":
- *
- *   npm run package
+ * Makes the package of this system in "dist", with its SHA-256 beside it. It is an installer on Windows, and an
+ * AppImage on Linux.
+ * GitHub runs it (.github/workflows/package.yml). By hand, run "npm ci" here and in "packaging" first, then:
+ * npm run package
  */
 
 import { execFileSync } from "node:child_process";
@@ -30,11 +30,13 @@ electronBuilder("--dir");
 const program = join(output, windows ? "win-unpacked" : "linux-unpacked");
 finishProgram(program);
 if (windows) {
-  // Beside the shortcut "Kongrade Patcher", the program says which app it opens. Not by electron-builder's "executableName":
-  // the installed folder and the uninstaller would take the editor's name too.
+  // Under the shortcut "Kongrade Patcher", the program itself says which app it opens. / ⚠️ "executableName" of
+  // electron-builder is not used for it: the installed folder and the uninstaller would then have the name of the
+  // editor too.
   renameSync(join(program, "Kongrade.exe"), join(program, "Kongrade Editor.exe"));
-  // The shortcut of Kongrade Patcher needs its icon as a file (packaging/installer.nsh). Not by electron-builder's
-  // "extraResources": it takes what it copies there out of the program, where the patcher's window needs the same icon.
+  // The shortcut of Kongrade Patcher needs its icon in a file (packaging/installer.nsh). / ⚠️ "extraResources" of
+  // electron-builder is not used for it: it takes the file out of the program, and the window of the patcher needs it
+  // there too.
   copyFileSync(join(root, "patcher", "icon", "app-icon.ico"), join(program, "resources", "patcher.ico"));
 }
 electronBuilder("--prepackaged", program);

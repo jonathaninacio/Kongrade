@@ -1,0 +1,38 @@
+/* The window that shows what a mod changes, before it is added. */
+
+
+.mod-summary {
+  display: grid;
+  grid-template-columns: max-content auto;
+  margin: 0;
+}
+
+.mod-summary dt,
+.mod-summary dd {
+  margin: 0;
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--line);
+}
+
+.mod-summary dt {
+  padding-right: var(--space-24);
+  color: var(--muted);
+}
+
+.mod-summary dd {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.mod-summary .good {
+  color: var(--success-text);
+}
+
+.mod-summary .bad {
+  color: var(--danger-text);
+}
+
+.mod-summary .warning {
+  color: var(--added-text);
+}

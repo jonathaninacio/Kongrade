@@ -1,0 +1,333 @@
+/* The catalogue, its cards, and the window "New". */
+
+/* The button that asks for the folder of the game, at the first start. */
+
+/* The message of an editor that has no install folder. The menu and the Parameters can still be used behind it. */
+#install {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--layer-alert);
+  transform: translate(-50%, -50%);
+  max-width: 440px;
+}
+
+#install .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  border-top: 4px solid var(--added);
+}
+
+#install .card p {
+  margin: 0 0 var(--space-6);
+}
+
+#install #install-problem:empty {
+  display: none;
+}
+
+#install[hidden] {
+  display: none;
+}
+
+.card {
+  padding: var(--space-20) var(--space-24);
+  text-align: center;
+}
+
+/* The catalogue is beside the tool bar, two cards wide. */
+#catalogue {
+  position: relative;
+  z-index: var(--layer-panel);
+  flex: none;
+  width: calc(2 * var(--catalogue-card-width) + var(--space-8) + 2 * var(--space-10));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-right: var(--space-8);
+  pointer-events: auto;
+}
+
+#catalogue[hidden] {
+  display: none;
+}
+
+#catalogue .catalogue-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) var(--space-8);
+  border-bottom: 1px solid var(--line);
+}
+
+#catalogue .catalogue-title {
+  font-weight: var(--weight-strong);
+}
+
+#catalogue .catalogue-count {
+  color: var(--muted);
+}
+
+#catalogue .catalogue-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-8);
+  padding: var(--space-10);
+}
+
+/*
+ * The title of a category: its name, and how many assets it has. A click folds or unfolds the category. The arrow
+ * points down while it is open.
+ */
+#catalogue .catalogue-category {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+#catalogue .catalogue-category::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+
+#catalogue .catalogue-category[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+#catalogue .catalogue-category:hover {
+  background: var(--soft);
+}
+
+#catalogue .catalogue-category .catalogue-category-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#catalogue .catalogue-category:not(:first-child) {
+  margin-top: var(--space-8);
+}
+
+#catalogue .catalogue-category .catalogue-count {
+  font-weight: var(--weight-regular);
+}
+
+#catalogue .catalogue-empty {
+  grid-column: 1 / -1;
+  margin: var(--space-8) var(--space-4);
+}
+
+#catalogue .asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-6);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+}
+
+#catalogue .asset-card:hover {
+  border-color: var(--environment);
+}
+
+#catalogue .asset-picture {
+  aspect-ratio: 1;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-s);
+  background-color: var(--soft);
+  background-repeat: no-repeat;
+}
+
+#catalogue .asset-picture.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+#catalogue .asset-name {
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#catalogue .asset-unit,
+#catalogue .asset-from,
+#catalogue .asset-dependencies {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The words "Baked together, 13 blocks" are shown whole, on two lines when they are too long for one. */
+#catalogue [data-build] .asset-unit {
+  white-space: normal;
+}
+
+/* The × that removes an asset shows while the mouse is on its card. The question that follows covers the card. */
+#catalogue .asset-card {
+  position: relative;
+}
+
+#catalogue .asset-remove {
+  position: absolute;
+  top: var(--space-10);
+  right: var(--space-10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--panel-veil);
+  box-shadow: var(--shadow-floating);
+  color: var(--muted);
+  visibility: hidden;
+}
+
+#catalogue .asset-card:hover .asset-remove {
+  visibility: visible;
+}
+
+#catalogue .asset-remove:hover {
+  color: var(--mod);
+}
+
+#catalogue .asset-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--space-10);
+  border-radius: var(--radius-m);
+  background: var(--panel-veil);
+  text-align: center;
+}
+
+#catalogue .asset-confirm p {
+  margin: 0 0 var(--space-4);
+  font-weight: var(--weight-strong);
+}
+
+/* An asset that the mod uses has a small red dot in the lower right corner of its card. */
+#catalogue .asset-used {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-8);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mod);
+}
+
+/*
+ * In Create, a click on a card or a drag into the view places the asset. The card that is being placed has an outline.
+ */
+#catalogue .asset-card.pickable {
+  cursor: pointer;
+}
+
+#catalogue .asset-card.armed {
+  border-color: var(--environment);
+  box-shadow: 0 0 0 2px var(--environment);
+}
+
+/* While a card is dragged into the view, the card of the catalogue stays there, faded. */
+#catalogue .asset-card.dragged {
+  opacity: 0.5;
+}
+
+/*
+ * A window that asks for a value, such as the name of a new category. The two buttons are under the field, on the
+ * right.
+ */
+.category-dialog .category-name {
+  width: 100%;
+}
+
+.new-kinds {
+  display: flex;
+  gap: var(--space-12);
+}
+
+/* A kind of mod to make: its picture, its name and what it is. It has the colour of the environment under the mouse. */
+.new-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  width: var(--choice-card-width);
+  padding: var(--space-16) var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  text-align: center;
+  white-space: normal;
+}
+
+.new-kind:hover:not(:disabled),
+.new-kind:focus-visible {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+  outline: none;
+}
+
+.new-kind-picture {
+  width: 96px;
+  height: 72px;
+}
+
+/* The pictures use greys only. The limits are light, the tunnels are dark, and the island is between the two. */
+.new-kind-picture .limit {
+  stroke: var(--line-strong);
+}
+
+.new-kind-picture .tunnel {
+  stroke: var(--text);
+}
+
+.new-kind-picture .island {
+  stroke: var(--muted);
+}
+
+.new-kind-name {
+  font-weight: var(--weight-strong);
+}
+
+.new-kind-detail {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}

@@ -1,13 +1,19 @@
 /**
- * A mod's own mark in the names of the pieces made for it (game file names must not clash between mods): a 32-bit hash
- * of its Id namespace, in base 36. Plain code, without dependencies (the editor's window uses it too).
+ * The mark of a mod in the names of its pieces. Two mods must not make files of the same name. The mark is a short hash
+ * of the Id namespace of the mod, written with figures and letters.
+ * The window of the editor reads this file, so it imports nothing.
  */
 
-/** A 32-bit hash of a text in base 36 (FNV-1a): a mod's own mark in the names of the pieces made for it. */
-export function namespaceMark(text: string): string {
-  let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(text)) {
-    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+/** The two numbers of the algorithm FNV-1a, for a hash of 32 bits. */
+const FNV_START = 0x811c9dc5;
+const FNV_FACTOR = 0x01000193;
+/** The base that uses the ten figures and the 26 letters. */
+const FIGURES_AND_LETTERS = 36;
+
+export function namespaceMark(namespace: string): string {
+  let hash = FNV_START;
+  for (const byte of new TextEncoder().encode(namespace)) {
+    hash = Math.imul(hash ^ byte, FNV_FACTOR) >>> 0;
   }
-  return hash.toString(36);
+  return hash.toString(FIGURES_AND_LETTERS);
 }

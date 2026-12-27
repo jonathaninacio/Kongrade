@@ -1,26 +1,22 @@
 /**
- * The model of a game object: from its actor pack to its model file, and the state at rest (the bones that the "Wait"
- * visibility animation hides). Checked on the sinkhole peg, whose model holds three states: whole, broken once, broken
- * twice.
+ * Checks the model of an object of the game. The peg of the sinkholes has three states in one model: whole, broken once
+ * and broken twice. Only the whole one must show.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readBoneVisibilityAnimations } from "../../core/formats/bfres.ts";
+import { test } from "node:test";
+import { readBoneVisibilityAnimations } from "../../core/formats/bfres/boneVisibility.ts";
 import { readSarc } from "../../core/formats/sarc.ts";
-import { buildObjectModel, modelNameInPack, restHiddenBones } from "../../editor/viewer/objectModels.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { modelNameOf } from "../../editor/viewer/gameModels/actorSettings.ts";
+import { buildObjectModel } from "../../editor/viewer/gameModels/buildObjectModel.ts";
+import { hiddenBonesAtRest } from "../../editor/viewer/gameModels/hiddenBones.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
-const configured = openConfiguredRomfs();
-if ("skipReason" in configured) {
-  test("the models of game objects", { skip: configured.skipReason }, () => {});
-} else {
-  const romfs = configured.romfs;
-
+testsOnGame("the models of game objects", ({ romfs }) => {
   test("an actor's pack names its model", () => {
     const files = readSarc(romfs.readFile("Pack/Actor/SinkholeGenerator.pack.zs")).files;
-    assert.equal(modelNameInPack(files, "SinkholeGenerator"), "SinkholeGeneratorMain");
-    assert.equal(modelNameInPack(files, "NoSuchActor"), null);
+    assert.equal(modelNameOf(files, "SinkholeGenerator"), "SinkholeGeneratorMain");
+    assert.equal(modelNameOf(files, "NoSuchActor"), null);
   });
 
   test("the rest state of the peg shows the whole peg and hides its broken states", () => {
@@ -28,9 +24,9 @@ if ("skipReason" in configured) {
     const wait = animations.find((animation) => animation.name === "Wait");
     assert.deepEqual(wait?.boneNames, ["Body", "Damage1", "Damage2"]);
     assert.deepEqual(wait?.initiallyVisible, [true, false, false]);
-    assert.deepEqual([...restHiddenBones(romfs, "SinkholeGeneratorMain")].sort(), ["Damage1", "Damage2"]);
-    // "Wait" does not name the gem's "Hang" support: "WaitDefault" hides it.
-    assert.deepEqual([...restHiddenBones(romfs, "BananamondSub")].sort(), ["Damage1", "Damage2", "Hang"]);
+    assert.deepEqual([...hiddenBonesAtRest(romfs, "SinkholeGeneratorMain")].sort(), ["Damage1", "Damage2"]);
+    // "Wait" does not name the support "Hang" of the gem. "WaitDefault" hides it.
+    assert.deepEqual([...hiddenBonesAtRest(romfs, "BananamondSub")].sort(), ["Damage1", "Damage2", "Hang"]);
     const model = buildObjectModel(romfs, "SinkholeGeneratorMain", 0);
     assert.equal(model.problem, null);
     assert.deepEqual(model.parts.map((part) => part.shape), ["Body_1__Mt_Body"]);
@@ -51,7 +47,7 @@ if ("skipReason" in configured) {
     assert.equal(peg?.terrainMaterial, false);
     const shade = buildObjectModel(romfs, "DoorChallengeCourse", 0).parts.find((part) => part.material === "Mt_Shade");
     assert.equal(shade?.opacityTexture, "DoorChallengeCourseShade_Opc");
-    // A rock of the rhinodrome: drawn in the terrain material that the placed object picks ("Mt_Replace").
+    // A rock of the Rhinodrome. The object says which material of the ground it has ("Mt_Replace").
     const rock = buildObjectModel(romfs, "HillLevelBlowBreakParts00", 0).parts.find((part) => part.material === "Mt_Replace");
     assert.equal(rock?.terrainMaterial, true);
     assert.equal(rock?.colorTexture, null);
@@ -60,6 +56,6 @@ if ("skipReason" in configured) {
   test("a model that the game does not have gives a reason, not an error", () => {
     const model = buildObjectModel(romfs, "NoSuchModel", 0);
     assert.deepEqual(model.parts, []);
-    assert.match(model.problem ?? "", /no file/);
+    assert.match(model.problem ?? "", /has no model/);
   });
-}
+});

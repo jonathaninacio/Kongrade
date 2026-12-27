@@ -1,8 +1,8 @@
-/** The kind word of the info window's list (editor/viewer/elementKind.ts), the same in View and in Create. */
+/** The word that says the kind of an element in the lists of View and Create. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elementKind } from "../../editor/viewer/elementKind.ts";
+import { test } from "node:test";
+import { elementKind } from "../../editor/viewer/gameMap/elementKind.ts";
 
 const element = (fields: Partial<Parameters<typeof elementKind>[0]>): Parameters<typeof elementKind>[0] => ({
   list: "ObjectList",
@@ -16,7 +16,7 @@ const element = (fields: Partial<Parameters<typeof elementKind>[0]>): Parameters
 test("a piece, an eraser, the terrain tools by their role, an area, an NPC, a switch, a camera, the sky, the rest", () => {
   assert.equal(elementKind(element({ list: "VoxelObjList", pieceGeometry: "RaceLevelParts04" })), "Piece");
   assert.equal(elementKind(element({ pieceGeometry: "Eraser00", isEraser: true })), "Eraser");
-  assert.equal(elementKind(element({ list: "VoxelObjList", piecePrimitive: { kind: "cube", slot: "Rock_Type_00" } as never })), "Piece");
+  assert.equal(elementKind(element({ list: "VoxelObjList", piecePrimitive: { kind: "cube", slot: "Rock_Type_00" } })), "Piece");
   assert.equal(elementKind(element({ list: "VoxelObjList", className: "VoxelSdfEditParts", fields: { VoxelEditMode: "Write" } })), "Write");
   assert.equal(elementKind(element({ list: "VoxelObjList", className: "VoxelSdfEditParts", fields: { VoxelEditMode: "Erase" } })), "Dig");
   assert.equal(elementKind(element({ list: "VoxelObjList", className: "VoxelShapeRainfallArea" })), "Rain");

@@ -1,12 +1,9 @@
-/**
- * The teapot of the terrain detail preview (editor/viewer/detailPreview.ts): the block size of each step, and a mesh that
- * loses triangles (and details) as the blocks grow.
- */
+/** The teapot that shows the detail of the ground in the Parameters. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TERRAIN_DETAILS } from "../../editor/viewer/appSettings.ts";
-import { previewReductionOf, teapotDistance, teapotMesh } from "../../editor/viewer/detailPreview.ts";
+import { test } from "node:test";
+import { teapotDistance, teapotMesh } from "../../editor/viewer/settings/teapot.ts";
+import { previewReductionOf, TERRAIN_DETAILS } from "../../editor/viewer/settings/terrainDetail.ts";
 
 test("finer steps never give bigger blocks; full keeps every cell", () => {
   const blocks = TERRAIN_DETAILS.map(previewReductionOf);

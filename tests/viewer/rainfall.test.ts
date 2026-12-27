@@ -1,10 +1,8 @@
-/**
- * The settings of a material rainfall (editor/viewer/rainfall.ts), read from an element's tagged fields.
- */
+/** The settings of a rain, read from the fields of an element of the game. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readRainfall } from "../../editor/viewer/rainfall.ts";
+import { test } from "node:test";
+import { readRainfall } from "../../editor/viewer/rain/rainfall.ts";
 
 test("a rainfall's settings are read from its fields", () => {
   const settings = readRainfall({

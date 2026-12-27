@@ -1,20 +1,13 @@
-/**
- * The game's voxel people, whole (editor/viewer/voxelNpcModel.ts): their body on their skeleton's joint, their eyes and
- * their legs, read from the user's game.
- */
+/** Checks the characters of the game that are made of voxels: their body, their eyes and their legs. */
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { test } from "node:test";
+import { GAME_NPCS } from "../../editor/viewer/characters/gameNpcList.ts";
+import type { ObjectModelData, ObjectModelPart } from "../../editor/viewer/gameModels/modelTypes.ts";
+import { ViewerSession } from "../../editor/viewer/session/ViewerSession.ts";
+import { testsOnAddOnContent } from "../support/gameFiles.ts";
 
-import { GAME_NPCS } from "../../editor/viewer/gameNpcList.ts";
-import type { ObjectModelData, ObjectModelPart } from "../../editor/viewer/sceneData.ts";
-import { ViewerSession } from "../../editor/viewer/viewerSession.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
-
-const game = openConfiguredRomfs();
-const skip = "skipReason" in game ? game.skipReason : !game.hasAddOnContent ? "The game installed has no add-on content (DK Island)." : false;
-
-/** The box around parts: [min x, min y, min z], [max x, max y, max z]. */
+/** The box around some parts: its lowest corner, then its highest one. */
 function boxOf(parts: readonly ObjectModelPart[]): { min: number[]; max: number[] } {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
@@ -31,13 +24,12 @@ function boxOf(parts: readonly ObjectModelPart[]): { min: number[]; max: number[
 const near = (actual: number | undefined, expected: number, margin: number, what: string): void =>
   assert.ok(actual !== undefined && Math.abs(actual - expected) <= margin, `${what}: ${actual}, expected about ${expected}`);
 
-describe("the voxel people, whole", { skip }, () => {
-  assert.ok("romfs" in game);
-  const session = new ViewerSession(game.romfs, null);
+testsOnAddOnContent("the models of the characters made of voxels", ({ romfs }) => {
+  const session = new ViewerSession(romfs, null);
   const modelOf = (actor: string, stage = "LakeLevelStage"): ObjectModelData => session.voxelNpcModel(actor, stage);
 
   test("DodgeBoy: a banana of about 9 m that stands on the ground, in his yellow, with his own eyes and no legs", () => {
-    // His material is in DK Island's own list only.
+    // Only the list of DK Island has his material.
     const { parts, problem } = modelOf("Npc2DodgeBoy", "IslandLevelPrefab_Sub03");
     assert.equal(problem, null);
     const body = parts.filter((part) => part.shape === "VoxelBodyDodgeBoy");
@@ -47,7 +39,7 @@ describe("the voxel people, whole", { skip }, () => {
     near(max[1], 9.3, 0.3, "its highest point");
     const eyes = parts.filter((part) => part.colorTexture?.startsWith("DodgeBoyEyeCenter") === true);
     assert.equal(eyes.length, 2);
-    // One look of the eyes at a time: the open eyelid only.
+    // Only one look of the eyes shows at a time: here, the open eyelid.
     assert.deepEqual(parts.filter((part) => part.shape.startsWith("Eyelid")).map((part) => part.shape), ["Eyelid01__Mt_Replace"]);
     assert.ok(!parts.some((part) => part.shape.includes("LegCenter")));
   });
@@ -59,9 +51,9 @@ describe("the voxel people, whole", { skip }, () => {
       near(boxOf(parts).min[1], 0, 0.5, `${unit}: its lowest point`);
       const body = boxOf(parts.slice(0, 1));
       const eyes = boxOf(parts.filter((part) => /Eye_[LR]/.test(part.material) && part.shape.startsWith("VoxelNPC")));
-      // The flat one's eyes are as tall as its body: 3 cm lower than it.
+      // The eyes of the flat character are as high as its body, and 3 cm lower than it.
       assert.ok((eyes.max[2] ?? 0) > 0.8 && (eyes.min[1] ?? 0) > (body.min[1] ?? 0) - 0.05 && (eyes.max[1] ?? 0) < (body.max[1] ?? 0) + 1, `${unit}: its eyes`);
-      // What has no look of its own takes the body's material, as its legs.
+      // A part without a look of its own has the material of the body, as the legs do.
       assert.ok(parts.every((part) => part.terrainMaterial === (part.gameMaterial !== null)), unit);
     }
   });
@@ -83,7 +75,7 @@ describe("the voxel people, whole", { skip }, () => {
   test("an element of a map and a captured one say they are voxel people; another NPC, and no NPC, do not", () => {
     const voxel = GAME_NPCS.find((npc) => npc.unit === "Npc2VoxelTalkerSad");
     assert.ok(voxel !== undefined);
-    const scene = session.openScene(voxel.map, voxel.scenario, null);
+    const scene = session.openMap(voxel.map, voxel.scenario, null).scene;
     const placed = scene.objects.find((object) => object.id === voxel.id);
     assert.equal(placed?.voxelNpc, true);
     assert.equal(placed.modelName, "VoxelNPC");

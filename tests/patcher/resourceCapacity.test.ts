@@ -1,31 +1,33 @@
 /**
- * The number of resources a map can hold, raised by the lines the mods add to its preload list
- * (core/patcher/resourceCapacity.ts): on an invented game.
+ * How many resources a map can hold. The number goes up when mods add lines to its preload list
+ * (core/patcher/resourceCapacity.ts). The game of the test is invented.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { applyBnzonPatches } from "../../core/bnzon/applyPatches.ts";
-import type { BnzonPatch } from "../../core/bnzon/bnzonTypes.ts";
-import { decodeTaggedValue, encodeTaggedValue, type TaggedJson } from "../../core/bnzon/taggedValue.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import type { BnzonPatch } from "../../core/bnzon/patchTypes.ts";
+import { decodeTaggedValue, encodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
 import { isBymlArray } from "../../core/formats/byml/bymlTypes.ts";
 import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
+import type { JsonValue } from "../../core/formats/json.ts";
 import { writeSarc } from "../../core/formats/sarc.ts";
 import { decompressZstd } from "../../core/formats/zstd.ts";
 import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
 import { raiseCapacities } from "../../core/patcher/resourceCapacity.ts";
+import { readRoot } from "../support/bymlQuery.ts";
+import { present } from "../support/present.ts";
 
 const TABLE = "RSDB/HeapSize.Product.200.rstbl.byml.zs";
 const OLD_TABLE = "RSDB/HeapSize.Product.100.rstbl.byml.zs";
 
-const row = (map: string, places: number): TaggedJson => ({
+const row = (map: string, places: number): JsonValue => ({
   SceneHeapSize: { $f32: 20 },
   SceneResourceMainCapacityNum: { $i32: places },
   __RowId: `Work/HeapSize/${map}.al__HeapSize.gyml`,
 });
 
-function bymlOf(json: TaggedJson): Uint8Array {
+function bymlOf(json: JsonValue): Uint8Array {
   const root = decodeTaggedValue(json, "test");
   assert.ok(isBymlArray(root));
   return writeByml(root, { version: 7 });
@@ -42,7 +44,7 @@ function gameWith(files: ReadonlyMap<string, Uint8Array>): GameFileSource {
   };
 }
 
-/** A map with nothing in it, but its scenarios. */
+/** A map that only has its scenarios. */
 const mapFile = (map: string, scenarios: number): [string, Uint8Array] => [
   `StageData/${map}.alsarc.zs`,
   writeSarc(new Map([[`${map}.byml`, bymlOf(Array.from({ length: scenarios }, () => ({ ObjectList: [] })))]])),
@@ -61,11 +63,7 @@ const game = gameWith(
   ]),
 );
 
-const rowsOf = (data: Uint8Array): unknown => {
-  const root = readByml(data).root;
-  assert.ok(root !== null);
-  return encodeTaggedValue(root);
-};
+const rowsOf = (data: Uint8Array): JsonValue => encodeTaggedValue(readRoot(data));
 
 function mod(name: string, map: string, entries: string[]): { name: string; patch: BnzonPatch; assets: Map<string, Uint8Array> } {
   const patch: BnzonPatch = {
@@ -83,10 +81,9 @@ function mod(name: string, map: string, entries: string[]): { name: string; patc
     author: "test",
     idNamespace: `test/${name}`,
     map,
-    scenario: 1,
+    scenario: 1, scenarios: [1],
     layerCount: 1,
     risky: false,
-    remix: null,
     version: null,
     description: null,
     contact: null,
@@ -99,7 +96,7 @@ function mod(name: string, map: string, entries: string[]): { name: string; patc
 test("a map gets as many places as lines added, in the newest table, the other rows kept", () => {
   const raised = raiseCapacities(game, new Map([["Race", 829]]));
   assert.equal(raised?.gamePath, TABLE);
-  assert.deepEqual(rowsOf(raised!.data), [row("Lake", 2300), row("Race", 2629)]);
+  assert.deepEqual(rowsOf(present(raised).data), [row("Lake", 2300), row("Race", 2629)]);
   assert.equal(raised?.report.length, 1);
 });
 
@@ -115,8 +112,12 @@ test("a table that is not as expected is refused", () => {
 });
 
 test("mods together: each adds its own lines, counted once, for the scenario that gets the most", () => {
-  // The first mod adds A and B to Race_1, and only B to Race_2 (which has A); the second mod, C to both and A again.
-  const result = applyBnzonPatches([mod("first", "Race", ["Pack/Actor/A.pack", "Pack/Actor/B.pack"]), mod("second", "Race", ["Pack/Actor/C.pack", "Pack/Actor/A.pack"])], game);
+  // The first mod adds A and B to Race_1. It only adds B to Race_2, which has A already. The second mod adds C to
+  // both, and A again.
+  const result = applyBnzonPatches(
+    [mod("first", "Race", ["Pack/Actor/A.pack", "Pack/Actor/B.pack"]), mod("second", "Race", ["Pack/Actor/C.pack", "Pack/Actor/A.pack"])],
+    game,
+  );
   const table = result.files.get(TABLE);
   assert.ok(table !== undefined);
   assert.deepEqual(rowsOf(decompressZstd(table)), [row("Lake", 2300), row("Race", 1803)]);

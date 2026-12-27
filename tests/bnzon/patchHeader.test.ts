@@ -1,9 +1,10 @@
 /**
- * Changing a creation's details in its .bnzon text: only the header values change, the rest stays as it was written.
+ * Changing the details of a mod in the text of its patch. Only the values of the header change. The rest stays as its
+ * author wrote it.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseBnzon } from "../../core/bnzon/parseBnzon.ts";
 import { withPatchDetails } from "../../core/bnzon/patchHeader.ts";
 
@@ -43,7 +44,10 @@ test("new details are written in the header, after the scenario, and the operati
   assert.equal(patch.releaseNotes, "Two new caves.");
   assert.equal(patch.contact, "me@example.com");
   assert.equal(patch.website, "https://example.com");
-  assert.match(changed, /"description": .*,\n  "contact": "me@example.com",\n  "website": "https:\/\/example.com",\n  "releaseNotes": "Two new caves.",\n  "operations"/);
+  assert.match(
+    changed,
+    /"description": .*,\n  "contact": "me@example.com",\n  "website": "https:\/\/example.com",\n  "releaseNotes": "Two new caves.",\n  "operations"/,
+  );
   assert.equal(patch.name, 'Tube "climb"');
   assert.equal(patch.author, "Me");
   assert.equal(patch.layerCount, 2);
@@ -54,8 +58,28 @@ test("new details are written in the header, after the scenario, and the operati
 });
 
 test("details already there are replaced in place, and an empty version, description, contact or website is taken out", () => {
-  const withAll = withPatchDetails(original, { name: "A", layerCount: 1, sublayerNames: [], author: "B", version: "1", description: "C", contact: "me@example.com", website: "https://example.com", releaseNotes: null });
-  const emptied = withPatchDetails(withAll, { name: "A", layerCount: 3, sublayerNames: [], author: "B", version: "", description: null, contact: null, website: "", releaseNotes: "" });
+  const withAll = withPatchDetails(original, {
+    name: "A",
+    layerCount: 1,
+    sublayerNames: [],
+    author: "B",
+    version: "1",
+    description: "C",
+    contact: "me@example.com",
+    website: "https://example.com",
+    releaseNotes: null,
+  });
+  const emptied = withPatchDetails(withAll, {
+    name: "A",
+    layerCount: 3,
+    sublayerNames: [],
+    author: "B",
+    version: "",
+    description: null,
+    contact: null,
+    website: "",
+    releaseNotes: "",
+  });
   const patch = parseBnzon(emptied);
   assert.equal(patch.layerCount, 3);
   assert.equal(patch.version, null);
@@ -67,11 +91,34 @@ test("details already there are replaced in place, and an empty version, descrip
 });
 
 test("a detail that would break the patch is refused", () => {
-  assert.throws(() => withPatchDetails(original, { name: "A", layerCount: 0, sublayerNames: [], author: "B", version: null, description: null, contact: null, website: null, releaseNotes: null }), /layerCount/);
+  assert.throws(
+    () => withPatchDetails(original, {
+      name: "A",
+      layerCount: 0,
+      sublayerNames: [],
+      author: "B",
+      version: null,
+      description: null,
+      contact: null,
+      website: null,
+      releaseNotes: null,
+    }),
+    /layerCount/,
+  );
 });
 
 test("the layers' names are written after the number of layers (the first layerCount of them), and taken out when none", () => {
-  const details = { name: "A", layerCount: 2, sublayerNames: [" Cave ", "Grotto", "Extra"], author: "B", version: null, description: null, contact: null, website: null, releaseNotes: null };
+  const details = {
+    name: "A",
+    layerCount: 2,
+    sublayerNames: [" Cave ", "Grotto", "Extra"],
+    author: "B",
+    version: null,
+    description: null,
+    contact: null,
+    website: null,
+    releaseNotes: null,
+  };
   const named = withPatchDetails(original, details);
   assert.match(named, /"layerCount": 2,\n  "sublayerNames": \["Cave","Grotto"\],/);
   assert.deepEqual(parseBnzon(named).sublayerNames, ["Cave", "Grotto"]);

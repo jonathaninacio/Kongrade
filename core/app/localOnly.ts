@@ -1,11 +1,13 @@
 /**
- * What both apps' windows may reach: the files of their own page, and what the page made itself. The editor and the
- * patcher need no connection, so their pages can never load from, send to or be led to another computer, whatever a mod
- * holds. Nor can they read any other file of this computer, save a file by themselves, or use what a page may ask for
- * (camera, microphone, place, notifications…).
+ * What the windows of the two apps can reach: the files of their own page, and what the page made itself.
  *
- * The pages have addresses of their own, "app://kongrade/<file of the project>", answered here. They are never opened as
- * files ("file://"): Electron would let such a page read every file of this computer.
+ * The editor and the patcher need no connection. So their pages can never load something from another computer, or send
+ * something to it, whatever a mod holds. They cannot read another file of this computer or save a file by themselves.
+ * They cannot use the camera, the microphone, the place of the user or the notifications. The editor can only hold the
+ * mouse.
+ *
+ * The addresses of the pages are "app://kongrade/<file of the project>", and this file answers them. ⚠️ A page is never
+ * opened as a file ("file://"), because Electron would let it read every file of this computer.
  */
 
 import { readFile } from "node:fs/promises";
@@ -14,7 +16,10 @@ import { extname, join, resolve, sep } from "node:path";
 const SCHEME = "app";
 const HOST = "kongrade";
 
-/** Declared before the app is ready (Electron's `registerSchemesAsPrivileged`): our addresses follow a web page's rules. */
+/**
+ * Electron must know this before the app is ready (`registerSchemesAsPrivileged`). Our addresses then follow the rules
+ * of a web page.
+ */
 export const PAGE_SCHEME = { scheme: SCHEME, privileges: { standard: true, secure: true } };
 
 /** The address of an app's page. */
@@ -27,34 +32,37 @@ export function pageFolders(projectRoot: string, app: "editor" | "patcher"): str
   return [join(projectRoot, app, "renderer"), join(projectRoot, "ui"), join(projectRoot, "build"), join(projectRoot, "node_modules", "three")];
 }
 
-/** The same file whatever the case of its name (Windows). */
+/** Windows ignores the capitals of a name, so two spellings can be the same file. */
 function comparable(path: string): string {
   return process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path);
 }
 
-/** The file of the project one of our addresses names, or null: another address, or a name written to mislead. */
-export function fileOfAddress(address: string, projectRoot: string): string | null {
+/**
+ * The file of the project that an address names. Null: the address is not one of ours, or its name is written to
+ * mislead.
+ */
+function fileOfAddress(address: string, projectRoot: string): string | null {
   try {
     const url = new URL(address);
-    // The address is already cleaned of its ".."; "%2f" and "%5c" (separators in disguise) would bring them back.
+    // The address has no ".." any more. But "%2f" and "%5c" are hidden separators, and they would bring some back.
     if (url.protocol !== `${SCHEME}:` || url.host !== HOST || /%(?:2f|5c)/i.test(url.pathname)) {
       return null;
     }
     const path = decodeURIComponent(url.pathname);
-    // ":" names a drive or a file's hidden part (Windows).
+    // On Windows, ":" names a drive, or a hidden part of a file.
     return /[\\:\0]/.test(path) ? null : join(projectRoot, path);
   } catch {
     return null;
   }
 }
 
-/** The file of `folders` an address names, or null. */
+/** The file that an address names, when it is in one of `folders`. Null when it is not. */
 function pageFile(address: string, projectRoot: string, folders: readonly string[]): string | null {
   const file = fileOfAddress(address, projectRoot);
   return file !== null && folders.some((folder) => comparable(file).startsWith(comparable(folder) + sep)) ? file : null;
 }
 
-/** Whether a page may load an address: a file of `folders`, or data the page made. */
+/** A page can load a file of `folders`, or what it made itself. */
 export function isOwnAddress(address: string, projectRoot: string, folders: readonly string[]): boolean {
   return pageFile(address, projectRoot, folders) !== null || /^(?:data|blob|devtools):/i.test(address);
 }
@@ -68,7 +76,7 @@ const FILE_TYPES: Readonly<Record<string, string>> = {
   ".svg": "image/svg+xml",
 };
 
-/** Answers a page's request for one of its files. */
+/** Answers a page that asks for one of its files. */
 async function answerPage(address: string, projectRoot: string, folders: readonly string[]): Promise<Response> {
   const file = pageFile(address, projectRoot, folders);
   const type = file === null ? undefined : FILE_TYPES[extname(file).toLowerCase()];
@@ -82,7 +90,7 @@ async function answerPage(address: string, projectRoot: string, folders: readonl
   }
 }
 
-/** The parts of Electron's session used here (the core imports no package). */
+/** What this file uses of a session of Electron. The core imports no package, so it describes them itself. */
 interface PageSession {
   setPermissionRequestHandler(handler: (contents: unknown, permission: unknown, done: (granted: boolean) => void) => void): void;
   setPermissionCheckHandler(handler: () => boolean): void;
@@ -91,40 +99,20 @@ interface PageSession {
   readonly webRequest: { onBeforeRequest(listener: (request: { readonly url: string }, done: (answer: { cancel: boolean }) => void) => void): void };
 }
 
-/** Gives a window's session its page's own files, and closes it to all the rest. */
+/**
+ * What a page can use of the computer. The first person view of the editor holds the mouse: without this right, the
+ * mouse could not turn the view. Every other right is refused.
+ */
+function isAllowed(permission: unknown, app: "editor" | "patcher"): boolean {
+  return app === "editor" && permission === "pointerLock";
+}
+
+/** Lets a window read the files of its own page, and nothing else. */
 export function keepLocal(session: PageSession, projectRoot: string, app: "editor" | "patcher"): void {
   const folders = pageFolders(projectRoot, app);
   session.protocol.handle(SCHEME, (request) => answerPage(request.url, projectRoot, folders));
-  session.setPermissionRequestHandler((_contents, _permission, done) => done(false));
+  session.setPermissionRequestHandler((_contents, permission, done) => done(isAllowed(permission, app)));
   session.setPermissionCheckHandler(() => false);
   session.on("will-download", (event) => event.preventDefault());
   session.webRequest.onBeforeRequest((request, done) => done({ cancel: !isOwnAddress(request.url, projectRoot, folders) }));
-}
-
-/** An address without the place in the page it leads to ("#…"). */
-function withoutMark(address: string): string {
-  return address.replace(/#.*$/s, "");
-}
-
-/** A request of a page to its app (Electron's IpcMainInvokeEvent). */
-interface PageRequest {
-  readonly senderFrame: { readonly url: string; readonly parent: unknown } | null;
-}
-
-/**
- * How an app answers its page's requests (`ipcMain.handle`): only those of its own page, `page`. Whatever else a window
- * could ever come to show, or a frame inside the page, gets nothing.
- */
-export function ownPageRequests<Request extends PageRequest>(
-  ipc: { handle(channel: string, listener: (request: Request, ...given: unknown[]) => unknown): void },
-  page: string,
-): (channel: string, listener: (request: Request, ...given: unknown[]) => unknown) => void {
-  return (channel, listener) =>
-    ipc.handle(channel, (request, ...given) => {
-      const frame = request.senderFrame;
-      if (frame === null || frame.parent !== null || withoutMark(frame.url) !== page) {
-        throw new Error("This request does not come from the app's own page.");
-      }
-      return listener(request, ...given);
-    });
 }

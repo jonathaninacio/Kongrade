@@ -1,19 +1,12 @@
-/**
- * Rules of the BYML reader and writer, checked without game files.
- */
+/** What the reader and the writer of BYML must do. No file of the game is needed. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { float32Value } from "../../core/formats/byml/bymlNumbers.ts";
 import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import { type BymlHash, type BymlScalar, BymlTypeCode, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
 import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
-import { BymlTypeCode, type BymlHash, type BymlScalar, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
 import { isStrictlySorted, readBymlTables } from "../support/bymlTables.ts";
-
-function float32(value: number): BymlScalar {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setFloat32(0, value, true);
-  return { kind: "scalar", typeCode: BymlTypeCode.float32, bytes };
-}
 
 function float64(value: number): BymlScalar {
   const bytes = new Uint8Array(8);
@@ -31,16 +24,16 @@ function hash(entries: [string, BymlValue][]): BymlHash {
   return { kind: "hash", entries: new Map(entries) };
 }
 
-/** A small document that uses every kind of value, including a repeated sub-tree and a NaN float. */
+/** A small document with each kind of value. It has the same part twice, and a number that is not a number (NaN). */
 function sampleDocument(): BymlHash {
-  const repeated = hash([["X", float32(1.5)], ["Y", float32(-2)], ["Z", float32(Number.NaN)]]);
+  const repeated = hash([["X", float32Value(1.5)], ["Y", float32Value(-2)], ["Z", float32Value(Number.NaN)]]);
   return hash([
     ["Name", "Test stage"],
     ["Count", int32(-7)],
     ["Big", float64(1234.5678)],
     ["BigAgain", float64(1234.5678)],
     ["Blob", { kind: "binary", data: new Uint8Array([9, 8, 7]) }],
-    ["Positions", { kind: "array", items: [repeated, repeated, hash([["X", float32(3)]])] }],
+    ["Positions", { kind: "array", items: [repeated, repeated, hash([["X", float32Value(3)]])] }],
     ["Labels", { kind: "array", items: ["é", "a", "Ω", ""] }],
     ["Nothing", { kind: "scalar", typeCode: BymlTypeCode.null, bytes: new Uint8Array(4) }],
   ]);
@@ -81,7 +74,7 @@ test("keys are written sorted by UTF-8 bytes, so the game can search them", () =
 });
 
 test("key and string tables are sorted even when one text starts like another", () => {
-  // "a" must come before "ab", and "" before everything: a reversed length rule would put them the other way round.
+  // "a" comes before "ab", and an empty text comes before all. The opposite rule for the lengths would exchange them.
   const document = hash([
     ["ab", "xy"],
     ["a", "x"],

@@ -1,29 +1,26 @@
 /**
- * A Write / Erase / Dig block's name and a Write model block's own materials: kept
- * in the session, used by the export's pieces (terrainPreview.ts `solidOfBlock`), and given to the AI as the window
- * gives them to the user (a block's name, a script's name, a model block's element material).
+ * Checks the name of a block, and the materials of a Write model block. They must be the same in the session, in the
+ * pieces of the export and in what the AI gets.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withBlockChanged } from "../../editor/viewer/aiCommands.ts";
-import { withMaterialChosen, type MaterialContext } from "../../editor/viewer/aiMaterials.ts";
-import { withScriptChanged } from "../../editor/viewer/aiScripts.ts";
-import {
-  modelWithPartMaterials,
-  newSublayer,
-  newVoxelSolid,
-  readModDocument,
-  voxelSolidOf,
-  withPlacement,
-  withVoxelSolid,
-  withScript,
-  withVoxelSolidLabel,
-  type ImportedModel,
-  type ModDocument,
-} from "../../editor/viewer/modDocument.ts";
-import { DEFAULT_SCRIPT, SCRIPT_KEY } from "../../editor/viewer/scriptBlock.ts";
-import { solidOfBlock } from "../../editor/viewer/terrainPreview.ts";
+import { test } from "node:test";
+import { withScriptChanged } from "../../editor/viewer/aiActions/changeScript.ts";
+import { withSolidChanged } from "../../editor/viewer/aiActions/changeSolid.ts";
+import { type MaterialContext, withMaterialChosen } from "../../editor/viewer/aiActions/chooseMaterial.ts";
+import { solidOfBlock } from "../../editor/viewer/bake/blockSolids.ts";
+import { newVoxelSolid, voxelSolidOf, withVoxelSolid, withVoxelSolidLabel } from "../../editor/viewer/blocks/voxelSolid.ts";
+import { type ImportedModel, modelWithPartMaterials } from "../../editor/viewer/document/importedModel.ts";
+import type { ModDocument } from "../../editor/viewer/document/modDocument.ts";
+import { newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { withScript } from "../../editor/viewer/document/placementSettings.ts";
+import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
+import { DEFAULT_SCRIPT, SCRIPT_KEY } from "../../editor/viewer/scripts/scriptBlock.ts";
+import { asSaved } from "../support/asSaved.ts";
+import { savedWith } from "../support/jsonQuery.ts";
+import { elementWithId } from "../support/modElements.ts";
+import { present } from "../support/present.ts";
 
 const MODEL: ImportedModel = {
   id: "m1",
@@ -35,19 +32,23 @@ const MODEL: ImportedModel = {
   ],
 };
 
-/** A mod with a cube Write block and a Write block of the model. */
+/** A mod with two Write blocks: a cube, and one with the form of the model. */
 function mod(): { document: ModDocument; cube: string; statue: string } {
   let document: ModDocument = { ...withPlacement(newSublayer(), newVoxelSolid([0, 0, 0], { form: "cube", effect: "write" })), models: [MODEL] };
   const cube = document.placements.at(-1)?.id ?? "";
   document = withPlacement(document, newVoxelSolid([10, 0, 0], { form: "cube", effect: "write" }));
   const statue = document.placements.at(-1)?.id ?? "";
   const placement = document.placements.at(-1);
-  document = withVoxelSolid(document, statue, { ...(placement === undefined ? voxelSolidOf(document.placements[0]!) : voxelSolidOf(placement)), form: "model", model: "m1" });
+  document = withVoxelSolid(document, statue, {
+    ...(placement === undefined ? voxelSolidOf(present(document.placements[0])) : voxelSolidOf(placement)),
+    form: "model",
+    model: "m1",
+  });
   return { document, cube, statue };
 }
 
 const labelOf = (document: ModDocument, id: string): string | undefined => document.placements.find((placement) => placement.id === id)?.label;
-const solidOf = (document: ModDocument, id: string) => voxelSolidOf(document.placements.find((placement) => placement.id === id)!);
+const solidOf = (document: ModDocument, id: string) => voxelSolidOf(elementWithId(document, id));
 
 test("a block's name: typed, kept when its form changes, its automatic one again when emptied", () => {
   const { document, cube } = mod();
@@ -70,40 +71,35 @@ test("a model block's own materials: per element, the model's where it has none,
 test("the export's solid of a model block takes its own materials; an Erase block of the model keeps the model's", () => {
   const { document, statue } = mod();
   const coloured = withVoxelSolid(document, statue, { ...solidOf(document, statue), partMaterials: [null, "Money_Type_00"] });
-  const block = coloured.placements.find((placement) => placement.id === statue)!;
+  const block = elementWithId(coloured, statue);
   const solid = solidOfBlock(block, block.position, coloured.models ?? []);
   assert.deepEqual(solid?.model?.elements.map((element) => element.material), ["Rock_Type_00", "Money_Type_00"]);
-  // The same materials give the same model (its triangles decoded once).
+  // The same materials give the same model, so its triangles are only read once.
   assert.equal(solidOfBlock(block, block.position, coloured.models ?? [])?.model, solid?.model);
   const erase = withVoxelSolid(coloured, statue, { ...solidOf(coloured, statue), effect: "erase" });
-  const erased = erase.placements.find((placement) => placement.id === statue)!;
+  const erased = elementWithId(erase, statue);
   assert.equal(solidOfBlock(erased, erased.position, erase.models ?? [])?.model, MODEL);
 });
 
 test("the session keeps a block's own materials and refuses wrong ones", () => {
   const { document, statue } = mod();
   const coloured = withVoxelSolid(document, statue, { ...solidOf(document, statue), partMaterials: ["Money_Type_00", null] });
-  const read = readModDocument(JSON.parse(JSON.stringify(coloured)), "document");
+  const read = readModDocument(asSaved(coloured), "document");
   assert.deepEqual(solidOf(read, statue).partMaterials, ["Money_Type_00", null]);
-  const wrong = JSON.parse(JSON.stringify(coloured)) as { placements: { id: string; solid?: { partMaterials?: unknown } }[] };
-  const placement = wrong.placements.find((each) => each.id === statue);
-  if (placement?.solid !== undefined) {
-    placement.solid.partMaterials = ["Lava"];
-  }
-  assert.throws(() => readModDocument(wrong, "document"), /partMaterials must be a list/);
+  const wrong = savedWith(coloured, statue, ["solid", "partMaterials"], ["Lava"]);
+  assert.throws(() => readModDocument(wrong, "document"), /partMaterials\[0\] must be a material slot/);
 });
 
 test("the AI names a block and a script, and chooses a model block's element material, as the window does", () => {
   const { document, cube, statue } = mod();
-  assert.equal(labelOf(withBlockChanged(document, cube, { name: "Gate" }), cube), "Gate");
-  assert.equal(labelOf(withBlockChanged(withBlockChanged(document, cube, { name: "Gate" }), cube, { name: "" }), cube), "Cube Write");
-  assert.throws(() => withBlockChanged(document, cube, { name: "x".repeat(61) }), /at most 60 characters/);
+  assert.equal(labelOf(withSolidChanged(document, cube, { name: "Gate" }), cube), "Gate");
+  assert.equal(labelOf(withSolidChanged(withSolidChanged(document, cube, { name: "Gate" }), cube, { name: "" }), cube), "Cube Write");
+  assert.throws(() => withSolidChanged(document, cube, { name: "x".repeat(61) }), /60 characters at most/);
   const context: MaterialContext = {
     palettes: { Default: { Rock: ["Rock000", "Rock001"], Money: ["Money000"] } },
     scene: [],
-    pieceSlots: () => null,
-    assetOf: () => undefined,
-    ownPaletteOf: () => undefined,
+    finder: { assetOf: () => undefined, ownPaletteOf: () => undefined },
+    pieceSlotsOf: () => null,
   };
   const chosen = withMaterialChosen(document, statue, { palette: "Default", materialSlot: "Money_Type_00", element: 1 }, context).document;
   assert.deepEqual(solidOf(chosen, statue).partMaterials, [null, "Money_Type_00"]);

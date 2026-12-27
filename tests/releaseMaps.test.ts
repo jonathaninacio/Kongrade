@@ -1,12 +1,13 @@
 /**
- * The maps in the "maps" folder, given beside the apps with each release: whole, playable without the risky mode, and
- * leading back to the project. tests/game/realReleaseMaps.test.ts installs them on the game's files.
+ * The maps of the folder "maps", which come with each release. They are complete, they can be played without the risky
+ * mode, and they give the address of the project.
+ * tests/game/realReleaseMaps.test.ts installs them on the files of the game.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { test } from "node:test";
 import { PROJECT_PAGE } from "../core/about/about.ts";
 import { readBnzmap } from "../core/bnzmap/bnzmapPackage.ts";
 import { isRiskyPatch } from "../core/bnzon/riskyPatch.ts";

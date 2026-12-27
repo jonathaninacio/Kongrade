@@ -1,13 +1,14 @@
-/**
- * The mode of each element of a map, and the simple shapes of boxes and terrain shapes.
- */
+/** The mode of each element of a map, and the simple forms of the boxes and of the shapes of the ground. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { editModeOf, simpleShapeOf, terrainToolRole } from "../../editor/viewer/editModes.ts";
-import type { SceneObject } from "../../editor/viewer/sceneData.ts";
+import { test } from "node:test";
+import type { JsonObject } from "../../core/formats/json.ts";
+import { editModeOf, isDistantView } from "../../editor/viewer/gameMap/editModes.ts";
+import type { SceneObject } from "../../editor/viewer/gameMap/mapTypes.ts";
+import { simpleShapeOf } from "../../editor/viewer/gameMap/simpleShape.ts";
+import { terrainToolRole } from "../../editor/viewer/gameMap/terrainTools.ts";
 
-function element(list: string, className: string, fields: Record<string, unknown> = {}, pieceGeometry: string | null = null): SceneObject {
+function element(list: string, className: string, fields: JsonObject = {}, pieceGeometry: string | null = null): SceneObject {
   return {
     id: "x",
     list,
@@ -32,24 +33,25 @@ function element(list: string, className: string, fields: Record<string, unknown
 }
 
 test("each element goes to its mode", () => {
-  // What the game draws: terrain pieces, and objects that have a model.
+  // The game draws the pieces of the ground and the objects that have a model.
   assert.equal(editModeOf(element("VoxelObjList", "VoxelFixMapParts", {}, "RaceLevelParts05")), "scene");
   assert.equal(editModeOf(element("ObjectList", "VoxelBreakFragmentMapParts", {}, "BlocMonte1")), "scene");
   for (const object of ["Npc2AnimalTalkerMonkeyMiner", "BananamondSub", "BreakMapParts", "CannonBarrelSwitch", "DoorSun"]) {
     assert.equal(editModeOf({ ...element("ObjectList", object), modelName: object }), "scene", object);
   }
-  // A piece the game shapes itself (no geometry file) is drawn by the game.
+  // The game makes the shape of this piece itself, so there is no file for it. It is still something that the game
+  // draws.
   const glassCube = { ...element("VoxelObjList", "VoxelFixMapParts"), piecePrimitive: { kind: "cube", slot: "Crystal_Type_01" } } as const;
   assert.equal(editModeOf(glassCube), "scene");
-  // What makes the terrain: shapes, tools, eraser pieces.
+  // The shapes, the tools and the erasers make the ground.
   assert.equal(editModeOf(element("VoxelObjList", "SphereWrite")), "source");
   assert.equal(editModeOf(element("VoxelObjList", "VoxelObjectProcedureRainfall2")), "source");
   assert.equal(editModeOf(element("VoxelObjList", "VoxelMaterialChangeArea")), "source");
   assert.equal(editModeOf({ ...element("VoxelObjList", "VoxelFixMapParts", {}, "Gomme"), isEraser: true }), "source");
-  // Invisible volumes: the area list, and the wet zones of the voxel list.
+  // The volumes that nobody sees: the list of the areas, and the wet zones of the list of the voxels.
   assert.equal(editModeOf(element("AreaList", "DeathArea")), "area");
   assert.equal(editModeOf(element("VoxelObjList", "VoxelPartsWriterWetArea")), "area");
-  // Logic, and the objects without a model.
+  // The logic of the map, and the objects without a model.
   for (const action of ["SwitchAnd", "AllDeadWatcher", "FloorIntroCamera", "EffectObj", "SphereLightActor", "MissionPoint"]) {
     assert.equal(editModeOf({ ...element("ObjectList", action), modelName: "AnyModel" }), "action", action);
   }
@@ -82,7 +84,6 @@ test("what the game does not read goes to the source mode, whatever its kind", (
 });
 
 test("the sky and distant views: the DistantViewParts class, or a unit named …DistantView…", async () => {
-  const { isDistantView } = await import("../../editor/viewer/editModes.ts");
   assert.equal(isDistantView({ className: "FixMapParts", unitName: "WildLevelDistantView08" }), true);
   assert.equal(isDistantView({ className: "DistantViewParts", unitName: "WildLevelOnOffDistantView00" }), true);
   assert.equal(isDistantView({ className: "FixMapParts", unitName: "WildLevelModel50" }), false);

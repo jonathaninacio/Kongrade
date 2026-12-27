@@ -1,0 +1,231 @@
+/* The Script environment: the panel on the right, and the menus. */
+
+/* The colours of a script: one square button each. The one chosen has an outline. */
+#create-details .script-colour {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 2px solid transparent;
+}
+
+#create-details .script-colour[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+/*
+ * The memory of a script. Its key word has a colour, so the two kinds are told apart at once. The panel of a script in
+ * Create uses it too.
+ */
+.memory-stays {
+  color: var(--memory-stays);
+  font-weight: var(--weight-strong);
+}
+
+.memory-resets {
+  color: var(--memory-resets);
+  font-weight: var(--weight-strong);
+}
+
+#script-side {
+  flex: none;
+  width: var(--panel-min-width);
+  overflow-y: auto;
+  padding: var(--space-12);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.script-empty {
+  margin: var(--space-8);
+}
+
+/* When a camera comes back: the choice of the way, then the seconds. */
+.scene-seconds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+}
+
+.scene-seconds input {
+  width: 64px;
+  height: var(--control-height);
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+/* The menu of a "+". It has titles, and each line has a picture in the colour of its family. */
+.script-menu {
+  position: absolute;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-direction: column;
+  min-width: var(--menu-min-width);
+  padding: var(--space-4);
+  cursor: default;
+}
+
+.script-menu-heading {
+  padding: var(--space-6) var(--space-10) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.script-menu .menu-item {
+  min-height: 28px;
+  padding: var(--space-4) var(--space-10);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+
+.script-menu .menu-item:hover:not(:disabled) {
+  background: var(--environment-soft);
+}
+
+.script-menu .menu-item svg {
+  color: var(--muted);
+}
+
+.script-menu .menu-item.family-event svg { color: var(--card-event); }
+
+.script-menu .menu-item.family-wait svg { color: var(--card-wait); }
+
+.script-menu .menu-item.family-object svg { color: var(--card-object); }
+
+.script-menu .menu-item.family-character svg { color: var(--card-character); }
+
+.script-menu .menu-item.family-camera svg { color: var(--card-camera); }
+
+.script-menu .menu-item.family-after svg { color: var(--environment-script); }
+
+/* The panel has two tabs: Properties for the chosen card, and Scripts for the chosen lane. */
+.script-tabs {
+  margin: 0 0 var(--space-12);
+}
+
+.script-tabs > button {
+  flex: 1;
+}
+
+.script-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-weight: var(--weight-strong);
+}
+
+.script-caption {
+  margin: var(--space-12) 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+/* The fields of the panel stay light, even when the system uses its dark theme. */
+.script-select {
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--control-height);
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+.script-select:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.script-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  cursor: pointer;
+}
+
+/* "All" and "This many" bananas share the width. */
+#script-side .script-choice > button {
+  flex: 1;
+}
+
+.script-help {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: var(--space-8) 0;
+}
+
+.script-help svg {
+  flex: none;
+  margin-top: var(--space-2);
+}
+
+.script-wide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+}
+
+.script-memory-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.script-memory-choice {
+  text-align: left;
+}
+
+.script-memory-choice[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--pressed);
+}
+
+.script-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-8);
+}
+
+.script-colour {
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius-xs);
+}
+
+.script-colour[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text);
+}
+
+.script-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0;
+}
+
+.script-legend .script-square {
+  border: 1px solid;
+}
+
+/* "New script" in the menu, with its icon and its name. */
+#new-script {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}

@@ -1,0 +1,92 @@
+/* The Properties of the world mood and of the materials of an element. */
+
+/*
+ * The list "To do" of a region. A task has a box to tick and a text, which is crossed out when the task is done. A
+ * cross takes it away. The field that adds a task comes last.
+ */
+#create-details .todo-list {
+  list-style: none;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+}
+
+#create-details .todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-radius: var(--radius-s);
+}
+
+#create-details .todo-item input {
+  flex: none;
+  margin: var(--space-2) 0 0;
+}
+
+#create-details .todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#create-details .todo-item.done .todo-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+#create-details .todo-remove {
+  flex: none;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  visibility: hidden;
+}
+
+#create-details .todo-item:hover {
+  background: var(--soft);
+}
+
+#create-details .todo-item:is(:hover, :focus-within) .todo-remove {
+  visibility: visible;
+}
+
+#create-details .todo-add {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+#create-details .todo-add.invalid {
+  border-color: var(--danger);
+}
+
+/* Two fields side by side: the event of a script and what it is about, or the colours of a script. */
+#create-details :is(.event-selects, .script-colours) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.material-list {
+  max-height: 320px;
+  overflow-y: auto;
+  min-width: var(--menu-min-width);
+  padding: var(--space-8);
+  gap: var(--space-8);
+}
+
+.material-list-item[aria-pressed="true"] {
+  outline: 2px solid var(--added);
+}

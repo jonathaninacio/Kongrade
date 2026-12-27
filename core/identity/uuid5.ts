@@ -1,13 +1,13 @@
 /**
- * Name-based identifiers (UUID version 5, RFC 4122): the same namespace and name always give the same identifier.
- *
- * Objects added by a patch need new identifiers ("Id", "Guid"). The game's own identifiers are random (UUID version 4),
- * but ours are computed from a name, so applying the same patch twice gives exactly the same files.
+ * Makes identifiers from names (UUID version 5, RFC 4122). The same name in the same namespace always gives the same
+ * identifier.
+ * The objects that a patch adds need an "Id" and a "Guid". The game chooses its own ones at random. The ones of a patch
+ * come from names, so the same patch always gives the same files.
  */
 
 import { createHash } from "node:crypto";
 
-/** The standard namespace for names that are URLs or URL-like texts (RFC 4122, appendix C). */
+/** The namespace that the standard keeps for the addresses and the texts that look like one (RFC 4122, appendix C). */
 export const URL_NAMESPACE = "6ba7b811-9dad-11d1-80b4-00c04fd430c8";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -28,7 +28,7 @@ function bytesToUuid(bytes: Uint8Array): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Bits that mark a UUID as version 5 and as an RFC 4122 UUID. */
+/** The bits that say that a UUID follows RFC 4122, and that its version is 5. */
 const VERSION_MASK = 0x0f;
 const VERSION_5 = 0x50;
 const VARIANT_MASK = 0x3f;

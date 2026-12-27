@@ -1,48 +1,62 @@
 /**
- * Measures how exactly the format code rewrites the real game maps: for every map archive, it reads the archive and
- * the BYML documents inside, writes them back, and counts identical results. It reads the user's own game files.
+ * Checks that the maps of the game are written back exactly as they were read. It reads the archive of every map and
+ * the documents inside, writes them again, and counts the ones that are the same. It reads the game of the user.
+ * node tools/measureRoundTrip.ts
  */
 
-import { readSarc, writeSarc } from "../core/formats/sarc.ts";
+import { isDeepStrictEqual } from "node:util";
 import { readByml } from "../core/formats/byml/bymlReader.ts";
 import { writeByml } from "../core/formats/byml/bymlWriter.ts";
-import { openConfiguredRomfs } from "../tests/support/gameFiles.ts";
-import { isDeepStrictEqual } from "node:util";
+import { readSarc, writeSarc } from "../core/formats/sarc.ts";
+import { openInstalledGame } from "./support/installedGame.ts";
 
-const configured = openConfiguredRomfs();
-if ("skipReason" in configured) {
-  console.log(configured.skipReason);
-  process.exit(1);
-}
-const romfs = configured.romfs;
-const mapPaths = romfs.listPaths().filter((path) => path.startsWith("StageData/") && path.endsWith(".alsarc.zs"));
-let archivesIdentical = 0;
-let documents = 0;
-let documentsSameContent = 0;
-let documentsIdenticalShared = 0;
-let documentsIdenticalUnshared = 0;
-const different: string[] = [];
-const started = performance.now();
-for (const path of mapPaths) {
-  const raw = romfs.readFile(path);
-  const archive = readSarc(raw);
-  const dataOffset = new DataView(raw.buffer, raw.byteOffset).getUint32(0x0c, true);
-  const alignment = dataOffset % 0x2000 === 0 ? 0x2000 : dataOffset % 0x80 === 0 ? 0x80 : 4;
-  if (Buffer.compare(writeSarc(archive.files, archive.hashMultiplier, alignment), raw) === 0) archivesIdentical++;
-  else different.push(`${path} (archive)`);
-  for (const [name, data] of archive.files) {
-    if (!name.endsWith(".byml")) continue;
-    documents++;
-    const document = readByml(data);
-    const shared = writeByml(document.root, { endianness: document.endianness, version: document.version, shareIdenticalNodes: true });
-    if (isDeepStrictEqual(readByml(shared).root, document.root)) documentsSameContent++;
-    if (Buffer.compare(shared, data) === 0) documentsIdenticalShared++;
-    else if (Buffer.compare(writeByml(document.root, { endianness: document.endianness, version: document.version }), data) === 0) documentsIdenticalUnshared++;
-    else if (different.length < 15) different.push(`${path}/${name}`);
+/**
+ * What a document is after it is read and written again. "shared" is a document where the identical parts are written
+ * once.
+ */
+type RoundTrip = "same bytes, shared" | "same bytes, not shared" | "same content" | "another content";
+
+const DIFFERENCES_SHOWN = 15;
+/** The files of an archive start at a multiple of one of these numbers. */
+const ALIGNMENTS = [0x2000, 0x80, 4] as const;
+
+function roundTripOf(data: Uint8Array): RoundTrip {
+  const { root, endianness, version } = readByml(data);
+  const shared = writeByml(root, { endianness, version, shareIdenticalNodes: true });
+  if (Buffer.compare(shared, data) === 0) {
+    return "same bytes, shared";
   }
+  if (Buffer.compare(writeByml(root, { endianness, version }), data) === 0) {
+    return "same bytes, not shared";
+  }
+  return isDeepStrictEqual(readByml(shared).root, root) ? "same content" : "another content";
 }
-console.log(`map archives: ${mapPaths.length}, rewritten identically: ${archivesIdentical}`);
-console.log(`BYML documents: ${documents}, same content after a round trip: ${documentsSameContent}`);
-console.log(`identical bytes with sharing: ${documentsIdenticalShared}, identical without sharing: ${documentsIdenticalUnshared}`);
-console.log(`time: ${((performance.now() - started) / 1000).toFixed(1)} s`);
-console.log(different.slice(0, 15).join("\n"));
+
+function isArchiveWrittenBack(data: Uint8Array): boolean {
+  const { files, hashMultiplier } = readSarc(data);
+  const startOfFiles = new DataView(data.buffer, data.byteOffset).getUint32(0x0c, true);
+  const alignment = ALIGNMENTS.find((candidate) => startOfFiles % candidate === 0) ?? 4;
+  return Buffer.compare(writeSarc(files, hashMultiplier, alignment), data) === 0;
+}
+
+const { romfs } = openInstalledGame();
+const started = performance.now();
+const maps = romfs.listPaths().filter((path) => path.startsWith("StageData/") && path.endsWith(".alsarc.zs"));
+const differentArchives: string[] = [];
+const documents: { readonly path: string; readonly result: RoundTrip }[] = [];
+for (const path of maps) {
+  const data = romfs.readFile(path);
+  if (!isArchiveWrittenBack(data)) {
+    differentArchives.push(path);
+  }
+  const members = [...readSarc(data).files].filter(([name]) => name.endsWith(".byml"));
+  documents.push(...members.map(([name, member]) => ({ path: `${path}/${name}`, result: roundTripOf(member) })));
+}
+console.log(`${maps.length} archives of maps, ${maps.length - differentArchives.length} written back with the same bytes.`);
+console.log(`${documents.length} documents:`);
+for (const [result, same] of Map.groupBy(documents, (document) => document.result)) {
+  console.log(`  ${result}: ${same.length}`);
+}
+const differentDocuments = documents.filter(({ result }) => !result.startsWith("same bytes")).map(({ path }) => path);
+[...differentArchives, ...differentDocuments].slice(0, DIFFERENCES_SHOWN).forEach((path) => console.log(`different: ${path}`));
+console.log(`${((performance.now() - started) / 1000).toFixed(1)} s.`);

@@ -1,0 +1,327 @@
+/* The menu bar at the top, its menus, and the menu of the right click. */
+
+/*
+ * A wide button that opens a menu: the environment, the map, the scenario or the sublayer. It has a picture, a name,
+ * the current choice and a small arrow.
+ */
+#menu .environment-button,
+#menu .view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--control-height);
+  padding: 0 var(--space-10);
+  border-radius: var(--radius-m);
+}
+
+
+/* The 3D view fills the window down to the status bar. The menu, the tools and the info window float above it. */
+#menu {
+  position: relative;
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-6) var(--space-8);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#menu button {
+  white-space: nowrap;
+}
+
+#menu > :not(.menu-spacer) {
+  flex: none;
+}
+
+/* There are 6 pixels between the buttons that have an outline or a name, and 2 pixels between the icons. */
+#menu > :is(.popover-anchor[data-env], .view-load, .menu-text-button, .segmented) {
+  margin-inline: var(--space-2);
+}
+
+/* When the window is narrow, the menu gets smaller step by step, until the button Parameters fits (`fitMenu`). */
+#menu.modes-as-icons .mode-name {
+  display: none;
+}
+
+/*
+ * The size of the icons, chosen in the Parameters. The small size wins. It is given up last when the window is too
+ * narrow.
+ */
+#menu.large-icons {
+  --control-height: var(--menu-control-large);
+}
+
+#menu.small-icons {
+  --control-height: var(--small-button);
+  gap: 0;
+}
+
+#menu.small-icons .segmented > button,
+#menu.small-icons .view-button,
+#menu.small-icons .environment-button {
+  padding-inline: var(--space-6);
+}
+
+/*
+ * Only the names of the map, of the scenario and of the sublayer get smaller. The button of the environment keeps its
+ * width.
+ */
+#menu.cut-names > .popover-anchor[data-env] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+#menu.cut-names .view-button {
+  max-width: 100%;
+}
+
+#menu.cut-names .view-button-name,
+#menu.cut-names .view-button-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-button {
+  border-color: transparent;
+  padding: var(--space-4) var(--space-8);
+}
+
+/*
+ * The button of the environment is at the left end of the menu. Its picture and its name have the colour of the
+ * environment.
+ */
+#menu .environment-button,
+.environment-popover .environment-choice {
+  border: 1px solid transparent;
+  font-weight: var(--weight-strong);
+}
+
+.environment-button .chevron {
+  margin-left: var(--space-2);
+  opacity: 0.7;
+}
+
+#menu .environment-popover {
+  min-width: var(--menu-min-width-narrow);
+  padding: var(--space-6);
+  gap: var(--space-4);
+}
+
+.menu-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 var(--space-4);
+}
+
+.popover-anchor {
+  position: relative;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--space-6));
+  left: 0;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  min-width: var(--popover-min-width);
+}
+
+.popover[hidden] {
+  display: none;
+}
+
+.popover label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+/* What comes next goes to the right end of the menu: the toggles, Parameters, and the modes of View. */
+.menu-spacer {
+  flex: 1;
+}
+
+/* The menu of a right click in the view. It opens at the mouse. */
+.popover.context-menu {
+  position: fixed;
+  top: 0;
+  min-width: 0;
+  padding: var(--space-4);
+  gap: var(--space-2);
+}
+
+.context-menu .menu-item {
+  width: 100%;
+}
+
+/* In a vertical menu, the separator is a horizontal line. */
+.context-menu .menu-separator {
+  width: auto;
+  height: 1px;
+  margin: var(--space-2) 0;
+}
+
+/* A line that opens a list beside it, such as "File under". It has an arrow at its right end. */
+.menu-item .menu-item-label {
+  flex: 1;
+  text-align: left;
+}
+
+.menu-item .menu-item-arrow {
+  color: var(--muted);
+}
+
+/*
+ * The buttons of View for the map, the scenario and the sublayer. They are wider than the square ones. They have a name
+ * and, in a lighter grey, the current choice.
+ */
+#menu .view-button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#menu .view-button:hover:not(:disabled) {
+  border-color: var(--environment);
+}
+
+#menu .view-button:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+#menu .view-button .view-button-name {
+  font-weight: var(--weight-strong);
+}
+
+#menu .view-button .view-button-value {
+  color: var(--environment);
+}
+
+#menu .view-button .view-button-value[hidden] {
+  display: none;
+}
+
+#menu .view-button .chevron {
+  opacity: 0.6;
+}
+
+/* Their lists. Each choice has a name, and a second line in a lighter grey. */
+#menu .choice-popover {
+  min-width: var(--menu-min-width);
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding: var(--space-6);
+  gap: var(--space-2);
+}
+
+/* A line with a detail under its name needs a little more space. */
+#menu .choice-popover .choice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-12);
+  white-space: normal;
+}
+
+#menu .choice-popover .choice-name {
+  font-weight: var(--weight-strong);
+}
+
+#menu .choice-popover .choice-detail {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  max-width: 340px;
+}
+
+/* The kind of the maps, above their list. It stays visible while the list scrolls. */
+#menu .choice-popover .map-kind {
+  position: sticky;
+  top: calc(-1 * var(--space-6));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+#menu .choice-popover .map-kind select {
+  font-size: var(--text-m);
+}
+
+#menu .choice-popover p {
+  margin: var(--space-6) var(--space-10);
+}
+
+/* The button Load. It is blue when the choice is not the map that is loaded. */
+#menu .view-load {
+  height: var(--control-height);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-m);
+  font-weight: var(--weight-strong);
+}
+
+#menu .view-load.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+}
+
+#menu .view-load:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+/* The button Bake of Create, before the modes. */
+#menu .menu-text-button {
+  height: var(--control-height);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-m);
+}
+
+#menu .menu-text-button:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+/* The button "Risk it" of the risky mode. It is after Load, in the colour of the dangers. */
+#menu .risk-it {
+  border-color: var(--danger);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+}
+
+#menu .risk-it:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--on-colour);
+}
+
+/* A choice that is not loaded yet is in italics. */
+#menu .view-button.not-loaded .view-button-value {
+  font-style: italic;
+}
+
+/*
+ * A button that this environment does not have, such as the ones of the mod in View. ⚠️ Without this rule, the buttons
+ * that set their own `display` would still show.
+ */
+#menu > [hidden] {
+  display: none;
+}
+
+/* "Export bnzmap" is the main action of the environment, so it has its colour. */
+#menu .menu-text-button.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+  font-weight: var(--weight-strong);
+}

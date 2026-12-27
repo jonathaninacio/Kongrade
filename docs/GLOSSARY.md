@@ -1,136 +1,124 @@
 # Glossary
 
-Words of the project that are not obvious. The documentation uses them with this meaning only. They are in
-alphabetical order.
+These are the words of the project that are not obvious, in alphabetical order. The documentation and the code always use them with
+this meaning.
 
-**Actor (EventFlow)** — what the events of a flowchart use to act or to ask (`NpcCommon`, `Player`…), with the
-names of the actions and queries the flowchart calls. Not the same as the actor of an actor pack.
+**Actor** — what an object of the game is: its model, its movements, what it bumps into. Many objects of a map can have the same
+actor.
 
-**Actor pack** — a SARC archive in `Pack/Actor/` that holds the settings of one kind of game object (its "actor"):
-which model or voxel data it uses, its visibility box, its physics. A new voxel piece gets its own actor pack.
+**Actor (in an event flow)** — who does the events of a dialogue, such as the character or DK. It is not the actor of an object.
 
-**Asset** — a file of the author's own, carried in a package's `assets/` folder, for example the voxel data of a
-sculpted mountain that simple shapes cannot describe.
+**Actor pack** — the archive with the files of one actor, in `Pack/Actor/`.
 
-**bnzmap** — the project's package format: a zip file with the extension `.bnzmap`, made to share a map creation
-(for example a new sub-layer). It holds `patch.bnzon` and the author's own files in `assets/`. While a project is
-edited, it can also be a plain folder with the same structure.
+**Asset** — in the editor, an element of the game that the catalogue keeps, ready to be copied. In a package, a file of the author,
+in the `assets/` folder.
 
-**bnzon** — the project's patch format: a JSON file with the extension `.bnzon`. It holds a list of changes to apply to
-the game files, never a piece of an original file.
+**Banana list** — the bananas of each level (`BananamondInfoList.alsarc`), floor by floor. A banana that is not in it is not in the
+collection of DK.
 
-**Banana list** — `BananamondInfoList.alsarc`: for each layer, its bananas (identifier, label of its name, message file)
-in sections, one section per floor (a line "Floor" with the floor number, then the bananas of that floor).
+**.bnzmap** — a mod in one file, ready to share. It is a zip file with the patch and the files of the author.
 
-**BYML** — "binary YAML": the game's format for structured data (maps, settings, lists). A tree of hashes, arrays,
-strings and numbers. See `core/formats/byml/`.
+**.bnzon** — the file of a patch. It is a JSON text.
 
-**Camera ticket** — the camera settings of one object of a map, in the map's camera file
-(`Stage/Component/Camera/<map>.CameraParam.byml`), keyed by the object's identifier.
+**.bnzsession** — the file where the editor saves a mod while its author works on it.
 
-**Data file** — a game file that is not a map and that a patch changes: a BYML file, or a BYML file inside a SARC
-archive (for example a material preset or a list of bananas).
+**BYML** — the format of the game for its maps, its settings and its lists. It is like JSON, in binary.
 
-**Entry point** — a named place where the game starts a flowchart: `Talk` when DK talks to the NPC, `Wait` while
-the NPC waits.
+**Camera ticket** — the settings of the camera of one object, in the camera file of the map.
 
-**Event (EventFlow)** — one step of a flowchart: an action (do something), a switch (ask a query; its answer chooses
-the next event), a fork and its join (branches at the same time), or a subflow (run another entry point).
+**Data file** — a file of the game that a patch changes and that is not a map, such as a banana list.
 
-**Field path** — the place of a value inside an object, written with dots: `Translate.Y`, `Links.SwitchAreaOn.0.Id`
-(a number is a list position).
+**Entry point** — a named start in an event flow. A character has one for when DK talks to it, for example.
 
-**Flowchart** — the content of an EventFlow file (`Event/EventFlow/<name>.bfevfl`): the program of an NPC's dialogue,
-a graph of events that start at entry points.
+**Event** — one step of an event flow. It does something, asks a question, does several things at once, or starts another entry
+point.
 
-**Game path** — the path of a file inside the game's file system, for example `StageData/RaceLevelStage.alsarc.zs`.
+**Event flow** — a dialogue of the game, in a `.bfevfl` file. It is a graph: each event says which one comes next. It is also called
+a flowchart.
 
-**Hash (BYML)** — a BYML container that maps keys (text) to values. The keys are stored once, in the key table.
+**Field** — a box of ground that the game computed in advance. The game loads it as it is.
 
-**Id namespace** — the text of a patch (`idNamespace`) from which the identifiers of its new objects are computed.
-Different texts never give the same identifiers.
+**Field path** — where a value is inside an object, with dots: `Translate.Y`, or `Links.SwitchAreaOn.0.Id`.
 
-**Install folder** — the folder where the recomp installed the game: the recomp itself uses this name. It holds
-`romfs` (the game files), `exefs` (the game program), `mods` (loose files that replace or add game files) and
-`dkb-install.json` (the recomp's record of its own version and of the game version). Its real name and place depend on
-each user's computer: the project never expects a fixed name or path.
+**Floor** — see "Sublayer".
 
-**Key table, string table** — two sorted lists at the start of a BYML document. Hash entries and string values only
-store a number that points into them.
+**Game path** — where a file is in the game, such as `StageData/RaceLevelStage.alsarc.zs`.
 
-**Level of detail** — one of the versions of a 3D shape, from the most detailed to the simplest. The game draws a
-simpler one when the shape is far away. A BFRES shape has one, two or three of them.
+**Hash** — in a BYML file, a list of values that each have a name. Elsewhere, a number computed from a name, which the game uses in
+place of the name.
 
-**Map** — the BYML document that places everything in a level: objects, invisible areas, voxel pieces. It is inside a
-SARC archive in `StageData/`.
+**Id namespace** — the text of a patch that the Ids of its new objects are computed from (`idNamespace`). Two mods with two texts
+never have the same Ids.
 
-**Message file (MSBT)** — a file of texts of the game, one per text group and language, in the archives
-`Mals/<language>.Product.<n>.sarc`. Each message has a label, attributes and its text.
+**Install folder** — the folder where the recomp has installed the game. Its place depends on each computer.
 
-**Mods folder** — the `mods` folder of the install folder. Each file there, at its game path below `mods`, replaces the
-game file with the same path, or adds a new file.
+**Layer** — a level of the game, such as the Lagoon.
 
-**Operation** — one step of a patch: `setField`, `addObject`, `copyObject` or `removeObject`.
+**Level of detail** — one version of a 3D shape. The game draws a simpler one when the shape is far away.
 
-**Parts type** — the kind of a voxel piece (`Voxel/VoxelPartsType`), for example `MapObjDefault80cm`. It sets the
-piece's cell size in the game, and whether the piece appears on the in-game map.
+**Map** — the file that places everything in a level: the objects, the areas, the pieces of ground.
 
-**Patch** — a list of changes to the game files. Saved as a `.bnzon` file. The patcher (Kongrade Patcher) applies it to the user's own
-game files.
+**Message file (MSBT)** — a group of texts of the game in one language. Each text has a label.
 
-**Patcher** — the code that applies a patch to the user's game files and returns the changed files.
+**Modatory mod** — the mod that comes with the patcher. It opens a tunnel at the bottom of the Rhinodrome, for the sublayers. The
+name is a play on words: a mod that is mandatory.
 
-**Preload list** — a list of files that the game loads with a map, one per scenario
-(`SystemData/PreLoadList/<map>_<scenario number>`). The files of a new piece must be in it.
+**Model Context Protocol (MCP)** — how an AI app talks to another program and uses its tools.
 
-**Recomp version** — the version of the PC recomp, for example `0.5.1+44ba6b1`. A patch records the one it was made
-with (`recompVersion`, near the top of the file), because a newer recomp may read files differently. A different
-version gives a warning, not a refusal.
+**Mods folder** — the `mods` folder of the install folder. A file there takes the place of the file of the game with the same path.
 
-**Region** — in Kongrade Editor's Create, a named box of the map (its name, colour, description and To do list) that
-tells the places apart while a map is built, for the author and for the AI ("make the village snowy"). Only for
-building: nothing of it is exported.
+**Mood** — the light, the mist and the colours of a place.
 
-**Resource size table** — the game file `System/Resource/ResourceSizeTable.Product.rsizetable.zs`: for each game
-file, the memory the game reserves before loading it. A file bigger than its room, or a new file without room, crashes
-the game.
+**Operation** — one step of a patch, such as "copy this object" or "change this value".
 
-**RomFS** — the game's file system. The recomp packs it into `romfs/romfs.bin`, with a list of the files in
-`romfs/index.json`.
+**Palette** — the list of the materials that the ground of a map can have.
 
-**Round trip** — reading a file and writing it back. A correct round trip gives the same content, and when possible the
-same bytes.
+**Parts type** — the kind of a voxel piece, such as `MapObjDefault80cm`. It sets the size of its cells.
 
-**SARC** — the game's archive format: one file that holds several named files.
+**Patch** — the list of the changes that a mod makes to the game.
 
-**Scalar (BYML)** — a number, a boolean or null in a BYML document. The project keeps its exact type code and bytes.
+**Patcher** — the code that applies patches to the game of the player. Kongrade Patcher is the app that uses it.
 
-**Scenario** — one version of a map for a step of the story. A map document holds one or more scenarios, numbered from
-1 in the order of the map. RaceLevelStage has three: 1 = before the layer is cleared, 2 = after it is cleared,
-3 = after the ending (post-game). An operation changes all scenarios, or only the ones in its `scenarios` list.
+**Placement** — an element of a mod in the editor: what it is a copy of, where it is, and its settings.
 
-**Shape** — a box, a vertical cylinder or a tube (a hollow cylinder) written in a patch, from which the patcher builds a voxel piece on the
-player's computer.
+**Preload list** — the files that the game loads with a map. There is one list for each scenario.
 
-**Sharing (BYML)** — writing identical sub-trees only once and pointing all their uses to the same place, as the
-game's own writer does for big maps.
+**Rain** — an area that changes the ground under it, such as grass on rock. The drops fall straight down.
 
-**Tagged value** — a value written in a patch with its type, such as `{ "$f32": -97.8 }`, because the game needs the
-exact number type.
+**Recomp** — the version of the game that runs on a PC.
 
-**Text attributes** — the file `Event/MalsAttributesExporterParam/<group>...bgyml` that gives settings for each
-message label of a text group. Its room in the resource size table grows with its number of labels.
+**Region** — in the editor, a box that gives a name to a place of the map. It is not in the game.
 
-**Surface net** — the way the viewer draws a voxel piece: one vertex inside each small cube of samples that the surface
-crosses, and one quad for each edge between a full and an empty sample.
+**Resource size table** — the file that says how much memory each file of the game takes. The game stops when a file needs more.
 
-**Switch** — an on/off signal of a map (`StageSwitch`, or `StageSwitchSave` when the game saves it). It exists only in
-the links of objects: some turn it on ("Write"), others use it ("Read"), for example to appear.
+**Risky** — said of a mod that changes what the game already has.
 
-**Viewer** — the window of the project that shows a map in 3D, with or without a creation applied in memory
-(`npm run editor`).
+**RomFS** — all the files of the game. The recomp keeps them in one large file, `romfs.bin`.
 
-**Voxel piece** — a part of the scenery made of voxels: a 3D grid of cells that the player can break. Its data is in
-`.vgeob` files.
+**Round trip** — to read a file and write it back. It is right when nothing has changed.
 
-**Zstandard (zstd)** — the compression of most game files. Their game path ends with `.zs`.
+**SARC** — the archive format of the game: several files in one.
+
+**Scalar** — in a BYML file, a value that is a number, true, false, or nothing.
+
+**Scenario** — a version of a map for one moment of the story. The Rhinodrome has three: before the layer is finished, after it, and
+after the end of the game.
+
+**Sharing** — in a BYML file, to write a part once when several places have the same one.
+
+**Sublayer** — a floor of a layer. A mod of the kind "sublayer" adds a new one under the others.
+
+**Surface net** — a way to draw the surface of the ground from its cells, with triangles.
+
+**Switch** — an object of the game that is on or off. Some objects turn it on, and others wait for it. It only exists in the links
+of these objects.
+
+**Tagged value** — a number in a patch with its type, such as `{ "$f32": -97.8 }`. The game needs the exact type.
+
+**Text attributes** — a file with the settings of each text of a group.
+
+**Tunnel IN, tunnel OUT** — where DK arrives in a sublayer, and where he leaves it. The code calls them the arrival and the exit.
+
+**Voxel piece** — a piece of ground made of small cells, which DK can break.
+
+**Zstandard** — how most files of the game are compressed. Their names end with `.zs`.

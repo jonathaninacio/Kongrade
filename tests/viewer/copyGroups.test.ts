@@ -1,36 +1,38 @@
 /**
- * Groups of copies in Create (editor/viewer/modDocument.ts, editor/viewer/groupTransform.ts): made from a selection,
- * named Group001, Group002…, selected whole by a click, kept in the session, ended when one copy is left; moved, turned
- * and stretched together around their centre.
+ * The groups of elements: how they are made, named, selected, saved and moved together.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { affineOf, type Placement } from "../../core/geometry/affine.ts";
+import { nearestTurn, placementOf } from "../../core/geometry/placementOf.ts";
+import { CUSTOM_RAIN_KEY } from "../../editor/viewer/blocks/blockKeys.ts";
+import { newRecyclePair } from "../../editor/viewer/blocks/recycleVoxel.ts";
+import { elementName } from "../../editor/viewer/document/elementNames.ts";
 import {
   clickedCopies,
-  copiedPlacements,
-  CUSTOM_RAIN_KEY,
-  newRecyclePair,
-  withPastedPlacements,
   groupMembers,
   groupNames,
   groupOfSelection,
-  elementName,
   withAddedToGroup,
-  withGroupRenamed,
-  withPlacementRenamed,
-  newSublayer,
-  readModDocument,
   withGroup,
+  withGroupRenamed,
   withoutGroup,
-  withoutPlacements,
-  withPlacement,
-  type ModDocument,
-} from "../../editor/viewer/modDocument.ts";
-import { deltaBetween, matrixOf, movedWithGroup, transformOf } from "../../editor/viewer/groupTransform.ts";
-import { selectionAfterGroup } from "../../editor/viewer/selection.ts";
+} from "../../editor/viewer/document/groups.ts";
+import type { ModDocument } from "../../editor/viewer/document/modDocument.ts";
+import { moveBetween, movedWithGroup } from "../../editor/viewer/document/moveWithGroup.ts";
+import { newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { copiedPlacements, withPastedPlacements } from "../../editor/viewer/document/pastePlacements.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
+import { withoutPlacements, withPlacementRenamed } from "../../editor/viewer/document/removePlacements.ts";
+import { selectionAfterGroup } from "../../editor/viewer/screen/selection.ts";
+import { asSaved } from "../support/asSaved.ts";
+import { withJsonAt } from "../support/jsonQuery.ts";
+import { elementWithId } from "../support/modElements.ts";
+import { present } from "../support/present.ts";
 
-/** A new sublayer without its return cannon: the copies a test adds are then the only ones. */
+/** A new sublayer without its return cannon. The only copies are then the ones that the test adds. */
 const bareSublayer = (): ReturnType<typeof newSublayer> => ({ ...newSublayer(), placements: [] });
 
 function withCopies(count: number): ModDocument {
@@ -84,40 +86,40 @@ test("ungrouping leaves the copies where they are; a group left with one copy en
 
 test("a group is kept in the session, and a wrong group name is refused", () => {
   const { document } = grouped(withCopies(2), ["p1", "p2"]);
-  const read = readModDocument(JSON.parse(JSON.stringify(document)), "mod");
+  const read = readModDocument(asSaved(document), "mod");
   assert.deepEqual(groupMembers(read, "Group001"), ["p1", "p2"]);
-  const broken = JSON.parse(JSON.stringify(document)) as { placements: { group: string }[] };
-  const [firstPlacement] = broken.placements;
-  assert.ok(firstPlacement !== undefined);
-  // Any name goes ("Rename…"), but one too long.
-  firstPlacement.group = "x".repeat(61);
+  // "Rename…" takes any name that is not too long.
+  const broken = withJsonAt(asSaved(document), ["placements", 0, "group"], "x".repeat(61));
   assert.throws(() => readModDocument(broken, "mod"), /mod\.placements\[0\]\.group must be a group's name/);
 });
 
 test("a group moved, turned and stretched around its centre takes each copy with it", () => {
-  // The stand-in at the group's centre, as the handles leave it.
-  const standIn = (position: [number, number, number], rotation: [number, number, number], scale: [number, number, number]): number[] =>
-    matrixOf({ position, rotation, scale });
+  const standIn = (position: Placement["position"], rotation: Placement["rotation"], scale: Placement["scale"]): Placement => ({ position, rotation, scale });
   const centre = standIn([5, 0, 0], [0, 0, 0], [1, 1, 1]);
-  const copyA = { position: [0, 0, 0] as const, rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const };
-  const copyB = { position: [10, 0, 0] as const, rotation: [0, 30, 0] as const, scale: [2, 2, 2] as const };
-  // Moved by (0, 3, -4).
-  const moved = deltaBetween(centre, standIn([5, 3, -4], [0, 0, 0], [1, 1, 1]));
+  const copyA = standIn([0, 0, 0], [0, 0, 0], [1, 1, 1]);
+  const copyB = standIn([10, 0, 0], [0, 30, 0], [2, 2, 2]);
+  const moved = moveBetween(centre, standIn([5, 3, -4], [0, 0, 0], [1, 1, 1]));
   assert.deepEqual(movedWithGroup(copyB, moved), { position: [10, 3, -4], rotation: [0, 30, 0], scale: [2, 2, 2] });
-  // Turned by 90° around the vertical through the centre: A goes from 5 m left of it to 5 m "behind" it.
-  const turned = deltaBetween(centre, standIn([5, 0, 0], [0, 90, 0], [1, 1, 1]));
+  // The group turns by 90 degrees around the vertical. The first copy was 5 m on the left of the middle, and it is now
+  // 5 m behind it.
+  const turned = moveBetween(centre, standIn([5, 0, 0], [0, 90, 0], [1, 1, 1]));
   assert.deepEqual(movedWithGroup(copyA, turned), { position: [5, 0, 5], rotation: [0, 90, 0], scale: [1, 1, 1] });
   assert.deepEqual(movedWithGroup(copyB, turned).rotation, [0, 120, 0]);
-  // A turn on every axis comes back as it went in.
-  const tilted = { position: [1, 2, 3] as const, rotation: [20, -35, 70] as const, scale: [1, 2, 3] as const };
-  assert.deepEqual(transformOf(matrixOf(tilted), tilted.rotation), tilted);
-  // Stretched twice around the centre: B goes twice as far from it, twice as big.
-  const stretched = deltaBetween(centre, standIn([5, 0, 0], [0, 0, 0], [2, 2, 2]));
+  // The group is stretched twice. The second copy is then twice as far from the middle, and twice as large.
+  const stretched = moveBetween(centre, standIn([5, 0, 0], [0, 0, 0], [2, 2, 2]));
   assert.deepEqual(movedWithGroup(copyB, stretched), { position: [15, 0, 0], rotation: [0, 30, 0], scale: [4, 4, 4] });
-  // Nothing done: each copy stays as it was.
-  assert.deepEqual(movedWithGroup(copyB, deltaBetween(centre, centre)), { position: [10, 0, 0], rotation: [0, 30, 0], scale: [2, 2, 2] });
-  // (+ 0: a -0 left by the turn reads 0.)
-  assert.deepEqual(matrixOf(copyA).map((value) => value + 0), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  assert.deepEqual(movedWithGroup(copyB, moveBetween(centre, centre)), copyB, "a group that does not move leaves its copies as they are");
+});
+
+test("a turn comes back with the numbers that the user typed", () => {
+  const typed: Placement["rotation"][] = [[20, -35, 70], [0, 120, 0], [10, 90, 0], [0, 90, 30], [15, -90, 40], [0, 90, 180]];
+  for (const rotation of typed) {
+    const read = placementOf(affineOf({ position: [1, 2, 3], rotation, scale: [1, 2, 3] }));
+    nearestTurn(read.rotation, rotation).forEach((angle, axis) => assert.ok(
+      Math.abs(angle - (rotation[axis] ?? NaN)) < 1e-6,
+      `${rotation.join(", ")}: ${read.rotation.join(", ")}`,
+    ));
+  }
 });
 
 test("Shift+click on a copy of a group: the whole group joins the selection, or leaves it when all in", () => {
@@ -130,42 +132,47 @@ test("Shift+click on a copy of a group: the whole group joins the selection, or 
 test("copy and paste: the copies pasted moved by the offset, new ids, unpinned; a group copied whole is a new group", () => {
   let document = withCopies(4);
   const [a, b, c] = document.placements.map((placement) => placement.id);
-  document = grouped(document, [a!, b!]).document;
+  document = grouped(document, [present(a), present(b)]).document;
   document = withPlacement(document, { assetKey: CUSTOM_RAIN_KEY, label: "Custom rain", position: [0, 5, 0], rotation: [0, 0, 0], scale: [6, 4, 6] });
-  const rain = document.placements[4]!.id;
-  const clipboard = copiedPlacements(document, [a!, b!, c!, rain]);
+  const rain = present(document.placements[4]).id;
+  const clipboard = copiedPlacements(document, [present(a), present(b), present(c), rain]);
   const { document: pasted, ids } = withPastedPlacements(document, clipboard, [100, 2, 0]);
   assert.equal(ids.length, 4);
   assert.equal(pasted.placements.length, 9);
-  const copies = ids.map((id) => pasted.placements.find((placement) => placement.id === id)!);
+  const copies = ids.map((id) => elementWithId(pasted, id));
   assert.deepEqual(copies.map((copy) => copy.position), [[100, 2, 0], [110, 2, 0], [120, 2, 0], [100, 7, 0]]);
   assert.ok(copies.every((copy) => !copy.pinned && !document.placements.some((old) => old.id === copy.id)));
-  // The group copied whole: a new group of the two copies; the old group keeps its own.
-  const newGroup = copies[0]!.group;
+  // The copy of the whole group is a new group with the two copies. The first group does not change.
+  const newGroup = present(copies[0]).group;
   assert.ok(newGroup !== undefined && newGroup !== "Group001");
   assert.deepEqual(groupMembers(pasted, newGroup), [ids[0], ids[1]]);
   assert.deepEqual(groupMembers(pasted, "Group001"), [a, b]);
-  assert.equal(copies[2]!.group, undefined);
-  assert.equal(copies[3]!.assetKey, CUSTOM_RAIN_KEY);
-  // Pasted twice: two groups of their own.
+  assert.equal(present(copies[2]).group, undefined);
+  assert.equal(present(copies[3]).assetKey, CUSTOM_RAIN_KEY);
+  // Pasting twice makes two groups.
   const again = withPastedPlacements(pasted, clipboard, [200, 0, 0]);
-  const third = again.document.placements.find((placement) => placement.id === again.ids[0])!.group;
+  const third = elementWithId(again.document, again.ids[0]).group;
   assert.ok(third !== undefined && third !== newGroup && groupMembers(again.document, third).length === 2);
 });
 
 test("copy and paste: one copy of a group pasted alone is no group; a RecycleVoxel pair's box B moves with it; floor boxes stay out", () => {
   let document = withCopies(3);
   const [a, b] = document.placements.map((placement) => placement.id);
-  document = grouped(document, [a!, b!]).document;
+  document = grouped(document, [present(a), present(b)]).document;
   document = withPlacement(document, newRecyclePair([0, 0, 0]));
-  const pair = document.placements[3]!;
-  const alone = withPastedPlacements(document, copiedPlacements(document, [a!]), [0, 0, 50]);
-  assert.equal(alone.document.placements.find((placement) => placement.id === alone.ids[0])!.group, undefined);
+  const pair = present(document.placements[3]);
+  const alone = withPastedPlacements(document, copiedPlacements(document, [present(a)]), [0, 0, 50]);
+  assert.equal(elementWithId(alone.document, alone.ids[0]).group, undefined);
   const recycled = withPastedPlacements(document, copiedPlacements(document, [pair.id]), [0, 0, 50]);
-  const copy = recycled.document.placements.find((placement) => placement.id === recycled.ids[0])!;
-  assert.deepEqual(copy.target?.position, [pair.target!.position[0], pair.target!.position[1], pair.target!.position[2] + 50]);
+  const copy = elementWithId(recycled.document, recycled.ids[0]);
+  assert.deepEqual(copy.target?.position, [present(pair.target).position[0], present(pair.target).position[1], present(pair.target).position[2] + 50]);
   const fresh = newSublayer();
-  const fixed = fresh.placements.filter((placement) => placement.assetKey.startsWith("builtin:Floor") || placement.assetKey === "builtin:IntroCamera" || placement.assetKey === "builtin:ReturnCamera" || placement.assetKey === "builtin:MapBorder" || placement.assetKey === "builtin:Landing");
+  const fixed = fresh.placements.filter((placement) =>
+    placement.assetKey.startsWith("builtin:Floor") ||
+      placement.assetKey === "builtin:IntroCamera" ||
+      placement.assetKey === "builtin:ReturnCamera" ||
+      placement.assetKey === "builtin:MapBorder" ||
+      placement.assetKey === "builtin:Landing");
   assert.ok(fixed.length > 0);
   assert.deepEqual(copiedPlacements(fresh, fixed.map((placement) => placement.id)), []);
 });
@@ -175,16 +182,15 @@ test("Rename: a group takes any name of its own, kept in the session, and an ele
   const renamed = withGroupRenamed(made.document, made.name, "Snowmen near the fisher");
   assert.deepEqual(groupNames(renamed), ["Snowmen near the fisher"]);
   assert.deepEqual(groupMembers(renamed, "Snowmen near the fisher"), ["p1", "p2"]);
-  // The sublayer's own boxes, added when it is read, are in their group.
-  assert.deepEqual(groupNames(readModDocument(JSON.parse(JSON.stringify(renamed)), "mod")), ["Snowmen near the fisher", "World limit"]);
+  // The sublayer gets its boxes when it is read. They are in their group.
+  assert.deepEqual(groupNames(readModDocument(asSaved(renamed), "mod")), ["Snowmen near the fisher", "World limit"]);
   assert.equal(grouped(renamed, ["p3", "p4"]).name, "Group001", "a new group keeps its automatic name");
   assert.equal(withGroupRenamed(renamed, "Group009", "Other"), renamed, "no such group: nothing changes");
   assert.equal(withPlacementRenamed(renamed, "p3", "Tall pine").placements[2]?.label, "Tall pine");
   assert.equal(elementName("  Tall \t pine "), "Tall pine");
   assert.equal(elementName("   "), null);
   assert.equal(elementName("x".repeat(61)), null);
-  const bad = JSON.parse(JSON.stringify(renamed)) as { placements: { group?: string }[] };
-  bad.placements[0]!.group = "x".repeat(61);
+  const bad = withJsonAt(asSaved(renamed), ["placements", 0, "group"], "x".repeat(61));
   assert.throws(() => readModDocument(bad, "mod"), /group's name/);
 });
 

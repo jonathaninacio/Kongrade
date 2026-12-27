@@ -1,10 +1,12 @@
 /**
- * About's table, drawn the same in Kongrade Editor (Parameters, About) and Kongrade Patcher (Parameters, About): the
- * lines of core/about/about.ts (`aboutRows`, given by each window: the charter reaches only itself), names on the left,
- * values on the right, then the project's page, a link that opens in the user's browser.
+ * The table of "About", the same in both apps. The names are on the left, the values on the right. The last line is the
+ * page of the project, a link that opens in the browser of the user.
+ * Each window gives its own lines, because the files of `ui/` import nothing from the apps.
  */
 
-/** The project's page as About shows it: its name, its address, what a click does. */
+import { makeElement } from "./makeElement.ts";
+
+/** The page of the project: its name, its address, and what a click does. */
 export interface AboutPage {
   readonly label: string;
   readonly address: string;
@@ -12,23 +14,17 @@ export interface AboutPage {
 }
 
 export function aboutTable(rows: readonly { readonly label: string; readonly value: string }[], page: AboutPage): HTMLElement {
-  const table = document.createElement("div");
-  table.className = "about-table";
+  const table = makeElement("div", "", "about-table");
   const addRow = (name: string, value: HTMLElement): void => {
-    const label = document.createElement("div");
-    label.className = "about-label";
-    label.textContent = name;
+    const label = makeElement("div", name, "about-label");
     table.append(label, value);
   };
   for (const row of rows) {
-    const value = document.createElement("div");
-    value.textContent = row.value;
+    const value = makeElement("div", row.value);
     addRow(row.label, value);
   }
-  const link = document.createElement("button");
+  const link = makeElement("button", page.address.replace("https://", ""), "link-button");
   link.type = "button";
-  link.className = "link-button";
-  link.textContent = page.address.replace("https://", "");
   link.title = "Open in your browser";
   link.addEventListener("click", page.open);
   addRow(page.label, link);

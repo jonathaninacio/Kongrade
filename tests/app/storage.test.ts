@@ -1,4 +1,7 @@
-/** The Parameters' "Storage" (editor/storage.ts): what is measured, and what "Clear" takes away, in folders made here. */
+/**
+ * "Storage" of the Parameters (editor/storage.ts): what it measures, and what "Clear" takes away. The folders are made
+ * for the test.
+ */
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -6,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { bytesOf, clearMarkedViewCache, clearStorage, measureStorage, type StoragePlaces } from "../../editor/storage.ts";
-import { isClearablePart, megabytes, partsBySize, sharePercent } from "../../editor/viewer/storageTypes.ts";
+import { megabytes, partsBySize, sharePercent } from "../../editor/viewer/settings/storageTypes.ts";
 
 let root = "";
 let places: StoragePlaces;
@@ -56,10 +59,6 @@ test("the 3D view's cache is in use: it goes before the next start, once", async
   clearMarkedViewCache(places.editorFolder);
   assert.equal((await measureStorage(places)).view, 50);
   assert.ok(existsSync(join(places.editorFolder, "asset-catalogue.json")));
-});
-
-test("only the two caches can be cleared", () => {
-  assert.deepEqual(["textures", "view", "apps", "yours", "..", 3, null].filter(isClearablePart), ["textures", "view"]);
 });
 
 test("the parts are shown from the smallest to the largest", () => {

@@ -1,9 +1,10 @@
 /**
- * The bridge between the viewer window and the main process: the window gets `window.viewer`, with only the requests
- * of `ViewerApi`. It is a CommonJS file because Electron's sandboxed preload scripts must be.
+ * The bridge between the window and the main program. The window gets `window.viewer`, which has the requests of
+ * `ViewerApi` and nothing else.
+ * It is a CommonJS file, because Electron accepts no other kind for the preload script of a protected window.
  */
 
-import type { ViewerApi } from "./viewer/sceneData.ts";
+import type { ViewerApi } from "./viewer/api/viewerApi.ts";
 
 const electron: typeof import("electron") = require("electron");
 
@@ -68,30 +69,26 @@ const api: ViewerApi = {
   autosaveSession: (text) => electron.ipcRenderer.invoke("viewer:autosaveSession", text),
   openSession: () => electron.ipcRenderer.invoke("viewer:openSession"),
   forgetSession: () => electron.ipcRenderer.invoke("viewer:forgetSession"),
-  exportImport: () => electron.ipcRenderer.invoke("viewer:exportImport"),
-  exportCurrent: () => electron.ipcRenderer.invoke("viewer:exportCurrent"),
-  exportDetails: (details) => electron.ipcRenderer.invoke("viewer:exportDetails", details),
-  exportFile: (name) => electron.ipcRenderer.invoke("viewer:exportFile", name),
   exportPreview: () => electron.ipcRenderer.invoke("viewer:exportPreview"),
   exportReadPicture: () => electron.ipcRenderer.invoke("viewer:exportReadPicture"),
   exportSetPreview: (bytes) => electron.ipcRenderer.invoke("viewer:exportSetPreview", bytes),
   exportRemovePreview: () => electron.ipcRenderer.invoke("viewer:exportRemovePreview"),
-  exportBnzmap: (patchText: string | null, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportBnzmap", patchText, assets),
-  exportChecks: (patchText: string | null, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportChecks", patchText, assets),
-  exportTestInstall: (patchText: string | null, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportTestInstall", patchText, assets),
-  exportTestInGame: (patchText: string | null, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportTestInGame", patchText, assets),
+  exportBnzmap: (patchText: string, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportBnzmap", patchText, assets),
+  exportChecks: (patchText: string, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportChecks", patchText, assets),
+  exportTestInstall: (patchText: string, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportTestInstall", patchText, assets),
+  exportTestInGame: (patchText: string, assets: ReadonlyMap<string, Uint8Array>) => electron.ipcRenderer.invoke("viewer:exportTestInGame", patchText, assets),
   inGameTestState: () => electron.ipcRenderer.invoke("viewer:inGameTestState"),
   inGameTestRestore: () => electron.ipcRenderer.invoke("viewer:inGameTestRestore"),
-  onInGameTest: (listener: (state: never) => void) => {
-    electron.ipcRenderer.on("viewer:inGameTest", (_event, state) => listener(state as never));
+  onInGameTest: (listener) => {
+    electron.ipcRenderer.on("viewer:inGameTest", (_event, state) => listener(state));
   },
-  onTestInstallProgress: (listener: (progress: { fraction: number; mod: string }) => void) => {
+  onTestInstallProgress: (listener) => {
     electron.ipcRenderer.on("viewer:testInstallProgress", (_event, progress) => listener(progress));
   },
-  onAiCommand: (listener: (command: never) => void) => {
-    electron.ipcRenderer.on("viewer:aiCommand", (_event, command) => listener(command as never));
+  onAiCommand: (listener) => {
+    electron.ipcRenderer.on("viewer:aiCommand", (_event, command) => listener(command));
   },
-  aiAnswer: (answer: unknown) => electron.ipcRenderer.invoke("viewer:aiAnswer", answer),
+  aiAnswer: (answer) => electron.ipcRenderer.invoke("viewer:aiAnswer", answer),
 };
 
 electron.contextBridge.exposeInMainWorld("viewer", api);

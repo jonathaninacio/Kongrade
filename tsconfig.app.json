@@ -19,9 +19,10 @@
     "editor/viewer/**/*.ts",
     "editor/ai/**/*.ts",
     "patcher/main.ts",
-    "patcher/installWorker.ts",
     "patcher/preload.cts",
-    "patcher/modLibrary.ts",
-    "patcher/patcherTypes.ts"
+    "patcher/patcherTypes.ts",
+    "patcher/library/*.ts",
+    "patcher/install/*.ts",
+    "patcher/saves/*.ts"
   ]
 }

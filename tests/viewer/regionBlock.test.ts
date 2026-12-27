@@ -1,40 +1,40 @@
-/**
- * Regions (editor/viewer/regionBlock.ts): a place of the map named for building, with its colour, description and To do
- * list; always straight, within its sizes; saved in the session, never exported (modExport.test.ts checks the patch).
- */
+/** The regions name the places of a map. They are always straight, saved in the session, and never exported. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILT_IN_CARDS, placedCard } from "../../editor/viewer/assetPlacing.ts";
-import { copiedPlacements, newSublayer, readModDocument, withPastedPlacements, withPlacement, withPlacementTransformed, type ModDocument, type ModPlacement } from "../../editor/viewer/modDocument.ts";
+import { test } from "node:test";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { elementsByRegion, elementsInside } from "../../editor/viewer/blocks/region/elementsInside.ts";
 import {
-  elementsByRegion,
-  elementsInside,
   isRegion,
   newRegionPlacement,
+  REGION_COLOR_NAMES,
+  REGION_KEY,
+  REGION_SIZE_LIMITS,
   regionBox,
   regionOf,
-  REGION_COLOR_NAMES,
-  REGION_DESCRIPTION_MAX,
-  REGION_KEY,
-  REGION_NAME_MAX,
-  REGION_SIZE_LIMITS,
-  REGION_TASK_MAX,
-  REGION_TASKS_MAX,
   withoutRegions,
   withRegionColor,
   withRegionDescription,
   withRegionNamed,
-  withRegionTaskAdded,
-  withRegionTaskDone,
-  withRegionTaskRemoved,
-} from "../../editor/viewer/regionBlock.ts";
+} from "../../editor/viewer/blocks/region/regionBlock.ts";
+import { REGION_DESCRIPTION_MAX, REGION_NAME_MAX, REGION_TASK_MAX, REGION_TASKS_MAX } from "../../editor/viewer/blocks/region/regionRefusals.ts";
+import { withRegionTaskAdded, withRegionTaskDone, withRegionTaskRemoved } from "../../editor/viewer/blocks/region/regionTasks.ts";
+import { BUILT_IN_CARDS } from "../../editor/viewer/catalogue/blockCards.ts";
+import { placedCard } from "../../editor/viewer/catalogue/placeCard.ts";
+import type { ModDocument, ModPlacement } from "../../editor/viewer/document/modDocument.ts";
+import { withPlacementTransformed } from "../../editor/viewer/document/movePlacements.ts";
+import { newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { copiedPlacements, withPastedPlacements } from "../../editor/viewer/document/pastePlacements.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
+import { asSaved } from "../support/asSaved.ts";
+import { savedWith } from "../support/jsonQuery.ts";
 
-/** A sublayer without its own blocks: the copies a test adds are then the only ones. */
+/** A sublayer without its own blocks. The only copies are then the ones that the test adds. */
 const bare = (): ModDocument => ({ ...newSublayer(), placements: [] });
 
-/** The document with a new region over `at`, as a click with the Region card places it, and its id. */
-function withRegion(document: ModDocument, at: [number, number, number] = [0, 0, 0]): { document: ModDocument; id: string } {
+/** The document with a new region over `at`, as a click with the card Region makes it, and the id of the region. */
+function withRegion(document: ModDocument, at: Vector3 = [0, 0, 0]): { document: ModDocument; id: string } {
   const made = withPlacement(document, newRegionPlacement(document, at));
   return { document: made, id: made.placements.at(-1)?.id ?? "" };
 }
@@ -46,7 +46,7 @@ function regionIn(document: ModDocument | string, id: string): ModPlacement {
   return found;
 }
 
-/** The document a change gave, or the test fails with its refusal. */
+/** The document that a change gives. When the change is refused, the test fails with the reason. */
 function changed(made: ModDocument | string): ModDocument {
   assert.ok(typeof made !== "string", `refused: ${String(made)}`);
   return made;
@@ -61,12 +61,12 @@ test("the Region card is an Essential: a new region gets the next free name and 
   assert.ok(isRegion(first));
   assert.equal(first.label, "Region 1");
   assert.deepEqual([first.position, first.rotation, first.scale], [[10, 13, -3], [0, 0, 0], [40, 20, 40]]);
-  assert.deepEqual(regionBox(first), { min: [-10, 3, -23], max: [30, 23, 17] });
+  assert.deepEqual(regionBox(first), { low: [-10, 3, -23], high: [30, 23, 17] });
   assert.deepEqual(regionOf(first), { color: "blue", description: "", tasks: [] });
-  // The next: "Region 2", the first colour still free.
+  // The next region is "Region 2". It has the first colour that no other one has.
   ({ document, id } = withRegion(document));
   assert.deepEqual([regionIn(document, id).label, regionOf(regionIn(document, id)).color], ["Region 2", "teal"]);
-  // A name freed is given again; with every colour taken, they come in turn.
+  // A name that is free again is given to the next region. When all the colours are taken, they come back in turn.
   document = changed(withRegionNamed(document, regionIn(document, id).id, "Beach"));
   for (let count = 0; count < REGION_COLOR_NAMES.length; count++) {
     ({ document, id } = withRegion(document));
@@ -127,15 +127,11 @@ test("a region is saved in the session and read back; a bad one is refused with 
   let { document, id } = withRegion(bare());
   document = changed(withRegionDescription(changed(withRegionNamed(document, id, "Ice cave")), id, "Cold."));
   document = changed(withRegionTaskAdded(withRegionColor(document, id, "teal"), id, "Icicles"));
-  const saved = JSON.parse(JSON.stringify(document)) as { placements: { id: string; region?: Record<string, unknown> }[] };
-  assert.deepEqual(regionIn(readModDocument(saved, "mod"), id), regionIn(document, id));
-  const region = saved.placements.find((placement) => placement.id === id)?.region;
-  assert.ok(region !== undefined);
-  region["color"] = "gold";
-  assert.throws(() => readModDocument(saved, "mod"), /color must be one of blue, teal/);
-  region["color"] = "teal";
-  region["tasks"] = [{ text: "", done: false }];
-  assert.throws(() => readModDocument(saved, "mod"), /tasks\[0\]\.text/);
+  assert.deepEqual(regionIn(readModDocument(asSaved(document), "mod"), id), regionIn(document, id));
+  const gold = savedWith(document, id, ["region", "color"], "gold");
+  assert.throws(() => readModDocument(gold, "mod"), /color must be one of blue, teal/);
+  const emptyTask = savedWith(document, id, ["region", "tasks"], [{ text: "", done: false }]);
+  assert.throws(() => readModDocument(emptyTask, "mod"), /tasks\[0\]\.text/);
 });
 
 test("a region copied and pasted keeps its name, colour, description and tasks", () => {
@@ -153,7 +149,7 @@ test("Inside: the mod's elements whose place is in the region's box, the sublaye
   const region = made.id;
   let document = withPlacement(made.document, { assetKey: "rock", label: "Rock in", position: [x + 19, y, z], rotation: [0, 0, 0], scale: [1, 1, 1] });
   document = withPlacement(document, { assetKey: "rock", label: "Rock out", position: [x + 21, y, z], rotation: [0, 0, 0], scale: [1, 1, 1] });
-  // A second region at the same place: a place, not an element inside the first.
+  // A second region is at the same place. It is a place too, so the first one does not count it among its elements.
   made = withRegion(document, [x, y, z]);
   assert.deepEqual(
     elementsInside(made.document, region).map((element) => [element.id, element.name]),
@@ -187,6 +183,6 @@ test("by region (Create's list): each region with what is inside it, one element
     ],
     outside: ["exit", far],
   });
-  // Without a region, everything is outside.
+  // When there is no region, all the elements are outside.
   assert.deepEqual(elementsByRegion(bare()), { regions: [], outside: ["arrival", "exit"] });
 });

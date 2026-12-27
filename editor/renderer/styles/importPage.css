@@ -1,0 +1,179 @@
+/* The Import environment. */
+
+#import-page {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+#import-window {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#import-side {
+  width: 340px;
+  flex: none;
+  overflow-y: auto;
+  padding: var(--space-16);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+#import-side h2 {
+  margin: 0;
+}
+
+#import-view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+#import-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.import-view-toggles {
+  position: absolute;
+  top: var(--space-12);
+  right: var(--space-12);
+  display: flex;
+  gap: var(--space-6);
+}
+
+.import-toggle.pressed {
+  border-color: var(--environment);
+  background: var(--environment-soft);
+  color: var(--environment);
+}
+
+.import-help,
+.import-note {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.import-section {
+  margin: var(--space-10) 0 0;
+  font-size: var(--text-m);
+}
+
+.import-subsection {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.import-models,
+.import-elements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.import-model-row,
+.import-element {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-s);
+}
+
+.import-model-row.selected {
+  background: var(--environment-soft);
+}
+
+.import-model-name {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: var(--weight-strong);
+  text-align: left;
+}
+
+.import-model-detail {
+  flex: 1;
+  font-size: var(--text-xs);
+}
+
+.import-element {
+  border: 1px solid var(--line);
+}
+
+.import-element-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-xs);
+}
+
+.import-element-name {
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-xs);
+}
+
+.import-warning {
+  color: var(--danger);
+}
+
+.import-drop {
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-s);
+}
+
+.import-add,
+.import-new {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  align-self: flex-start;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.import-label {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.import-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.import-save.primary {
+  border-color: var(--environment);
+  background: var(--environment);
+  color: var(--on-colour);
+  font-weight: var(--weight-strong);
+}

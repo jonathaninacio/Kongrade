@@ -1,17 +1,16 @@
 /**
- * Command line packer: builds a .bnzmap package from a .bnzon patch and, optionally, a folder of asset files.
- *
- *   node core/cli/createPackageCommand.ts <patch.bnzon> <creation.bnzmap> [assets folder]
- *
- * Every file of the assets folder goes into the package's "assets/" folder, at the same relative path (the patch names
- * them by that path). The patch is checked before it is packed: a broken patch never becomes a package.
+ * Makes a .bnzmap package from a patch, on the command line. A folder of files can go with it:
+ * node core/cli/createPackageCommand.ts <patch.bnzon> <mod.bnzmap> [folder of the files]
+ * The files go in the "assets" folder of the package, with the same paths. The patch names them by these paths.
+ * The patch is checked first, so a broken patch never becomes a package.
  */
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { writeBnzmap } from "../bnzmap/bnzmapPackage.ts";
+import { errorMessage } from "../errorMessage.ts";
 
-/** Every file below `folder`, by its relative path written with "/". */
+/** Every file of `folder` and of its folders, by its path written with "/". */
 function readAssetFolder(folder: string): Map<string, Uint8Array> {
   const assets = new Map<string, Uint8Array>();
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
@@ -27,7 +26,7 @@ function readAssetFolder(folder: string): Map<string, Uint8Array> {
 function run(argumentsList: readonly string[]): number {
   const [patchPath, packagePath, assetFolder] = argumentsList;
   if (patchPath === undefined || packagePath === undefined || !packagePath.toLowerCase().endsWith(".bnzmap")) {
-    console.error("Usage: node core/cli/createPackageCommand.ts <patch.bnzon> <creation.bnzmap> [assets folder]");
+    console.error("Usage: node core/cli/createPackageCommand.ts <patch.bnzon> <mod.bnzmap> [assets folder]");
     return 2;
   }
   let patchText: string;
@@ -47,6 +46,6 @@ function run(argumentsList: readonly string[]): number {
 try {
   process.exitCode = run(process.argv.slice(2));
 } catch (error: unknown) {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(errorMessage(error));
   process.exitCode = 1;
 }

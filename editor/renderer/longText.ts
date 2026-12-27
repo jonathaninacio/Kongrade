@@ -1,13 +1,13 @@
 /**
- * A long text shown in pieces: a large map's patch.bnzon has more than 100 000 lines, and one
- * block of text that long froze Export, when it opened and at each letter typed in the details. The text is cut in blocks
- * of 50 lines; the browser lays out and draws only those on screen, as the page is scrolled (style.css
- * `.long-text-block`). The whole text stays in the page: it can be selected, copied, and scrolled through to its end.
+ * Shows a long text without freezing the page. The patch of a large map has more than 100,000 lines.
+ * The text is cut into blocks of 50 lines, and the browser draws only the ones on the screen. The whole text is in the
+ * page, so it can be selected and copied.
  */
 
-import { textBlocks } from "../viewer/textBlocks.ts";
+import { makeElement } from "../../ui/makeElement.ts";
+import { textBlocks } from "../viewer/texts/textBlocks.ts";
 
-/** Shows a text in `host`, or changes the one it shows: only the blocks that are not the same are written again. */
+/** Shows a text in `host`. When it already shows one, only the parts that are different are written again. */
 export function showLongText(host: HTMLElement, text: string): void {
   const blocks = textBlocks(text);
   const shown = host.children;
@@ -18,9 +18,7 @@ export function showLongText(host: HTMLElement, text: string): void {
   blocks.forEach((block, index) => {
     const old = shown[index];
     if (old === undefined) {
-      const made = document.createElement("div");
-      made.className = "long-text-block";
-      made.textContent = block;
+      const made = makeElement("div", block, "long-text-block");
       added.append(made);
     } else if (old.textContent !== block) {
       old.textContent = block;

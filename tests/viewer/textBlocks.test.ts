@@ -1,8 +1,8 @@
-/** A long text cut in blocks (editor/viewer/textBlocks.ts): nothing lost, 50 lines each. */
+/** A long text is cut into blocks of 50 lines, and nothing of it is lost. */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINES_PER_BLOCK, textBlocks } from "../../editor/viewer/textBlocks.ts";
+import { LINES_PER_BLOCK, textBlocks } from "../../editor/viewer/texts/textBlocks.ts";
 
 test("a long text is cut in blocks of 50 lines, and nothing of it is lost", () => {
   const lines = Array.from({ length: 120 }, (_, index) => `line ${index}`);

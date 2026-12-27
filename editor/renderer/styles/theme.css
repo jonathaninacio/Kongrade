@@ -1,0 +1,131 @@
+/* The colours and the sizes of the editor, and its own tokens. */
+
+/*
+ * The shared tokens and components come first, from `ui/tokens.css` and `ui/components.css`. These are the tokens of
+ * the editor alone. All the rules use tokens only (docs/DESIGN.md).
+ */
+:root {
+  /* ---- The environments: each one has its own colour ---- */
+  --environment-view: #0b6fa4;
+  --environment-view-soft: #dff1fb;
+  /* Create is red, the colour of the mods. The game is violet-blue. */
+  --environment-create: var(--mod);
+  --environment-create-soft: var(--mod-soft);
+  /* Export is green: the mod is ready. */
+  --environment-export: var(--success);
+  --environment-export-soft: var(--success-soft);
+  /* Import is violet, the colour of what comes from outside the game. */
+  --environment-import: #7a4fc4;
+  --environment-import-soft: #efe8fa;
+  /* Script is amber, the first colour of the Script blocks. */
+  --environment-script: #a0610b;
+  --environment-script-soft: #faeeda;
+  --environment-script-line: #e8b43a;
+  /* The cards of the Script environment. Each family has a text, a fill and a border. */
+  --card-event: var(--accent-strong);
+  --card-event-soft: var(--accent-soft);
+  --card-event-line: #9bb8ef;
+  --card-wait: var(--text-soft);
+  --card-wait-soft: var(--soft);
+  --card-wait-line: var(--line-strong);
+  --card-object: #9a5a08;
+  --card-object-soft: var(--added-soft);
+  --card-object-line: #efc48a;
+  --card-character: #5b37a0;
+  --card-character-soft: var(--environment-import-soft);
+  --card-character-line: #c5afe9;
+  --card-camera: var(--danger-text);
+  --card-camera-soft: var(--mod-soft);
+  --card-camera-line: #efa9a6;
+  /*
+   * The two kinds of memory of a script. "stays" is kept in the save, and "resets" starts again each time the sublayer
+   * loads.
+   */
+  --memory-stays: var(--success-text);
+  --memory-resets: var(--danger-text);
+  /*
+   * The current environment gives its colour to its buttons and to what is highlighted. The page says which one it is
+   * with a class ("env-view", "env-create"…).
+   */
+  --environment: var(--environment-view);
+  --environment-soft: var(--environment-view-soft);
+
+  /* ---- The 3D view: `theme.ts` gives it these tokens ---- */
+  --scene-background: #e9edf2;
+  --scene-sky-light: #ffffff;
+  --scene-ground-light: #8a8478;
+  --scene-sun: #fff6e8;
+  --scene-model: #b9b4aa;
+  --marker-scene: #8d96a6;
+  --marker-npc: var(--success);
+  --marker-banana: #e3b512;
+  --marker-action: #8b5cf6;
+  --marker-area: var(--info);
+  --marker-source: #9a7b5b;
+  --shape-add: var(--success);
+  --shape-dig: var(--danger);
+  /* The Dig blocks of Create, which take away one material, are orange. The Erase blocks are red. */
+  --solid-dig: #f28c1e;
+  /* The Write blocks that are baked together are blue. The ones that stay apart are green. */
+  --solid-baked: var(--accent);
+  /* The two boxes of a RecycleVoxel, in the mode scene of View. Box A is pink, and box B is light blue. */
+  --recycle-source: #e8559a;
+  --recycle-target: #7cc8f0;
+  /* The straight shot of a barrel is turquoise. The curved ones are red in a mod, and blue-violet in the game. */
+  --shot-straight: #067d9f;
+  --sinkhole-shaft: #d9a43a;
+  --link-write: var(--success);
+  --link-read: var(--added);
+  --link-other: var(--accent);
+  --rail: #1fa3a0;
+  --rail-glow: #0b3a39;
+  --rail-node: #15706e;
+  --rail-junction: var(--panel);
+  --rail-junction-glow: #333333;
+  --rail-station: var(--added);
+  --preview-teapot: #c9a227;
+  /* The view of the Import page: its background, the light from below, and the lines of its floor. */
+  --import-background: #f3f4f6;
+  --import-ground-light: #8a8f99;
+  --import-floor: #d4d7dc;
+  --import-floor-middle: #9aa0aa;
+
+  /*
+   * ---- The colours of the materials of the ground ----
+   * They tell the materials apart. They come from Kelly's list of colours of maximum contrast, without the ones that
+   * look alike. A cyan and a magenta complete them, which makes 16.
+   */
+  --material-01: #f3c300;
+  --material-02: #875692;
+  --material-03: #f38400;
+  --material-04: #a1caf1;
+  --material-05: #be0032;
+  --material-06: #c2b280;
+  --material-07: #848482;
+  --material-08: #008856;
+  --material-09: #e68fac;
+  --material-10: #0067a5;
+  --material-11: #8db600;
+  --material-12: #654522;
+  --material-13: #00b5cc;
+  --material-14: #d0006f;
+  --material-15: #2b3d26;
+  --material-16: #604e97;
+  --material-snow: #ffffff;
+
+  /* ---- The red of the slice ---- */
+  --slice: #ff1f1f;
+  --slice-strong: #e01010;
+
+  /* ---- Widths of the layout ---- */
+  --panel-width: calc(100% / 3);
+  --panel-min-width: 300px;
+  --menu-min-width-narrow: 150px;
+  --choice-card-width: 200px;
+  /* The catalogue is two cards wide. */
+  --catalogue-card-width: 132px;
+
+  /* ---- Sizes ---- */
+  --status-height: 22px;
+  --menu-control-large: 38px;
+}

@@ -1,0 +1,178 @@
+/* The tags of the elements over the 3D view. */
+
+/* The labels of the elements. They are over the 3D view, and under the floating windows. */
+#floating-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#floating-labels[hidden] {
+  display: none;
+}
+
+#floating-labels svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#floating-labels line {
+  stroke: var(--info);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+/* A tag has the colour of its element, white text and square corners. The selected one has a dark frame. */
+.floating-label {
+  --label-color: var(--info);
+  position: absolute;
+  width: 28px;
+  height: 18px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  color: var(--on-colour);
+  background: var(--label-color);
+  border: 1px solid var(--label-color);
+  border-radius: 0;
+  box-shadow: var(--shadow-floating);
+  pointer-events: auto;
+}
+
+.floating-label[hidden] {
+  display: none;
+}
+
+/* A label grows from its top left corner, because its place is computed with its final size. */
+.floating-label {
+  transform-origin: 0 0;
+}
+
+/* Far from the camera, a label is only a small square of its colour. */
+/* The tags are above the dots. A dot can be under anything, but two tags are never on each other. */
+.floating-label {
+  z-index: var(--layer-panel);
+}
+
+#floating-labels .floating-label.dot {
+  z-index: var(--layer-view);
+  width: 8px;
+  height: 8px;
+  font-size: 0;
+  box-shadow: none;
+}
+
+#floating-labels .floating-label.dot svg {
+  display: none;
+}
+
+.floating-label:hover:not(:disabled) {
+  background: var(--label-color);
+  filter: brightness(0.88);
+}
+
+.floating-label.tool {
+  width: 22px;
+  height: 22px;
+}
+
+.floating-label.role-add {
+  --label-color: var(--success);
+}
+
+.floating-label.role-dig {
+  --label-color: var(--danger);
+}
+
+.floating-label.role-hint {
+  --label-color: var(--muted);
+}
+
+.floating-label.added {
+  --label-color: var(--added);
+}
+
+/* When "Show mod" is on, what the mod adds or changes has a red ring. */
+#floating-labels.show-mod .floating-label.modded {
+  box-shadow: 0 0 0 2px var(--mod);
+}
+
+/* When "Mod highlight" is on, the labels of the original level have a blue-violet ring. */
+#floating-labels.show-mod .floating-label:not(.modded) {
+  box-shadow: 0 0 0 2px var(--original);
+}
+
+.floating-label.selected {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  z-index: var(--layer-panel);
+}
+
+/*
+ * The tag of a region has its colour and its name. A long name ends with "…". The tag has neither the ring of the mod
+ * nor the one of the game, because a region is not exported.
+ */
+.floating-label.region-tag {
+  width: var(--tag-width, auto);
+  padding: 0 var(--space-6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.floating-label.region-tag:not([hidden], .dot) {
+  display: block;
+  line-height: 16px;
+  text-align: center;
+}
+
+#floating-labels.show-mod .floating-label.region-tag {
+  box-shadow: var(--shadow-floating);
+}
+
+#floating-labels.show-mod .floating-label.region-tag.dot {
+  box-shadow: none;
+}
+
+/* Far from the camera, its square has the size of the others. */
+#floating-labels .floating-label.region-tag.dot {
+  padding: 0;
+}
+
+/*
+ * The label of a Trigger area. Its name is in the colour of the area, on white, so nobody takes it for the label of a
+ * region.
+ */
+.floating-label.region-tag.area-tag:not(.dot) {
+  color: var(--label-color);
+  background: var(--panel);
+}
+
+.floating-label.region-tag.area-tag:not(.dot):hover:not(:disabled) {
+  background: var(--panel);
+}
+
+/*
+ * The distance of a barrel, the name of a camera, or the point that a camera looks at. It looks like the label of a
+ * region, in the red of the mods.
+ */
+.floating-label.following-tag {
+  --label-color: var(--mod);
+}
+
+/* In View, the distance of a barrel of the game. */
+.floating-label.following-tag.original {
+  --label-color: var(--original);
+}
+
+/* The distance of a barrel that shoots straight. It has the colour of its shot. */
+.floating-label.following-tag.straight {
+  --label-color: var(--shot-straight);
+}

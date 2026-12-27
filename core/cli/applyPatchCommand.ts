@@ -1,42 +1,41 @@
 /**
- * Kongrade Patcher, on the command line: applies a .bnzmap package or a .bnzon patch to the user's own game files, and writes the
- * changed files to an output folder, at their game paths.
- *
- *   node core/cli/applyPatchCommand.ts <creation.bnzmap | patch.bnzon> <output folder>
- *
- * The output folder is not the recomp's "mods" folder on purpose: the recomp stops the game if a file in "mods"
- * changes while it runs. Copy the output there when the game is closed.
+ * The patcher on the command line. It applies a mod or a patch to the game of the user, and writes the changed files in
+ * a folder:
+ * node core/cli/applyPatchCommand.ts <mod.bnzmap or patch.bnzon> <output folder>
+ * ⚠️ The output folder is not the "mods" folder of the recomp, because the recomp stops the game when a file changes
+ * there. Copy the files to "mods" when the game is closed.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyBnzonPatch } from "../bnzon/applyPatch.ts";
-import type { BnzonPatch } from "../bnzon/bnzonTypes.ts";
-import { readPatchFile, type PatchFile } from "../bnzon/readPatchFile.ts";
+import type { BnzonPatch } from "../bnzon/patchTypes.ts";
+import { type PatchFile, readPatchFile } from "../bnzon/readPatchFile.ts";
+import { errorMessage } from "../errorMessage.ts";
 import { findGameInstallFolder, openGameInstallation } from "../game/gameInstallation.ts";
 import { readInstalledVersions } from "../game/installedVersions.ts";
 import { RomfsReader } from "../game/RomfsReader.ts";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-/** Reads a patch, and its asset files, from a .bnzmap package or a .bnzon file (which has none). */
+
 function readPatch(path: string): PatchFile {
-  const creation = readPatchFile(path);
-  if (creation.assets.size > 0) {
-    console.log(`  The package holds ${creation.assets.size} asset file(s).`);
+  const mod = readPatchFile(path);
+  if (mod.assets.size > 0) {
+    console.log(`  The package holds ${mod.assets.size} asset file(s).`);
   }
-  return creation;
+  return mod;
 }
 
 function run(argumentsList: readonly string[]): number {
   const [patchPath, outputFolder] = argumentsList;
   if (patchPath === undefined || outputFolder === undefined) {
-    console.error("Usage: node core/cli/applyPatchCommand.ts <creation.bnzmap | patch.bnzon> <output folder>");
+    console.error("Usage: node core/cli/applyPatchCommand.ts <mod.bnzmap | patch.bnzon> <output folder>");
     return 2;
   }
   const installFolder = findGameInstallFolder(projectRoot, process.env);
   if (installFolder === null) {
-    console.error("No game installation found: set BNZ_RECOMP_INSTALL or create local-settings.json (see README).");
+    console.error("No game installation found: set BNZ_RECOMP_INSTALL or create local-settings.json (see docs/DEVELOPER.md).");
     return 1;
   }
   const installation = openGameInstallation(installFolder);
@@ -49,7 +48,7 @@ function run(argumentsList: readonly string[]): number {
   try {
     ({ patch, assets } = readPatch(patchPath));
   } catch (error: unknown) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = errorMessage(error);
     console.error(`Cannot use "${resolve(patchPath)}": ${reason}`);
     return 1;
   }
@@ -78,6 +77,6 @@ function run(argumentsList: readonly string[]): number {
 try {
   process.exitCode = run(process.argv.slice(2));
 } catch (error: unknown) {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(errorMessage(error));
   process.exitCode = 1;
 }

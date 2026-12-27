@@ -1,15 +1,21 @@
 /**
- * The banana dialogue recipe (core/patcher/bananaDialogue.ts), on a small invented conversation that has the events
- * the recipe uses, and, with the user's game, on the game's own conversation.
+ * The banana dialogue recipe (core/patcher/dialogues/bananaDialogue.ts), on a small invented conversation that has the
+ * events the recipe uses, and, with the user's game, on the game's own conversation.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkEventFlowChart, NO_EVENT, readBfevfl, writeBfevfl, type EventFlowChart, type EventFlowEvent } from "../../core/formats/bfevfl.ts";
-import { BANANA_DIALOGUE_LINES, makeBananaDialogue, makeBananaDialogueFile } from "../../core/patcher/bananaDialogue.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { test } from "node:test";
+import { checkEventFlowChart } from "../../core/formats/eventFlow/checkEventFlow.ts";
+import { type EventFlowChart, type EventFlowEvent, NO_EVENT } from "../../core/formats/eventFlow/eventFlowTypes.ts";
+import { readBfevfl } from "../../core/formats/eventFlow/readBfevfl.ts";
+import { writeBfevfl } from "../../core/formats/eventFlow/writeBfevfl.ts";
+import { BANANA_DIALOGUE_LINES, makeBananaDialogue, makeBananaDialogueFile } from "../../core/patcher/dialogues/bananaDialogue.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
-/** An ordinary conversation: an opening, one line, a closing, then a question the banana dialogue must not reach. */
+/**
+ * A usual conversation: it opens, says one line, and closes. The question that follows must not be in the dialogue of
+ * the banana.
+ */
 function inventedConversation(): EventFlowChart {
   const line = (suffix: string): EventFlowChart["events"][number] => ({
     kind: "action",
@@ -29,8 +35,26 @@ function inventedConversation(): EventFlowChart {
   return {
     name: "InventedConversation",
     actors: [
-      { name: "NpcCommon", secondaryName: "", argumentName: "", actions: ["CameraStart", "TalkMessage", "CameraEnd"], queries: ["IsOnNpcEventChangeSwitch"], parameters: null, entryPointIndex: NO_EVENT, cutNumber: 0 },
-      { name: "Player", secondaryName: "", argumentName: "", actions: ["PlayerTurnFaceToFace"], queries: [], parameters: null, entryPointIndex: NO_EVENT, cutNumber: 0 },
+      {
+        name: "NpcCommon",
+        secondaryName: "",
+        argumentName: "",
+        actions: ["CameraStart", "TalkMessage", "CameraEnd"],
+        queries: ["IsOnNpcEventChangeSwitch"],
+        parameters: null,
+        entryPointIndex: NO_EVENT,
+        cutNumber: 0,
+      },
+      {
+        name: "Player",
+        secondaryName: "",
+        argumentName: "",
+        actions: ["PlayerTurnFaceToFace"],
+        queries: [],
+        parameters: null,
+        entryPointIndex: NO_EVENT,
+        cutNumber: 0,
+      },
     ],
     events: [
       { kind: "action", name: "Event0", nextEvent: 1, actorIndex: 1, actionIndex: 0, parameters: null },
@@ -44,7 +68,10 @@ function inventedConversation(): EventFlowChart {
   };
 }
 
-/** What an event does, as "Actor.Action" or "Actor?Query", with its message suffix when it says a line. */
+/**
+ * What an event does, written "Actor.Action" or "Actor?Query". The end of the name of its message follows when it says
+ * a line.
+ */
 function describeEvent(chart: EventFlowChart, event: EventFlowEvent): string {
   if (event.kind !== "action" && event.kind !== "switch") {
     return event.kind;
@@ -55,7 +82,7 @@ function describeEvent(chart: EventFlowChart, event: EventFlowEvent): string {
   return suffix?.type === "string" ? `${call}(${suffix.value})` : call;
 }
 
-/** The events met from `start`, following "next" (and a fork's join), until the end or a switch. */
+/** The events from `start` to the end, or to a switch. After a fork, the events go on where its branches meet. */
 function walk(chart: EventFlowChart, start: number): { readonly steps: string[]; readonly last: EventFlowEvent | undefined } {
   const steps: string[] = [];
   let index = start;
@@ -86,7 +113,12 @@ test("the banana dialogue says its offer, asks for the banana, and gives it or s
   const talk = chart.entryPoints.find((entry) => entry.name === "Talk");
   assert.ok(talk !== undefined);
   const opening = walk(chart, talk.mainEvent);
-  assert.deepEqual(opening.steps, ["Player.PlayerTurnFaceToFace", "join", `NpcCommon.TalkMessage(${BANANA_DIALOGUE_LINES.offer})`, "NpcCommon?IsGetNpcBananamond"]);
+  assert.deepEqual(opening.steps, [
+    "Player.PlayerTurnFaceToFace",
+    "join",
+    `NpcCommon.TalkMessage(${BANANA_DIALOGUE_LINES.offer})`,
+    "NpcCommon?IsGetNpcBananamond",
+  ]);
   const question = opening.last;
   assert.ok(question?.kind === "switch");
   const [alreadyGiven, given] = question.cases;
@@ -125,7 +157,8 @@ test("the banana dialogue keeps the base's events, their order and their content
 
 test("the lines keep the other settings of the base's line", () => {
   const chart = makeBananaDialogue(inventedConversation(), "Banana");
-  const lines = chart.events.filter((event, index) => index >= inventedConversation().events.length && describeEvent(chart, event).startsWith("NpcCommon.TalkMessage"));
+  const lines = chart.events.filter((event, index) =>
+    index >= inventedConversation().events.length && describeEvent(chart, event).startsWith("NpcCommon.TalkMessage"));
   assert.equal(lines.length, 3);
   for (const line of lines) {
     assert.ok(line.kind === "action" && line.parameters?.type === "container");
@@ -145,13 +178,9 @@ test("a base that is not the conversation the recipe knows is refused with a cle
   assert.throws(() => makeBananaDialogue(withoutPlayer, "Banana"), /no actor "Player"/);
 });
 
-const configured = openConfiguredRomfs();
-
-if ("skipReason" in configured) {
-  test("the banana dialogue made from the game's conversation", { skip: configured.skipReason }, () => {});
-} else {
+testsOnGame("the banana dialogue made from the game's conversation", ({ romfs }) => {
   test("the banana dialogue made from the game's conversation reads back, and gives the banana", () => {
-    const bytes = makeBananaDialogueFile(configured.romfs, "KongradeBananaTest");
+    const bytes = makeBananaDialogueFile(romfs, "KongradeBananaTest");
     const chart = readBfevfl(bytes);
     assert.equal(chart.name, "KongradeBananaTest");
     const talk = chart.entryPoints.find((entry) => entry.name === "Talk");
@@ -165,4 +194,4 @@ if ("skipReason" in configured) {
     assert.ok(given !== undefined);
     assert.ok(walk(chart, given.event).steps.includes("  NpcCommon.NpcGiveBananamond"));
   });
-}
+});

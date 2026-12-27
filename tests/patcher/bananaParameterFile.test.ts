@@ -1,29 +1,24 @@
 /**
- * The parameter file of an NPC that gives a banana (core/patcher/bananaParameterFile.ts), on an invented model, and,
- * with the user's game, on the game's own model (Cranky's).
+ * The parameter file of a character that gives a banana (core/patcher/dialogues/parameterFiles.ts).
+ * The first tests use an invented character. The last ones use Cranky, from the game of the user.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import { type BymlHash, type BymlScalar, BymlTypeCode, type BymlValue, isBymlHash } from "../../core/formats/byml/bymlTypes.ts";
 import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
-import { BymlTypeCode, isBymlHash, type BymlHash, type BymlScalar, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
-import {
-  dialogueReference,
-  makeBananaParameterFile,
-  parameterFileListedPath,
-  readBananaParameterModel,
-} from "../../core/patcher/bananaParameterFile.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { dialogueReference, makeBananaParameterFile, parameterFileListedPath, readBananaParameterModel } from "../../core/patcher/dialogues/parameterFiles.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
-/** The BYML version of the game's parameter files. */
+/** The version of BYML that the parameter files of the game have. */
 const PARAMETER_FILE_VERSION = 7;
 
 function booleanValue(value: boolean): BymlScalar {
   return { kind: "scalar", typeCode: BymlTypeCode.boolean, bytes: new Uint8Array([value ? 1 : 0, 0, 0, 0]) };
 }
 
-/** A model like Cranky's: a dialogue, its banana settings, its cameras. */
+/** A character that is like Cranky: it has a dialogue, settings for its banana, and cameras. */
 function inventedModel(settings: Readonly<Record<string, boolean>> = { IsExistGetBananamond: true, IsUseBananamondEvent: true }): Uint8Array {
   const entries = new Map<string, BymlValue>([
     ["EvfcPath", "Work/Event/EventFlow/SomeGameDialogue.evfc"],
@@ -36,7 +31,7 @@ function inventedModel(settings: Readonly<Record<string, boolean>> = { IsExistGe
   return writeByml({ kind: "hash", entries }, { version: PARAMETER_FILE_VERSION });
 }
 
-function rootOf(bytes: Uint8Array): BymlHash {
+function readRoot(bytes: Uint8Array): BymlHash {
   const root = readByml(bytes).root;
   assert.ok(root !== null && isBymlHash(root));
   return root;
@@ -45,8 +40,8 @@ function rootOf(bytes: Uint8Array): BymlHash {
 test("the parameter file names our dialogue and keeps every other setting of the model", () => {
   const model = inventedModel();
   const made = makeBananaParameterFile(model, "OurBananaDialogue");
-  const madeRoot = rootOf(made);
-  const modelRoot = rootOf(model);
+  const madeRoot = readRoot(made);
+  const modelRoot = readRoot(model);
   assert.equal(madeRoot.entries.get("EvfcPath"), dialogueReference("OurBananaDialogue"));
   assert.deepEqual([...madeRoot.entries.keys()].sort(), [...modelRoot.entries.keys()].sort());
   for (const [name, value] of modelRoot.entries) {
@@ -72,17 +67,13 @@ test("a model that names no dialogue is refused", () => {
   assert.throws(() => makeBananaParameterFile(model, "Banana"), /names no dialogue/);
 });
 
-const configured = openConfiguredRomfs();
-
-if ("skipReason" in configured) {
-  test("the parameter file made from the game's model", { skip: configured.skipReason }, () => {});
-} else {
+testsOnGame("the parameter file made from the game's model", ({ romfs }) => {
   test("the parameter file made from the game's model has its banana settings on and names our dialogue", () => {
-    const root = rootOf(makeBananaParameterFile(readBananaParameterModel(configured.romfs), "OurBananaDialogue"));
+    const root = readRoot(makeBananaParameterFile(readBananaParameterModel(romfs), "OurBananaDialogue"));
     assert.equal(root.entries.get("EvfcPath"), dialogueReference("OurBananaDialogue"));
     for (const setting of ["IsExistGetBananamond", "IsUseBananamondEvent"]) {
       const value = root.entries.get(setting);
       assert.ok(value !== undefined && typeof value !== "string" && value.kind === "scalar" && value.bytes[0] === 1, setting);
     }
   });
-}
+});

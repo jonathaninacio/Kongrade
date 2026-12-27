@@ -1,6 +1,8 @@
-import { test } from "node:test";
+/** Undo and Redo: the steps of the changes of a mod. */
+
 import assert from "node:assert/strict";
-import { recorded, redone, startHistory, trimmed, undone } from "../../editor/viewer/editHistory.ts";
+import { test } from "node:test";
+import { recorded, redone, startHistory, trimmed, undone } from "../../editor/viewer/document/editHistory.ts";
 
 test("undo goes back step by step, redo forward again; nothing to undo or redo gives null", () => {
   let history = startHistory("a");

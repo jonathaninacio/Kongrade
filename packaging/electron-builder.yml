@@ -1,4 +1,5 @@
-# One package for each system, with both apps (docs/DEVELOPER.md "The installer"): made by packaging/make.ts.
+# The recipe of the packages: one for each system, with both apps. packaging/make.ts makes them.
+# docs/developer/packaging.md explains them.
 appId: kongrade.editor
 productName: Kongrade
 directories:
@@ -12,7 +13,8 @@ npmRebuild: false
 asar: true
 files:
   - build/**/*
-  - "{editor,patcher}/renderer/{index.html,style.css}"
+  - "{editor,patcher}/renderer/index.html"
+  - "{editor,patcher}/renderer/styles/*.css"
   - editor/renderer/fruits/*
   - "{editor,patcher}/icon/app-icon.{ico,png}"
   - patcher/modatory/*.bnzmap
@@ -58,7 +60,6 @@ nsis:
 toolsets:
   appimage: "1.0.3"
 linux:
-  # Never tried on a real Linux yet.
   target: AppImage
   icon: editor/icon/app-icon.png
   category: Game

@@ -1,0 +1,68 @@
+/* The bar at the top, and the warning under it. */
+
+/* The texts that the user can select: the descriptions, the folder and the messages. */
+:is(.mod-description, .folder-path, .error-text) {
+  user-select: text;
+}
+
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-6) var(--space-8) var(--space-6) var(--space-12);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#app-name {
+  font-weight: var(--weight-strong);
+}
+
+#versions {
+  color: var(--muted);
+  font-size: var(--text-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-spacer {
+  flex: 1;
+}
+
+#bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--control-height);
+  white-space: nowrap;
+}
+
+#bar .icon-button {
+  padding: 0;
+}
+
+/* The warning under the bar says that an install takes long. */
+
+#install-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-8) var(--space-8) 0;
+  padding: var(--space-10) var(--space-12);
+  color: var(--added-text);
+  background: var(--added-soft);
+  border: 1px solid var(--added);
+  border-radius: var(--radius-l);
+}
+
+.install-notice-title {
+  font-weight: var(--weight-strong);
+}
+
+.install-notice-text {
+  margin: 0;
+}

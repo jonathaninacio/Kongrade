@@ -1,13 +1,16 @@
 /**
- * The animation graph reader (core/formats/asb.ts), on a small graph made by hand: two commands, a skeletal animation
- * node, and a node whose two entries lead to two more.
+ * Reads the graph of the animations (core/formats/asb.ts). The graph of the test is small and made by hand: two
+ * commands, a node for an animation of the bones, and a node with two entries that lead to two more nodes.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { readAsb } from "../../core/formats/asb.ts";
 
-/** "Wait" → node 0 (plays "Wait"); "WaitTalk" → node 1, whose entries lead to node 2 ("WaitTalkStart") and node 3 ("WaitTalk"). */
+/**
+ * "Wait" leads to the node 0, which plays it. "WaitTalk" leads to the node 1. Its entries lead to the node 2,
+ * "WaitTalkStart", and to the node 3, "WaitTalk".
+ */
 function smallGraph(): Uint8Array {
   const bytes = new Uint8Array(0x1c0);
   const view = new DataView(bytes.buffer);
@@ -20,12 +23,12 @@ function smallGraph(): Uint8Array {
   word(0x24, pool);
   bytes.set(new TextEncoder().encode("Wait\0WaitTalk\0WaitTalkStart\0"), pool);
   const names = { Wait: 0, WaitTalk: 5, WaitTalkStart: 14 };
-  // Commands at 0x6c, 0x30 bytes each: name, node.
+  // The commands start at 0x6c. Each one has 0x30 bytes, with its name and its node.
   word(0x6c, names.Wait);
   word(0x6c + 0x2c, 0);
   word(0x9c, names.WaitTalk);
   word(0x9c + 0x2c, 1);
-  // Nodes at 0xcc, 0x24 bytes each: type, body.
+  // The nodes start at 0xcc. Each one has 0x24 bytes, with its type and its content.
   const node = (index: number, type: number, body: number): void => {
     view.setUint16(0xcc + 0x24 * index, type, true);
     word(0xcc + 0x24 * index + 8, body);
@@ -37,7 +40,7 @@ function smallGraph(): Uint8Array {
   word(0x164, names.Wait);
   word(0x194, names.WaitTalkStart);
   word(0x19c, names.WaitTalk);
-  // Node 1: the count pair for 2 entries, their offsets, then each entry (a flag and the child).
+  // Node 1 has the numbers that say that it has 2 entries, then where the entries are. An entry is a flag and a node.
   word(0x170, 2 | (2 << 24));
   word(0x174, (2 << 24) | (2 << 8));
   word(0x178, 0x180);

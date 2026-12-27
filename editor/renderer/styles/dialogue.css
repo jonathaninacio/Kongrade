@@ -1,0 +1,184 @@
+/* The tab Dialogue of a character. */
+
+#create-dialogue {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+#create-dialogue h2 {
+  font-size: var(--text-xl);
+  margin: var(--space-10) 0 var(--space-6);
+  word-break: break-word;
+}
+
+#create-dialogue h3 {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: var(--space-16) 0 var(--space-4);
+}
+
+#create-dialogue .dialogue-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+#create-dialogue .dialogue-tools button {
+  flex: 1;
+}
+
+#create-dialogue .dialogue-language-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+#create-dialogue .dialogue-language-row + .dialogue-language-row {
+  margin-top: var(--space-6);
+}
+
+#create-dialogue :is(select, input) {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+}
+
+#create-dialogue :is(select, input):focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+#create-dialogue .dialogue-language {
+  flex: 1;
+  min-width: 0;
+}
+
+/* When a line is said: links to the Script blocks that say it, or "Not said yet" with "Add a Script". */
+#create-dialogue .dialogue-said-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-6);
+}
+
+/*
+ * The settings of a conversation: its camera, when this camera comes back, and the scripts that it starts. The name is
+ * on the left, and the field on the right.
+ */
+#create-dialogue .dialogue-scene {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+#create-dialogue .dialogue-scene > .muted {
+  line-height: var(--control-height);
+}
+
+.scene-script {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--control-height);
+}
+
+.scene-script > svg {
+  flex: none;
+  color: var(--environment-script);
+}
+
+.scene-script > span {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-dialogue .dialogue-switch {
+  width: 100%;
+  margin-bottom: var(--space-6);
+}
+
+#create-dialogue .dialogue-line-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+#create-dialogue .dialogue-text {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-dialogue .dialogue-count {
+  min-width: 4em;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A line of a conversation. An empty line separates its pages. The number of characters is under the text, on the
+ * right.
+ */
+#create-dialogue .dialogue-conversation-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+#create-dialogue .dialogue-conversation {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  resize: vertical;
+}
+
+#create-dialogue .dialogue-conversation:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+#create-dialogue .dialogue-conversation-box .dialogue-count {
+  align-self: flex-end;
+}
+
+#create-dialogue .dialogue-count.over {
+  color: var(--danger-text);
+}
+
+#create-dialogue .dialogue-overview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+#create-dialogue .dialogue-overview dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-dialogue .dialogue-overview dd {
+  margin: 0;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+#create-dialogue .dialogue-overview dd.over {
+  color: var(--danger-text);
+}

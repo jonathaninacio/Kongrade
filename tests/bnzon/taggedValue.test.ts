@@ -1,18 +1,20 @@
 /**
- * How BYML values are written in a patch: every value comes back the same, and untyped numbers are refused.
+ * How the values of a BYML document are written in a patch. Each one comes back the same, and a number without its type
+ * is refused.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeTaggedValue, encodeTaggedValue, type TaggedJson } from "../../core/bnzon/taggedValue.ts";
+import { test } from "node:test";
+import { decodeTaggedValue, encodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
 import { BymlTypeCode, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
+import type { JsonValue } from "../../core/formats/json.ts";
 
-function roundTrip(json: TaggedJson): TaggedJson {
+function roundTrip(json: JsonValue): JsonValue {
   return encodeTaggedValue(decodeTaggedValue(json, "test"));
 }
 
 test("each kind of value comes back the same", () => {
-  const samples: TaggedJson[] = [
+  const samples: JsonValue[] = [
     "text",
     { $f32: -97.80000305175781 },
     { $f64: 0.1 },

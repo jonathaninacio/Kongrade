@@ -1,13 +1,11 @@
 /**
- * Who can give a banana with the patcher's dialogue ("addTalkingNpc" with "givesBanana"): shared by the patcher
- * (core/bnzon/applyPatch.ts) and the editor's Dialogue tab (editor/viewer/npcDialogue.ts). No imports: the editor's
- * window reads it too.
+ * Which characters can give a banana with the dialogue that the patcher makes ("givesBanana" of "addTalkingNpc").
+ *
+ * The editor's window uses this file, so it imports nothing.
  */
 
 /**
- * The game characters that play their own dialogue whatever their placement names, by actor or class: they cannot give
- * a banana this way. The building-site Grumpy (`Npc2KongConstructionBossKong…`). The Grumpy
- * that talks (`Npc2KongTalkerBossKong`) is not one: the game gives it a simple balloon and a banana, and our copies of it talk
- * and give a banana (seen in game).
+ * The characters of the game that always play their own dialogue, by actor or by class. They cannot give a banana this
+ * way. The Grumpy of the building site is one of them. The Grumpy that talks is not: its copies talk and give a banana.
  */
 export const OWN_DIALOGUE_ACTOR = /^Npc2KongConstructionBossKong/;

@@ -1,29 +1,24 @@
-/** A mood's settings as the editor shows them, and the preview drawn from them. */
+/** The settings of a mood, as the editor shows them, and the preview that it draws with them. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { isMoodValue } from "../../core/game/moodSettings.ts";
+import { changedSettings, hasClearAir, withClearAir } from "../../editor/viewer/mood/changedSettings.ts";
+import { drawMoodPreview } from "../../editor/viewer/mood/drawMoodPreview.ts";
+import { colourToHex, hexToColour, joinColour, splitColour } from "../../editor/viewer/mood/moodColours.ts";
 import {
-  exposureOffset,
-  hasClearAir,
-  pictureNumber,
-  withPictureNumber,
-  changedSettings,
-  colourToHex,
   distanceToSlider,
+  exposureOffset,
   MIST_MIN_DISTANCE,
-  drawMoodPreview,
-  hexToColour,
-  joinColour,
+  pictureNumber,
   sliderToDistance,
-  splitColour,
-  withClearAir,
   withExposure,
   withHazeStart,
-} from "../../editor/viewer/moodControls.ts";
-import { MOOD_PRESETS, presetMood, presetOf } from "../../editor/viewer/moodPresets.ts";
-import { isMoodValue } from "../../core/game/moodSettings.ts";
+  withPictureNumber,
+} from "../../editor/viewer/mood/moodControls.ts";
+import { MOOD_PRESETS, presetOf } from "../../editor/viewer/mood/moodPresets.ts";
 
-/** The desert's dark profile (DesertLevel01Black), as read from the game. */
+/** The dark mood of the desert (DesertLevel01Black), as the game has it. */
 const DESERT = {
   "75406ed9": [0.996, 0.937, 0.875, 1],
   bd7f8e68: 0,
@@ -46,7 +41,8 @@ const DESERT = {
 
 test("a colour is shown as a colour of at most 1 and a strength, and made again with its fourth number kept", () => {
   assert.deepEqual(splitColour([0, 4, 0, 1]), { rgb: [0, 1, 0], strength: 4 });
-  // Black: strength 0, its colour the one it had before (white without one); the slider brings that colour back.
+  // Black has a strength of 0. It keeps the colour that it had before, or white when it had none. The slider brings
+  // this colour back.
   assert.deepEqual(splitColour([0, 0, 0, 1]), { rgb: [1, 1, 1], strength: 0 });
   assert.deepEqual(splitColour([0, 0, 0, 1], [1, 0.5, 0]), { rgb: [1, 0.5, 0], strength: 0 });
   assert.deepEqual(joinColour(splitColour([0, 0, 0, 0.7], [1, 0.5, 0]), [0, 0, 0, 0.7]), [0, 0, 0, 0.7]);
@@ -62,7 +58,7 @@ test("the distances' slider is logarithmic and goes back to about the same dista
   }
   assert.equal(distanceToSlider(1), 0);
   assert.equal(distanceToSlider(10000), 1000);
-  // The mist's slider starts at 30 (closer, the game's mist turns over): its start is 30, a smaller value shows there.
+  // The slider of the mist starts at 30. A nearer mist is upside down in the game. A smaller value is shown at 30.
   assert.equal(sliderToDistance(0, MIST_MIN_DISTANCE), 30);
   assert.equal(distanceToSlider(15, MIST_MIN_DISTANCE), 0);
   assert.equal(sliderToDistance(1000, MIST_MIN_DISTANCE), 5000);
@@ -94,7 +90,8 @@ test("the preview: a blue filter leaves only blue; a short mist hides the far cu
   assert.equal(mean(blue, 0), 0);
   assert.equal(mean(blue, 1), 0);
   assert.ok(mean(blue, 2) > 0);
-  // The middle of the picture, a little above the horizon (the far cubes): with a red mist at 5 m, red.
+  // The middle of the picture is a little above the horizon, where the far cubes are. With a red mist at 5 m, it is
+  // red.
   const red = drawMoodPreview({ ...DESERT, d2388346: [1, 0, 0, 0], "63aadc70": 5 }, width, height);
   const at = (pixels: Uint8ClampedArray, x: number, y: number, channel: number): number => pixels[(y * width + x) * 4 + channel] ?? 0;
   assert.ok(at(red, 20, 24, 0) > at(red, 20, 24, 2) + 60, "the ground far away takes the mist's colour");
@@ -118,12 +115,12 @@ test("no mist, no haze: their distances out of sight, the other settings kept, a
 
 test("a preset is recognised only as chosen; toned down, it is none", () => {
   for (const preset of MOOD_PRESETS) {
-    assert.equal(presetOf(preset.settings, presetMood(preset)), preset.key);
+    assert.equal(presetOf(preset.settings, preset.mood), preset.key);
     assert.ok(Object.entries(preset.settings).every(([hash, value]) => isMoodValue(hash, value)), preset.key);
   }
   assert.equal(presetOf({ "442011f7": [0.3, 0.3, 1, 1] }), null);
   assert.equal(presetOf(undefined), null);
-  // A preset made on another mood is that preset only on it.
+  // A preset that was made on another mood is only this preset on this mood.
   const cinema = MOOD_PRESETS.find((preset) => preset.key === "midnightCinema");
   assert.ok(cinema !== undefined);
   assert.equal(presetOf(cinema.settings), null);

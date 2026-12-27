@@ -1,16 +1,19 @@
 /**
- * What the editor shares with the placing of sublayers (core/bnzon/placeSublayer.ts) without its code: the size and
- * place of a sublayer's death zone and invisible wall by default, the game's fog zone, and the layers' names a patch writes. No Node module here: Create's window reads it.
+ * What the editor and the patcher both know of a sublayer: the usual size of its death zone and of its invisible wall,
+ * the fog zone of the game, and the names of the layers.
+ *
+ * The editor's window uses this file, so it imports nothing that needs Node.
  */
 
-import type { Vector3 } from "../voxel/voxelGrid.ts";
+import { AXIS_INDEXES, type Vector3 } from "../geometry/vector3.ts";
 
-/** A sublayer's death zone: how far under the top of its exit's ring it starts, how high and how wide it is (metres). */
+
+/** The death zone of a sublayer, in metres. Its top is this far under the ring of the exit. */
 export const DEATH_ZONE_BELOW_EXIT = 50;
 export const DEATH_ZONE_HEIGHT = 50;
 export const DEATH_ZONE_WIDTH = 2500;
 
-/** A sublayer's death zone, for an exit ring at `exit`: its centre and its size (metres). */
+/** The death zone of a sublayer whose exit is at `exit`. */
 export function sublayerDeathZone(exit: Vector3): { readonly center: Vector3; readonly size: Vector3 } {
   return {
     center: [exit[0], exit[1] - DEATH_ZONE_BELOW_EXIT - DEATH_ZONE_HEIGHT / 2, exit[2]],
@@ -18,23 +21,26 @@ export function sublayerDeathZone(exit: Vector3): { readonly center: Vector3; re
   };
 }
 
-/** How far around the exit a sublayer's invisible wall stands by default, and how far above its higher tunnel it goes (metres). */
-export const WORLD_WALL_WIDTH = DEATH_ZONE_WIDTH;
-export const WORLD_WALL_ABOVE = 100;
-/** How far beyond what the sublayer already holds it stays (metres): more than a big piece is long. */
-export const WORLD_WALL_MARGIN = 300;
+/**
+ * The usual size of the invisible wall, in metres. It is this wide around the exit, and goes this far above the higher
+ * tunnel.
+ */
+const WORLD_WALL_WIDTH = DEATH_ZONE_WIDTH;
+const WORLD_WALL_ABOVE = 100;
+/** The wall stays this far from what the sublayer holds, in metres. A large piece of ground is not as long. */
+const WORLD_WALL_MARGIN = 300;
 
 /**
- * A sublayer's invisible wall by default: as wide as its death zone, from inside it to above both tunnels; and beyond
- * every one of `places` (what a sublayer made before the walls were set by hand already holds).
+ * The usual invisible wall of a sublayer. It is as wide as the death zone, and goes from inside this zone to above both
+ * tunnels. It also holds each of `places`, because an old sublayer can already have elements farther.
  */
 export function sublayerWorldWall(arrival: Vector3, exit: Vector3, places: readonly Vector3[] = []): { readonly center: Vector3; readonly size: Vector3 } {
   const half = WORLD_WALL_WIDTH / 2;
   const low: [number, number, number] = [exit[0] - half, sublayerDeathZone(exit).center[1], exit[2] - half];
   const high: [number, number, number] = [exit[0] + half, Math.max(arrival[1], exit[1]) + WORLD_WALL_ABOVE, exit[2] + half];
   for (const place of places) {
-    for (const axis of [0, 1, 2] as const) {
-      // Never lower than the death zone: what is under it cannot be reached.
+    for (const axis of AXIS_INDEXES) {
+      // The wall never goes under the death zone, because nobody can be there.
       low[axis] = axis === 1 ? low[axis] : Math.min(low[axis], place[axis] - WORLD_WALL_MARGIN);
       high[axis] = Math.max(high[axis], place[axis] + WORLD_WALL_MARGIN);
     }
@@ -45,16 +51,20 @@ export function sublayerWorldWall(arrival: Vector3, exit: Vector3, places: reado
   };
 }
 
-/** The game's area a World mood block copies against the height fog: a "YFogInvalidArea" of the Lagoon, without links. */
-export const FOG_ZONE = { map: "LakeLevelStage", id: "51333239-b0e7-4fc2-907f-4f5729b4e971" } as const;
 /**
- * The game takes the fog away in a ball that fills its zone's box, not in the box (seen in game: the fog's edge was a curve on the ground): the box's corners kept the fog. The zone written is the
- * ball around the box, this much larger. Wide rather than high: the levels are above one another, nothing is beside them.
+ * The area of the game that a World mood block copies to take away the height fog. It comes from the Lagoon, and has no
+ * link.
+ */
+export const FOG_ZONE = { map: "LakeLevelStage", list: "AreaList", id: "51333239-b0e7-4fc2-907f-4f5729b4e971" } as const;
+/**
+ * The game takes the fog away in a ball inside the box of the zone, so the corners of the box keep their fog. The zone
+ * is made larger by this number, and the ball then holds the whole box. It can be wide, because the levels are above
+ * one another and nothing is beside them.
  */
 export const FOG_BALL_HEIGHT = 1.2;
 export const FOG_BALL_WIDTH = Math.sqrt(2 / (1 - 1 / FOG_BALL_HEIGHT ** 2));
 
-/** The names a patch writes ("sublayerNames"): the first `layerCount`, trimmed; undefined when none is given. */
+/** The names of the layers in a patch, without spaces around them. Undefined when no layer has a name. */
 export function sublayerNamesOf(details: { readonly layerCount: number; readonly sublayerNames: readonly string[] }): string[] | undefined {
   const names = details.sublayerNames.slice(0, details.layerCount).map((name) => name.trim());
   return names.some((name) => name !== "") ? names : undefined;

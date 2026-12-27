@@ -1,14 +1,15 @@
 /**
- * Which material of the game each terrain slot shows: the choice itself (made-up presets), then the whole chain on the
- * user's real game (the rhinodrome).
+ * Which material of the game each part of the ground shows. The first tests use invented palettes. The last one reads
+ * the Rhinodrome in the game of the user.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chooseVoxelMaterial, presetsOfChosenPalette } from "../../editor/viewer/voxelMaterialChoice.ts";
-import { readVoxelMaterialLook, readVoxelMaterialPresets } from "../../core/voxel/voxelMaterials.ts";
-import { decodeColorTexture, readBc7Texture } from "../../editor/viewer/gameTextures.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { test } from "node:test";
+import { readVoxelMaterialLook } from "../../core/voxel/materials/materialLook.ts";
+import { readVoxelMaterialPresets } from "../../core/voxel/materials/palettes.ts";
+import { decodeColorTexture, readBc7Texture } from "../../editor/viewer/materials/gameTextures.ts";
+import { chooseVoxelMaterial, presetsOfChosenPalette } from "../../editor/viewer/materials/voxelMaterialChoice.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
 const presets = {
   "*": { Rock: ["Rock252"], Slug: ["Slug000"] },
@@ -45,10 +46,7 @@ test("a missing type comes from the game's default preset; a number past the lis
   assert.equal(chooseVoxelMaterial(presets, {}, "Unknown_Type_00"), null);
 });
 
-const configured = openConfiguredRomfs();
-if ("skipReason" in configured) {
-  test("the rhinodrome's materials and textures", { skip: configured.skipReason }, () => {});
-} else {
+testsOnGame("the rhinodrome's materials and textures", (configured) => {
   const { romfs } = configured;
 
   test("the rhinodrome's presets come from its scene: Default is RaceLevel00", () => {
@@ -115,4 +113,4 @@ if ("skipReason" in configured) {
     const ratio = edge / 32 / (inside / 223);
     assert.ok(ratio < 2.2, `edges ${ratio.toFixed(2)}× the inside`);
   });
-}
+});

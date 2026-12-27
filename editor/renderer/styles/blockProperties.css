@@ -1,0 +1,58 @@
+/* The Properties of the editor's own blocks. */
+
+#create-details .mood-angle {
+  display: inline-block;
+  width: 5ch;
+  text-align: right;
+}
+
+/* The three angles of the sun. Each slider has a row of its own, with its value. */
+#create-details .mood-line.mood-angles-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: repeat(3, auto);
+  align-items: center;
+  row-gap: var(--space-4);
+}
+
+#create-details .mood-angles-line > .mood-inputs,
+#create-details .mood-angles-line > .mood-value {
+  display: contents;
+}
+
+#create-details .mood-angles-line > .mood-name {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+
+#create-details .mood-angles-line > .mood-reset {
+  grid-column: 4;
+  grid-row: 1 / span 3;
+}
+
+#create-details .mood-angles-line input[type="range"] {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+}
+
+#create-details .mood-angles-line .mood-angle {
+  grid-column: 3;
+  width: auto;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(1),
+#create-details .mood-angles-line .mood-angle:nth-child(1) {
+  grid-row: 1;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(2),
+#create-details .mood-angles-line .mood-angle:nth-child(2) {
+  grid-row: 2;
+}
+
+#create-details .mood-angles-line input[type="range"]:nth-child(3),
+#create-details .mood-angles-line .mood-angle:nth-child(3) {
+  grid-row: 3;
+}

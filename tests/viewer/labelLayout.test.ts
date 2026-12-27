@@ -1,11 +1,13 @@
 /**
- * The floating labels: how they look from the camera, and their places, which never overlap so each one can always be
- * clicked, and which keep their sides when the view zooms.
+ * The labels of the elements: how they look from the camera, and where they are.
+ * They never cover each other, so each one can be clicked. They stay on the same side of their element when the view
+ * zooms.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { labelAppearance, placeLabels, type ScreenPoint, type WantedLabel } from "../../editor/viewer/labelLayout.ts";
+import { test } from "node:test";
+import { labelAppearance, placeLabels, type WantedLabel } from "../../editor/viewer/screen/labelLayout.ts";
+import type { ScreenPoint } from "../../editor/viewer/screen/screenTypes.ts";
 
 const SIZE = { width: 24, height: 18 };
 const AREA = { width: 800, height: 600 };
@@ -63,7 +65,7 @@ test("labels of different sizes do not overlap either", () => {
 
 test("labels go around the floating windows, so they can always be clicked", () => {
   const menu = { left: 300, top: 0, right: 500, bottom: 60 };
-  // Below the middle, a label under a window moves down, away from the middle, out of the window.
+  // A label in the lower half that is under a window goes down until it is out of the window.
   const [place] = placeLabels([{ x: 400, y: 30, ...SIZE }], { ...AREA, blocked: [menu], center: { x: 400, y: 0 } });
   assert.ok(place !== null && place !== undefined && place.y >= 60, JSON.stringify(place));
 });

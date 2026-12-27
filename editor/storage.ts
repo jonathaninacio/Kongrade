@@ -1,106 +1,64 @@
 /**
- * The space Kongrade takes on the computer, part by part, for the Parameters' "Storage":
- * the cache of the game's textures and the cache of the 3D view, which can be cleared (they are made again), the two apps,
- * and what belongs to the user (catalogue, mods, settings), which is never cleared from here. The window asks for a part
- * by its name; the folders are named here only.
+ * Measures the space that Kongrade takes on the computer, for "Storage" in the Parameters. The page asks for a part by
+ * its name. Only this file knows the folders.
  */
 
-import { lstat, readdir, rm } from "node:fs/promises";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { lstat, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { LOCAL_SETTINGS_FILE_NAME } from "../core/app/settingsPlace.ts";
-import { LIBRARY_FOLDER_NAME, MODATORY_FOLDER_NAME, STATE_FILE_NAME } from "../patcher/modLibrary.ts";
+import { STATE_FILE_NAME } from "../patcher/library/libraryState.ts";
+import { MODATORY_FOLDER_NAME } from "../patcher/library/modatoryMod.ts";
+import { LIBRARY_FOLDER_NAME } from "../patcher/library/modLibrary.ts";
 import { TEXTURE_CACHE_FOLDER } from "./textureCache.ts";
-import { BUILDS_FILE_NAME } from "./viewer/myBuilds.ts";
-import type { ClearablePart, StorageView } from "./viewer/storageTypes.ts";
+import { BUILDS_FILE_NAME } from "./viewer/catalogue/builds/readBuilds.ts";
+import type { ClearablePart, StorageView } from "./viewer/settings/storageTypes.ts";
 
-/** What Chromium keeps to start the 3D view faster, below an app's folder. */
-export const VIEW_CACHE_FOLDERS = [
-  "Cache",
-  "Code Cache",
-  "DawnGraphiteCache",
-  "DawnWebGPUCache",
-  "GPUCache",
-  "GPUPersistentCache",
-  "GrShaderCache",
-  "ShaderCache",
-] as const;
+/** The folders where Chromium keeps what makes the 3D view start faster, in the folder of an app. */
+const VIEW_CACHE_FOLDERS = ["Cache", "Code Cache", "DawnGraphiteCache", "DawnWebGPUCache", "GPUCache", "GPUPersistentCache", "GrShaderCache", "ShaderCache"];
 
-/** In the editor's folder: the 3D view's cache is to be cleared before the next start (Chromium holds it while it runs). */
-export const CLEAR_VIEW_MARK = "clear-view-cache";
+/** With this file in the folder of the editor, the cache of the 3D view is cleared before the next start. */
+const CLEAR_VIEW_MARK = "clear-view-cache";
 
-/** What the user made or chose, below the editor's folder and below the patcher's (a copy made of one counts with it). */
-const YOURS_IN_EDITOR = ["asset-catalogue.json", BUILDS_FILE_NAME, "game-npcs.json", LOCAL_SETTINGS_FILE_NAME] as const;
-const YOURS_IN_PATCHER = [LIBRARY_FOLDER_NAME, MODATORY_FOLDER_NAME, STATE_FILE_NAME, "settings.json"] as const;
+/** What the user made or chose, in the folder of each app. */
+const YOURS_IN_EDITOR = ["asset-catalogue.json", BUILDS_FILE_NAME, "game-npcs.json", LOCAL_SETTINGS_FILE_NAME];
+const YOURS_IN_PATCHER = [LIBRARY_FOLDER_NAME, MODATORY_FOLDER_NAME, STATE_FILE_NAME, "settings.json"];
 
 export interface StoragePlaces {
-  /** The editor's folder in the user's profile. */
+  /** What each app keeps for the user. The one of the patcher can be missing. */
   readonly editorFolder: string;
-  /** The patcher's, which may not exist yet. */
   readonly patcherFolder: string;
-  /** Where the settings are kept (from the sources: in the project, not in the profile). */
+  /** The file of the settings. It is in the folder of the project when the editor runs from its sources. */
   readonly settingsFile: string;
-  /** The program and its files: folders, or the one file of an AppImage. */
+  /** The apps themselves: their folders, or the only file of an AppImage. */
   readonly programs: readonly string[];
 }
 
-/** The bytes of a file, or of everything in a folder (links are not followed); 0 when there is none, or it cannot be read. */
-export async function bytesOf(path: string): Promise<number> {
-  try {
-    const found = await lstat(path);
-    if (!found.isDirectory()) {
-      return found.isFile() ? found.size : 0;
-    }
-    const sizes = await Promise.all((await readdir(path)).map((name) => bytesOf(join(path, name))));
-    return sizes.reduce((sum, size) => sum + size, 0);
-  } catch {
-    return 0;
-  }
-}
-
-async function bytesOfAll(paths: readonly string[]): Promise<number> {
-  return (await Promise.all(paths.map(bytesOf))).reduce((sum, size) => sum + size, 0);
-}
-
-/** The names in a folder that are one of `names`, or a copy beside it ("asset-catalogue.json.bak"). */
-async function owned(folder: string, names: readonly string[]): Promise<string[]> {
-  try {
-    return (await readdir(folder)).filter((found) => names.some((name) => found === name || found.startsWith(`${name}.`))).map((found) => join(folder, found));
-  } catch {
-    return [];
-  }
-}
-
-export async function measureStorage(places: StoragePlaces): Promise<StorageView> {
-  const { editorFolder, patcherFolder, settingsFile, programs } = places;
-  const mine = [...new Set([...(await owned(editorFolder, YOURS_IN_EDITOR)), ...(await owned(patcherFolder, YOURS_IN_PATCHER)), settingsFile])];
-  const [textures, view, yours, inEditor, inPatcher, program, settings] = await Promise.all([
+export async function measureStorage({ editorFolder, patcherFolder, settingsFile, programs }: StoragePlaces): Promise<StorageView> {
+  const ofUser = new Set([...(await namedIn(editorFolder, YOURS_IN_EDITOR)), ...(await namedIn(patcherFolder, YOURS_IN_PATCHER)), settingsFile]);
+  const [textures, view, yours, inFolders, program, settings] = await Promise.all([
     bytesOf(join(editorFolder, TEXTURE_CACHE_FOLDER)),
     bytesOfAll(VIEW_CACHE_FOLDERS.map((name) => join(editorFolder, name))),
-    bytesOfAll(mine),
-    bytesOf(editorFolder),
-    bytesOf(patcherFolder),
+    bytesOfAll([...ofUser]),
+    bytesOfAll([editorFolder, patcherFolder]),
     bytesOfAll(programs),
     settingsFile.startsWith(editorFolder) ? 0 : bytesOf(settingsFile),
   ]);
-  // What is left in the two folders is what the apps keep to run (window, network…).
-  const apps = program + Math.max(0, inEditor + inPatcher + settings - textures - view - yours);
-  return { textures, view, apps, yours, viewAtNextStart: existsSync(join(editorFolder, CLEAR_VIEW_MARK)) };
+  // The rest of the two folders is what the apps need to run.
+  const rest = Math.max(0, inFolders + settings - textures - view - yours);
+  return { textures, view, apps: program + rest, yours, viewAtNextStart: existsSync(join(editorFolder, CLEAR_VIEW_MARK)) };
 }
 
-/**
- * Clears one cache of the editor's folder. The 3D view's is in use while the editor runs: it is cleared before the next
- * start (`clearMarkedViewCache`).
- */
+/** Clears a cache. The editor is using the one of the 3D view, so that one is only cleared before the next start. */
 export async function clearStorage(editorFolder: string, part: ClearablePart): Promise<void> {
   if (part === "textures") {
     await rm(join(editorFolder, TEXTURE_CACHE_FOLDER), { recursive: true, force: true });
   } else {
-    writeFileSync(join(editorFolder, CLEAR_VIEW_MARK), "", "utf-8");
+    writeFileSync(join(editorFolder, CLEAR_VIEW_MARK), "");
   }
 }
 
-/** Before anything opens the profile: the 3D view's cache goes when the user asked for it. */
+/** Clears the cache of the 3D view, when the user asked for it. It must run before Electron opens the folder. */
 export function clearMarkedViewCache(editorFolder: string): void {
   const mark = join(editorFolder, CLEAR_VIEW_MARK);
   if (!existsSync(mark)) {
@@ -110,8 +68,36 @@ export function clearMarkedViewCache(editorFolder: string): void {
     try {
       rmSync(join(editorFolder, name), { recursive: true, force: true });
     } catch {
-      // Another editor still holds it: it stays, as before.
+      // Another editor is using it, so it stays.
     }
   }
   rmSync(mark, { force: true });
+}
+
+/** The size of a file, or of all that a folder has. What is missing or cannot be read counts for nothing. */
+export async function bytesOf(path: string): Promise<number> {
+  try {
+    const found = await lstat(path);
+    if (found.isDirectory()) {
+      return await bytesOfAll((await readdir(path)).map((name) => join(path, name)));
+    }
+    // A link to another place does not count.
+    return found.isFile() ? found.size : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function bytesOfAll(paths: readonly string[]): Promise<number> {
+  return (await Promise.all(paths.map(bytesOf))).reduce((sum, size) => sum + size, 0);
+}
+
+/** What a folder has under one of these names. A copy beside it, such as "asset-catalogue.json.bak", counts too. */
+async function namedIn(folder: string, names: readonly string[]): Promise<string[]> {
+  try {
+    const found = await readdir(folder);
+    return found.filter((entry) => names.some((name) => entry === name || entry.startsWith(`${name}.`))).map((entry) => join(folder, entry));
+  } catch {
+    return [];
+  }
 }

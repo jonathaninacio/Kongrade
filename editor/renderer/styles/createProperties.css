@@ -1,0 +1,449 @@
+/* The Properties of an element of the mod. */
+
+#create-details .pin-button {
+  position: absolute;
+  top: var(--space-10);
+  right: var(--space-12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  color: var(--muted);
+}
+
+#create-details .pin-button.pressed {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#create-details h2.pinnable {
+  padding-right: calc(var(--small-button) + var(--space-8));
+}
+
+/* The direction of a tunnel, in degrees. */
+#create-details .direction-input {
+  width: 7em;
+}
+
+/* The settings of a copy for the ground: the size of its cells, and how deep its rains dig. */
+#create-details .shown-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+
+#create-details :is(.dig-depth, .priority, .arc-height) {
+  width: 6em;
+}
+
+/* The flight of a barrel. Each row has a checkbox and its name. */
+#create-details .barrel-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+/* What a barrel shoots to. The list fills the row after the word. */
+#create-details .barrel-target {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-6);
+}
+
+#create-details .barrel-target select {
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-s);
+}
+
+/* What the choice above means. */
+#create-details .choice-help {
+  margin: 0 0 var(--space-10);
+  color: var(--text-soft);
+}
+
+/* The checkbox of the return camera is above the settings of this camera. */
+#create-details .barrel-check:has(#same-as-intro) {
+  margin-bottom: var(--space-10);
+}
+
+/* When the return camera shows the same view as the intro, the settings of the intro are shown in grey. */
+#create-details .same-as-intro {
+  opacity: var(--disabled-opacity);
+}
+
+#create-details .same-as-intro :disabled {
+  opacity: 1;
+}
+
+/*
+ * The mood of a World mood block: its profile, its preview, then one line for each setting. A line has a name, a colour
+ * or a slider, a value, and a button that puts back the value of the level.
+ */
+#create-details .mood-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-12);
+}
+
+#create-details .mood-settings-title {
+  color: var(--muted);
+}
+
+#create-details .mood-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+#create-details .mood-lines {
+  display: grid;
+  /*
+   * The column of the values has a fixed width, the one of the widest value ("5000 m"). Without it, the sliders would
+   * move when a value gets one more digit.
+   */
+  grid-template-columns: auto 1fr 7ch auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+#create-details .mood-line {
+  display: contents;
+}
+
+/* "No mist, no haze" is above the settings of the mist and of the haze. When it is ticked, both are greyed. */
+#create-details .mood-clear-air {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-8);
+  margin-top: var(--space-8);
+}
+
+#create-details .mood-clear-air .muted {
+  grid-column: 2;
+}
+
+/* "Not affected by rain" is the last line of the materials, under a thin line. Its help is below its name. */
+#create-details .rain-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-8);
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+
+#create-details .rain-choice .muted {
+  grid-column: 2;
+}
+
+#create-details .mood-line.disabled > * {
+  opacity: var(--disabled-opacity);
+}
+
+#create-details .mood-name {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-details .mood-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+#create-details .mood-inputs input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+#create-details .mood-inputs input[type="color"] {
+  flex: none;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: none;
+}
+
+#create-details .mood-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+#create-details .mood-reset {
+  padding: var(--space-2);
+}
+
+/*
+ * The settings of a custom rain. The columns of the names and of the values have a fixed width, so the sliders all
+ * start at the same place and never move when a value gets longer.
+ */
+#create-details .rain-lines {
+  display: grid;
+  grid-template-columns: minmax(10rem, auto) 1fr 7ch;
+  align-items: center;
+  /* The space between the controls of a panel (docs/DESIGN.md, "Spacing"). */
+  gap: var(--space-8);
+}
+
+#create-details .rain-line {
+  display: contents;
+}
+
+/* The forms of a block. Each tile has a picture and a name, and a row has four tiles. */
+#create-details .form-tiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+#create-details .form-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-6) var(--space-2) var(--space-4);
+  border-radius: var(--radius-m);
+  font-size: var(--text-xs);
+  color: var(--text-soft);
+}
+
+#create-details .form-tile svg {
+  color: var(--muted);
+}
+
+#create-details .form-tile[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#create-details .form-tile[aria-pressed="true"] svg {
+  color: var(--text);
+}
+
+#create-details .rain-name {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#create-details .rain-line input[type="range"],
+#create-details .rain-line select {
+  min-width: 0;
+  width: 100%;
+}
+
+#create-details .rain-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+#create-details .rain-number {
+  width: 9ch;
+}
+
+#create-details .rain-material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* A material of a piece: its square, its name, then the button that opens the material window. */
+#create-details .piece-material-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-2) var(--space-8);
+  text-align: left;
+}
+
+#create-details .piece-material-choice > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The picture of a material, when the button Render is on. It has the size and the frame of the coloured square that it
+ * replaces.
+ */
+.material-swatch-picture {
+  display: block;
+  overflow: hidden;
+}
+
+.piece-material-square {
+  display: contents;
+}
+
+.material-thumbnail,
+.material-sheet-picture {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: var(--soft);
+  border-radius: var(--radius-xs);
+}
+
+:is(.material-swatch-picture, .material-thumbnail, .material-sheet-picture) canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A choice in the Properties, such as the box A or B of a RecycleVoxel. */
+#create-details .choices {
+  margin-bottom: var(--space-8);
+}
+
+#create-details .rain-line .choices {
+  margin-bottom: 0;
+}
+
+/* The place, the turn and the size of a box of a RecycleVoxel. The three fields are side by side. */
+
+#create-details .vector-fields {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  margin-block: var(--space-2);
+}
+
+#create-details .vector-input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+
+#create-details .vector-letter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--muted);
+}
+
+/* The Properties of a camera: its name in the place of the title, the picture of what it shows, and its buttons. */
+#create-details .camera-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-right: calc(var(--small-button) + var(--space-8));
+  color: var(--muted);
+}
+
+#create-details .camera-title input {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-strong);
+}
+
+#create-details .camera-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-s);
+}
+
+#create-details .camera-buttons {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+#create-details .camera-buttons button {
+  flex: 1;
+}
+
+#create-details .camera-buttons button.pressed {
+  background: var(--pressed);
+}
+
+#create-details .camera-place {
+  display: block;
+}
+
+#create-details .camera-place .vector-fields {
+  margin: 0;
+}
+
+#create-details .camera-reach {
+  margin: var(--space-6) 0 0;
+}
+
+/* The selected copy. It looks like an element in the Properties of View. */
+#create-details {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+/*
+ * "Present in" has one box for each scenario of the map. A line under the name of the scenario says when it comes in
+ * the story.
+ */
+#create-details .mod-form .scenario-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+#create-details .mod-form .scenario-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-8);
+  align-items: start;
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+#create-details .mod-form .scenario-row input {
+  width: auto;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+#create-details .mod-form .scenario-row small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+/* "Takes away", in the Properties of a Dig block. The button opens a list, where each material has its picture. */
+.material-list-choice .piece-material-choice,
+.material-list-item {
+  display: flex;
+  align-items: center;
+  /* The space between an icon and its text (docs/DESIGN.md, "Spacing"). */
+  gap: var(--space-6);
+}

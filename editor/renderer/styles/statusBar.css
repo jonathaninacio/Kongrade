@@ -1,0 +1,80 @@
+/* The status bar at the bottom, and the loading bar. */
+
+
+#status-bar {
+  position: relative;
+  z-index: var(--layer-raised);
+  height: var(--status-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--text-s);
+  color: var(--muted);
+  background: var(--status);
+  border-top: 1px solid var(--line-strong);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The bar that shows how much of a map is loaded. */
+#load-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#load-progress[hidden] {
+  display: none;
+}
+
+#load-progress .track {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-xs);
+}
+
+#load-progress .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--accent);
+  border-radius: var(--radius-xs);
+  transition: width 0.2s;
+}
+
+/* While the file of the map is read, nothing can be counted. A short bar then slides from one side to the other. */
+#load-progress.waiting .fill {
+  width: 30%;
+  animation: load-waiting 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes load-waiting {
+  from {
+    left: 0;
+  }
+  to {
+    left: 70%;
+  }
+}
+
+#load-progress .percent {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Saved" shows for a moment after each save, by hand or by itself. */
+#status-text.saved {
+  color: var(--danger);
+  font-weight: var(--weight-strong);
+}
+
+#status-text {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

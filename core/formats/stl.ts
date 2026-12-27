@@ -1,21 +1,58 @@
 /**
- * STL, the plain 3D model format every modelling program writes: a list of triangles, nothing else (no materials, no
- * units). Two forms:
- *   - binary: an 80-byte header, the triangle count (uint32), then 50 bytes per triangle: its normal (3 float32), its
- *     three corners (9 float32), and a 2-byte attribute;
- *   - text: "solid <name>", then "facet normal … outer loop vertex x y z (×3) endloop endfacet" per triangle.
+ * Reads and writes STL files. An STL file is a 3D model made of triangles, without materials. All the programs that
+ * make 3D models can write one.
  *
- * Triangles are kept as one Float32Array, 9 numbers per triangle (x, y, z of each corner). The normals of the file are
- * not kept: what is inside is found from the triangles themselves (core/voxel/meshPiece.ts).
+ * There are two forms. The binary one has a header, the number of its triangles, then the triangles. The text one has a
+ * line "vertex x y z" for each corner.
+ *
+ * The triangles are a list of numbers, 9 for each one: X, Y and Z of its three corners. The file also has the direction
+ * that each triangle faces, but it is not read: the corners are enough to find it.
+ *
+ * The editor's window uses this file, so it imports nothing that needs Node.
  */
 
-/** The most triangles a model may have (a file from anyone must not fill the memory). */
-export const STL_MAX_TRIANGLES = 4_000_000;
+/** The most triangles that a model can have. A file can come from anyone, and it must not fill the memory. */
+const STL_MAX_TRIANGLES = 4_000_000;
 
-const HEADER_SIZE = 80;
-const RECORD_SIZE = 50;
+/** The binary form: the size of its header, then the places in a triangle. All the sizes are in bytes. */
+const HEADER = { size: 84, triangleCount: 80, textLength: 80 } as const;
+const TRIANGLE = { size: 50, direction: 0, corners: 12 } as const;
+const NUMBER_SIZE = 4;
+const NUMBERS_PER_TRIANGLE = 9;
+/** How much of a file is read to know if it is the text form. */
+const TEXT_START = 512;
+const VERTEX = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi;
 
-function checkCount(count: number): void {
+function viewOf(bytes: Uint8Array): DataView {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+function binarySize(triangleCount: number): number {
+  return HEADER.size + triangleCount * TRIANGLE.size;
+}
+
+export function readStl(bytes: Uint8Array): Float32Array {
+  const triangles = isTextForm(bytes) ? readTextForm(bytes) : readBinaryForm(bytes);
+  if (!triangles.every(Number.isFinite)) {
+    throw new Error("This STL file holds a corner that is not a number.");
+  }
+  return triangles;
+}
+
+/**
+ * The text form starts with "solid". But a binary header can also start with this word: the size of the file then tells
+ * which form it is.
+ */
+function isTextForm(bytes: Uint8Array): boolean {
+  const start = new TextDecoder("latin1").decode(bytes.subarray(0, TEXT_START));
+  if (!/^\s*solid/i.test(start) || !/facet/i.test(start)) {
+    return false;
+  }
+  const isBinary = bytes.length >= HEADER.size && bytes.length === binarySize(viewOf(bytes).getUint32(HEADER.triangleCount, true));
+  return !isBinary;
+}
+
+function checkTriangleCount(count: number): void {
   if (count === 0) {
     throw new Error("This STL file holds no triangle.");
   }
@@ -24,94 +61,59 @@ function checkCount(count: number): void {
   }
 }
 
-function checkFinite(triangles: Float32Array): Float32Array {
-  if (!triangles.every((value) => Number.isFinite(value))) {
-    throw new Error("This STL file holds a corner that is not a number.");
+function readTextForm(bytes: Uint8Array): Float32Array {
+  const corners = [...new TextDecoder("latin1").decode(bytes).matchAll(VERTEX)];
+  if (corners.length % 3 !== 0) {
+    throw new Error("This text STL file has a triangle without its three corners.");
+  }
+  checkTriangleCount(corners.length / 3);
+  return Float32Array.from(corners.flatMap(([, x, y, z]) => [Number(x), Number(y), Number(z)]));
+}
+
+function readBinaryForm(bytes: Uint8Array): Float32Array {
+  if (bytes.length < HEADER.size) {
+    throw new Error("This is not an STL file: it is too short.");
+  }
+  const view = viewOf(bytes);
+  const count = view.getUint32(HEADER.triangleCount, true);
+  checkTriangleCount(count);
+  if (bytes.length < binarySize(count)) {
+    throw new Error(`This STL file says it holds ${count} triangles, but it is too short for them.`);
+  }
+  const triangles = new Float32Array(count * NUMBERS_PER_TRIANGLE);
+  for (let index = 0; index < triangles.length; index++) {
+    const corners = binarySize(Math.floor(index / NUMBERS_PER_TRIANGLE)) + TRIANGLE.corners;
+    triangles[index] = view.getFloat32(corners + NUMBER_SIZE * (index % NUMBERS_PER_TRIANGLE), true);
   }
   return triangles;
 }
 
-/** Whether the bytes are a text STL ("solid", then a "facet" soon after; a binary file may also begin with "solid"). */
-function isTextStl(bytes: Uint8Array): boolean {
-  const head = new TextDecoder("latin1").decode(bytes.subarray(0, Math.min(bytes.length, 512)));
-  if (!/^\s*solid/i.test(head) || !/facet/i.test(head)) {
-    return false;
-  }
-  // A binary file whose header says "solid": its size gives it away.
-  if (bytes.length >= HEADER_SIZE + 4) {
-    const count = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(HEADER_SIZE, true);
-    if (bytes.length === HEADER_SIZE + 4 + count * RECORD_SIZE) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** Reads the triangles of an STL file, binary or text. */
-export function readStl(bytes: Uint8Array): Float32Array {
-  if (isTextStl(bytes)) {
-    const text = new TextDecoder("latin1").decode(bytes);
-    const corners = [...text.matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi)];
-    if (corners.length % 3 !== 0) {
-      throw new Error("This text STL file has a triangle without its three corners.");
-    }
-    checkCount(corners.length / 3);
-    const triangles = new Float32Array(corners.length * 3);
-    corners.forEach((corner, index) => {
-      triangles[index * 3] = Number(corner[1]);
-      triangles[index * 3 + 1] = Number(corner[2]);
-      triangles[index * 3 + 2] = Number(corner[3]);
-    });
-    return checkFinite(triangles);
-  }
-  if (bytes.length < HEADER_SIZE + 4) {
-    throw new Error("This is not an STL file: it is too short.");
-  }
-  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const count = data.getUint32(HEADER_SIZE, true);
-  checkCount(count);
-  if (bytes.length < HEADER_SIZE + 4 + count * RECORD_SIZE) {
-    throw new Error(`This STL file says it holds ${count} triangles, but it is too short for them.`);
-  }
-  const triangles = new Float32Array(count * 9);
-  for (let triangle = 0; triangle < count; triangle++) {
-    const at = HEADER_SIZE + 4 + triangle * RECORD_SIZE + 12;
-    for (let value = 0; value < 9; value++) {
-      triangles[triangle * 9 + value] = data.getFloat32(at + value * 4, true);
-    }
-  }
-  return checkFinite(triangles);
-}
-
-/** Writes triangles as a binary STL (each normal computed from its corners). */
+/** Writes the binary form. `header` is a text at the start of the file, that programs can show. */
 export function writeStl(triangles: Float32Array, header = "Kongrade Editor"): Uint8Array {
-  if (triangles.length % 9 !== 0) {
+  if (triangles.length % NUMBERS_PER_TRIANGLE !== 0) {
     throw new Error("Triangles are 9 numbers each.");
   }
-  const count = triangles.length / 9;
-  const bytes = new Uint8Array(HEADER_SIZE + 4 + count * RECORD_SIZE);
-  bytes.set(new TextEncoder().encode(header.slice(0, HEADER_SIZE)));
-  const data = new DataView(bytes.buffer);
-  data.setUint32(HEADER_SIZE, count, true);
-  for (let triangle = 0; triangle < count; triangle++) {
-    const t = triangles.subarray(triangle * 9, triangle * 9 + 9);
-    const ux = (t[3] ?? 0) - (t[0] ?? 0);
-    const uy = (t[4] ?? 0) - (t[1] ?? 0);
-    const uz = (t[5] ?? 0) - (t[2] ?? 0);
-    const vx = (t[6] ?? 0) - (t[0] ?? 0);
-    const vy = (t[7] ?? 0) - (t[1] ?? 0);
-    const vz = (t[8] ?? 0) - (t[2] ?? 0);
-    let nx = uy * vz - uz * vy;
-    let ny = uz * vx - ux * vz;
-    let nz = ux * vy - uy * vx;
-    const length = Math.hypot(nx, ny, nz);
-    if (length > 0) {
-      nx /= length;
-      ny /= length;
-      nz /= length;
-    }
-    const at = HEADER_SIZE + 4 + triangle * RECORD_SIZE;
-    [nx, ny, nz, ...t].forEach((value, index) => data.setFloat32(at + index * 4, value, true));
+  const count = triangles.length / NUMBERS_PER_TRIANGLE;
+  const bytes = new Uint8Array(binarySize(count));
+  bytes.set(new TextEncoder().encode(header.slice(0, HEADER.textLength)));
+  const view = viewOf(bytes);
+  view.setUint32(HEADER.triangleCount, count, true);
+  const writeNumbers = (place: number, numbers: Iterable<number>): void => {
+    [...numbers].forEach((number, index) => view.setFloat32(place + NUMBER_SIZE * index, number, true));
+  };
+  for (let index = 0; index < count; index++) {
+    const corners = triangles.subarray(index * NUMBERS_PER_TRIANGLE, (index + 1) * NUMBERS_PER_TRIANGLE);
+    writeNumbers(binarySize(index) + TRIANGLE.direction, directionOf(corners));
+    writeNumbers(binarySize(index) + TRIANGLE.corners, corners);
   }
   return bytes;
+}
+
+/** The direction that a triangle faces, with a length of 1. It is 0 for a triangle whose corners are on one line. */
+function directionOf([ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0, cx = 0, cy = 0, cz = 0]: Iterable<number>): readonly number[] {
+  const [ux, uy, uz] = [bx - ax, by - ay, bz - az];
+  const [vx, vy, vz] = [cx - ax, cy - ay, cz - az];
+  const direction = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const length = Math.hypot(...direction);
+  return length > 0 ? direction.map((number) => number / length) : direction;
 }

@@ -1,6 +1,8 @@
 /**
- * The start of the installed program, one for both apps: Kongrade Editor, or Kongrade Patcher with "--patcher" (its
- * shortcut gives it). One program and one Electron on the disk for two apps (docs/DEVELOPER.md "The installer").
+ * Starts the installed program. The two apps share it, so that Electron is only once on the disk
+ * (docs/developer/packaging.md).
+ *
+ * It opens Kongrade Editor, or Kongrade Patcher with "--patcher". The shortcut of the patcher gives this word.
  */
 
 if (process.argv.includes("--patcher")) {

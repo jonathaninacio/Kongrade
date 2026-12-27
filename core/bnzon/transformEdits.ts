@@ -1,112 +1,125 @@
 /**
- * Writing the moves of the editor (move, turn, stretch) into a creation's .bnzon text: each changed axis of an element's
- * Translate, Rotate or Scale is one "setField" operation for the scenario shown, at the end of the operations. An
- * element moved again changes the value of its operation (its "expected", the value before the first move, stays); an
- * element moved back to where it was loses its operation. Like the details (patchHeader.ts), only the operations
- * concerned are rewritten: the rest of the file stays as its author wrote it. The result is checked.
+ * Writes the moves of the editor into the text of a patch.
  *
- * It works the same for an element of the game and for one the creation adds: the operations run in order, so a
- * "setField" at the end finds the added element (its Id is computed from its seed).
+ * Moving, turning or stretching an element changes numbers of the game: its place, its turn or its size along X, Y or
+ * Z. Each number changed is one "setField" operation, for the scenario shown, at the end of the patch's operations. It
+ * works the same for an object of the game and for one that the mod adds: the operations run in order, so the object is
+ * there
+ * when its "setField" comes.
+ *
+ * An element moved a second time changes the operation it already has. An element moved back to where it was loses it.
+ * The other operations stay exactly as their author wrote them.
  */
 
+import { isJsonList, isJsonObject, type JsonObject, type JsonValue, parseJson } from "../formats/json.ts";
+import { elementsOf, indentAt, membersOf, newlineOf, type TextRange } from "../formats/jsonText.ts";
 import { parseBnzon } from "./parseBnzon.ts";
 import type { TransformEdit } from "./transformEdit.ts";
 
-export { AXES, TRANSFORM_FIELDS, type Axis, type TransformEdit, type TransformField } from "./transformEdit.ts";
+/** A 32-bit float never needs more digits than this to be written. */
+const FLOAT32_DIGITS_MAX = 9;
 
-/** The shortest decimal text that is the same 32-bit float (the game keeps these values as 32-bit floats). */
+/** The shortest text for a number, as the game keeps it: on 32 bits. */
 export function float32Text(value: number): string {
   const wanted = Math.fround(value);
-  for (let digits = 1; digits <= 9; digits++) {
+  for (let digits = 1; digits < FLOAT32_DIGITS_MAX; digits++) {
     const text = String(Number(wanted.toPrecision(digits)));
     if (Math.fround(Number(text)) === wanted) {
       return text;
     }
   }
-  return String(wanted);
+  return String(Number(wanted.toPrecision(FLOAT32_DIGITS_MAX)));
 }
 
-/** Skips a JSON value from `index`; returns the index just after it. */
-function endOfValue(text: string, index: number): number {
-  let depth = 0;
-  let position = index;
-  while (position < text.length) {
-    const character = text[position];
-    if (character === '"') {
-      position++;
-      while (position < text.length && text[position] !== '"') {
-        position += text[position] === "\\" ? 2 : 1;
-      }
-      position++;
-      if (depth === 0) {
-        return position;
-      }
-      continue;
-    }
-    if (character === "{" || character === "[") {
-      depth++;
-    } else if (character === "}" || character === "]") {
-      if (depth === 0) {
-        return position;
-      }
-      depth--;
-      if (depth === 0) {
-        return position + 1;
-      }
-    } else if (depth === 0 && (character === "," || /\s/.test(character ?? ""))) {
-      return position;
-    }
-    position++;
+/** The operations of a patch: their values, and where they are in the text. */
+interface OperationList {
+  readonly range: TextRange;
+  readonly values: readonly JsonValue[];
+  readonly elements: readonly TextRange[];
+}
+
+/** How the text is laid out: its line break, the indentation of an operation, and the one of a key inside it. */
+interface Layout {
+  readonly newline: string;
+  readonly listIndent: string;
+  readonly indent: string;
+  readonly keyIndent: string;
+}
+
+/** Writes these moves into the text of a patch. A change that would make a patch that cannot be read is refused. */
+export function withTransformEdits(text: string, edits: readonly TransformEdit[]): string {
+  if (edits.length === 0) {
+    return text;
   }
-  return position;
-}
-
-function skipSpace(text: string, index: number): number {
-  let position = index;
-  while (position < text.length && /\s/.test(text[position] ?? "")) {
-    position++;
-  }
-  return position;
-}
-
-/** The text range of the "operations" array of the top-level object, and the range of each of its elements. */
-function operationRanges(text: string): { open: number; close: number; elements: { start: number; end: number }[] } {
-  let index = skipSpace(text, text.indexOf("{") + 1);
-  while (text[index] === '"') {
-    const keyEnd = endOfValue(text, index);
-    const key = JSON.parse(text.slice(index, keyEnd)) as string;
-    const valueStart = skipSpace(text, skipSpace(text, keyEnd) + 1);
-    const valueEnd = endOfValue(text, valueStart);
-    if (key === "operations" && text[valueStart] === "[") {
-      const elements: { start: number; end: number }[] = [];
-      let position = skipSpace(text, valueStart + 1);
-      while (text[position] !== "]" && position < valueEnd) {
-        const end = endOfValue(text, position);
-        elements.push({ start: position, end });
-        position = skipSpace(text, end);
-        if (text[position] === ",") {
-          position = skipSpace(text, position + 1);
-        }
-      }
-      return { open: valueStart, close: valueEnd - 1, elements };
-    }
-    index = skipSpace(text, valueEnd);
-    if (text[index] === ",") {
-      index = skipSpace(text, index + 1);
+  const operations = operationsOf(text);
+  const layout = layoutOf(text, operations);
+  const written = operations.elements.map((range) => text.slice(range.start, range.end));
+  // An operation taken out is `null` until the end, so that the others keep their number.
+  const kept: (string | null)[] = [...written];
+  for (const edit of edits) {
+    const position = operations.values.findIndex((operation) => isOperationOf(operation, edit));
+    const expected = expectedOf(operations.values[position]) ?? edit.expected;
+    const isBack = Math.fround(expected) === Math.fround(edit.value);
+    const operation = isBack ? null : operationText(edit, expected, layout);
+    if (position >= 0) {
+      kept[position] = operation;
+    } else {
+      kept.push(operation);
     }
   }
-  throw new Error('This .bnzon file has no "operations" list.');
+  const lines = kept.filter((operation) => operation !== null).map((operation) => layout.indent + operation);
+  const list = lines.length === 0 ? "[]" : `[${layout.newline}${lines.join(`,${layout.newline}`)}${layout.newline}${layout.listIndent}]`;
+  const result = text.slice(0, operations.range.start) + list + text.slice(operations.range.end);
+  parseBnzon(result);
+  return result;
 }
 
-/** The indentation of the line that holds `index`. */
-function indentAt(text: string, index: number): string {
-  const lineStart = text.lastIndexOf("\n", index - 1) + 1;
-  return /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "";
+function operationsOf(text: string): OperationList {
+  const patch = parseJson(text);
+  const values = isJsonObject(patch) ? patch["operations"] : undefined;
+  const range = membersOf(text).get("operations")?.value;
+  if (!isJsonList(values) || range === undefined) {
+    throw new Error('This .bnzon file has no "operations" list.');
+  }
+  return { range, values, elements: elementsOf(text, range) };
 }
 
-/** One "setField" operation, written as the examples are: one key per line, the values on one line. */
-function operationText(edit: TransformEdit, expected: number, indent: string, unit: string, newline: string): string {
-  const inner = indent + unit;
+/** The layout of the operations that the text already has. Without any, each level is two spaces further. */
+function layoutOf(text: string, operations: OperationList): Layout {
+  const listIndent = indentAt(text, operations.range.end - 1);
+  const [first] = operations.elements;
+  const indent = first === undefined ? `${listIndent}  ` : indentAt(text, first.start);
+  const step = indent.length > listIndent.length ? indent.slice(listIndent.length) : "  ";
+  return { newline: newlineOf(text), listIndent, indent, keyIndent: indent + step };
+}
+
+/** Whether an operation of the patch is the one that the editor wrote for this number of this element. */
+function isOperationOf(operation: JsonValue, edit: TransformEdit): operation is JsonObject {
+  if (!isJsonObject(operation)) {
+    return false;
+  }
+  const scenarios = operation["scenarios"];
+  return (
+    operation["operation"] === "setField" &&
+    operation["map"] === edit.map &&
+    operation["list"] === edit.list &&
+    operation["objectId"] === edit.objectId &&
+    operation["field"] === `${edit.field}.${edit.axis}` &&
+    isJsonList(scenarios) &&
+    scenarios.length === 1 &&
+    scenarios[0] === edit.scenario
+  );
+}
+
+/** The number that an operation expects to find in the game: the one from before the first move. */
+function expectedOf(operation: JsonValue | undefined): number | undefined {
+  const expected = isJsonObject(operation) ? operation["expected"] : undefined;
+  const value = isJsonObject(expected) ? expected["$f32"] : undefined;
+  return typeof value === "number" ? value : undefined;
+}
+
+/** The operation of a move, with one key per line. */
+function operationText(edit: TransformEdit, expected: number, layout: Layout): string {
   const lines = [
     `"operation": "setField"`,
     `"map": ${JSON.stringify(edit.map)}`,
@@ -116,79 +129,6 @@ function operationText(edit: TransformEdit, expected: number, indent: string, un
     `"field": "${edit.field}.${edit.axis}"`,
     `"expected": { "$f32": ${float32Text(expected)} }`,
     `"value": { "$f32": ${float32Text(edit.value)} }`,
-  ];
-  return `{${newline}${lines.map((line) => inner + line).join(`,${newline}`)}${newline}${indent}}`;
-}
-
-/** Whether an operation of the file is the editor's operation for this axis of this element in this scenario. */
-function isOperationOf(operation: unknown, edit: TransformEdit): boolean {
-  if (typeof operation !== "object" || operation === null) {
-    return false;
-  }
-  const entry = operation as Record<string, unknown>;
-  const scenarios = entry["scenarios"];
-  return (
-    entry["operation"] === "setField" &&
-    entry["map"] === edit.map &&
-    entry["list"] === edit.list &&
-    entry["objectId"] === edit.objectId &&
-    entry["field"] === `${edit.field}.${edit.axis}` &&
-    Array.isArray(scenarios) &&
-    scenarios.length === 1 &&
-    scenarios[0] === edit.scenario
-  );
-}
-
-/** The value of an operation's "expected" when it is a 32-bit float ({ "$f32": n }). */
-function expectedOf(operation: unknown): number | null {
-  const expected = (operation as Record<string, unknown>)["expected"];
-  if (typeof expected === "object" && expected !== null) {
-    const value = (expected as Record<string, unknown>)["$f32"];
-    return typeof value === "number" ? value : null;
-  }
-  return null;
-}
-
-/** The .bnzon text with these moves written in. */
-export function withTransformEdits(text: string, edits: readonly TransformEdit[]): string {
-  if (edits.length === 0) {
-    return text;
-  }
-  const newline = text.includes("\r\n") ? "\r\n" : "\n";
-  const operations = (JSON.parse(text) as { operations?: unknown[] }).operations ?? [];
-  const ranges = operationRanges(text);
-  const outerIndent = indentAt(text, ranges.close);
-  const firstElement = ranges.elements[0];
-  const indent = firstElement !== undefined ? indentAt(text, firstElement.start) : `${outerIndent}  `;
-  const unit = indent.length > outerIndent.length ? indent.slice(outerIndent.length) : "  ";
-  // Operations already in the file: their new text, or null to take them out.
-  const replaced = new Map<number, string | null>();
-  const added: string[] = [];
-  for (const edit of edits) {
-    const position = operations.findIndex((operation) => isOperationOf(operation, edit));
-    const expected = position >= 0 ? (expectedOf(operations[position]) ?? edit.expected) : edit.expected;
-    const unchanged = Math.fround(expected) === Math.fround(edit.value);
-    if (position >= 0) {
-      replaced.set(position, unchanged ? null : operationText(edit, expected, indent, unit, newline));
-    } else if (!unchanged) {
-      added.push(operationText(edit, expected, indent, unit, newline));
-    }
-  }
-  // The kept operations, in their order, as text (unchanged ones exactly as written), then the new ones.
-  const pieces: string[] = [];
-  ranges.elements.forEach((range, position) => {
-    const replacement = replaced.get(position);
-    if (replacement === undefined) {
-      pieces.push(text.slice(range.start, range.end));
-    } else if (replacement !== null) {
-      pieces.push(replacement);
-    }
-  });
-  pieces.push(...added);
-  // Between the brackets: the elements one per line, as the file had them (or empty).
-  const body = pieces.length === 0 ? "" : `${newline}${pieces.map((piece) => indent + piece).join(`,${newline}`)}${newline}${outerIndent}`;
-  // Leading spaces of each kept piece are in `indent` already; the slice starts at the element itself.
-  const result = text.slice(0, ranges.open + 1) + body + text.slice(ranges.close);
-  parseBnzon(result);
-  return result;
+  ].map((line) => layout.keyIndent + line);
+  return `{${layout.newline}${lines.join(`,${layout.newline}`)}${layout.newline}${layout.indent}}`;
 }

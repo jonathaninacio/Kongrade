@@ -1,0 +1,212 @@
+/* The window where a material is chosen. */
+
+/*
+ * The window of the materials. The map is at the top, the materials are on the left by type, and the facts of the
+ * chosen one are on the right.
+ */
+.material-dialog {
+  background: var(--panel);
+  width: min(920px, calc(100vw - 64px));
+  height: min(640px, calc(100vh - 64px));
+}
+
+.material-world {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+}
+
+.material-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 280px;
+  gap: var(--space-16);
+  min-height: 0;
+}
+
+.material-grid {
+  overflow-y: auto;
+  padding-right: var(--space-8);
+}
+
+.material-grid h4,
+.material-sheet h4,
+.material-facts h4 {
+  margin: var(--space-12) 0 var(--space-6);
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  color: var(--text-soft);
+}
+
+.material-grid h4:first-child {
+  margin-top: 0;
+}
+
+.material-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--space-6);
+}
+
+.material-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  font-size: var(--text-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+}
+
+.material-cell {
+  position: relative;
+}
+
+/* The green tag "Edible", after the name of a material. It looks like the tag "Installed" of the patcher. */
+.edible-mark {
+  flex: none;
+  display: inline-block;
+  margin-left: var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--success-soft);
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* The tag of a material that DK does not eat. It looks like the tag "Not installed" of the patcher. */
+.edible-mark.no {
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.edible-mark[hidden] {
+  display: none;
+}
+
+/* Keeps the place of a tag that shows only when the palettes of the game are read. */
+.edible-holder {
+  display: contents;
+}
+
+/* In this window, it is over the top right corner of the picture. */
+.material-cell .edible-mark {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  margin-left: 0;
+}
+
+.material-cell.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.material-thumbnail {
+  width: 56px;
+  height: 56px;
+}
+
+.material-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.material-sheet {
+  overflow-y: auto;
+  padding-left: var(--space-16);
+  border-left: 1px solid var(--line);
+}
+
+.material-sheet h3 {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-xl);
+}
+
+.material-sheet-picture {
+  width: 128px;
+  height: 128px;
+  margin-bottom: var(--space-12);
+}
+
+.material-sheet dl,
+.material-facts dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+
+.material-sheet dt,
+.material-facts dt {
+  color: var(--muted);
+}
+
+.material-sheet dd,
+.material-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The facts of a material, in the Properties and on the Import page. They unfold under the row of the material, and are
+ * smaller than in the window.
+ */
+.material-info {
+  margin: var(--space-4) 0 var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--soft);
+  font-size: var(--text-s);
+}
+
+.material-info > summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-weight: var(--weight-strong);
+}
+
+.material-info[hidden] {
+  display: none;
+}
+
+.material-info .material-facts {
+  margin-top: var(--space-6);
+}
+
+.material-info .material-facts h4 {
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: var(--text-s);
+}
+
+/* The square of a colour, before its name. */
+.material-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
+.material-sheet p {
+  margin: 0;
+}
+
+.material-warning {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.material-warning:empty {
+  display: none;
+}

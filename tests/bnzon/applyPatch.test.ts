@@ -1,19 +1,18 @@
 /**
- * The patcher on small invented maps (no game files): each operation does what it says, checks what it must check,
- * and never changes the maps it read.
+ * The patcher, on small invented maps. Each operation does what it says, checks what it must, and never changes the
+ * maps that it read.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { applyBnzonPatch } from "../../core/bnzon/applyPatch.ts";
 import { decodeTaggedValue, encodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
-import { writeSarc } from "../../core/formats/sarc.ts";
-import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
 import { isBymlArray } from "../../core/formats/byml/bymlTypes.ts";
+import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
+import { writeSarc } from "../../core/formats/sarc.ts";
+import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
 import { countAt, valueAt } from "../support/bymlQuery.ts";
 import { hashFrom, inventedMapJson, inventedSource, patchWith, scenariosOf } from "../support/inventedMaps.ts";
-import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
-
 
 test("setField changes the field in every scenario, when the old value is the expected one", () => {
   const source = inventedSource({ Race: inventedMapJson() });

@@ -1,14 +1,15 @@
 /**
- * The decor the game puts on a material (core/voxel/materialDecor.ts): placements made by hand, then, with the user's
- * game, the grass a race's rain paints (Grass050), which has no "DynamicSetting".
+ * The decor that the game puts on a material (core/voxel/decor/decorSettings.ts).
+ * The first tests use places that are made by hand. The last ones use the grass that a rain of the Rhinodrome paints
+ * ("Grass050"), which has no "DynamicSetting".
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { decodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
-import { decorOf, readDecorPlacement, readDecorPlacements } from "../../core/voxel/materialDecor.ts";
-import { decorInArea, placedDecorOf, placedDecorPath } from "../../core/voxel/placedDecor.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { decorOf, readDecorPlacement, readDecorPlacements } from "../../core/voxel/decor/decorSettings.ts";
+import { decorInArea, placedDecorOf, placedDecorPath } from "../../core/voxel/decor/placedDecor.ts";
+import { testOnGame, testsOnGame } from "../support/gameFiles.ts";
 
 const model = (name: string): string => `Work/ClusteredRendering/ModelSettings/${name}.al__ClusteredRendering__ModelSettings.gyml`;
 const material = (name: string): string => `Work/Voxel/VoxelMaterial/${name}.al__VoxelMaterial.gyml`;
@@ -56,12 +57,9 @@ test("a material's decor: the placements naming it, as their own material or ano
   assert.deepEqual(decorOf(placements, "Rock131").placements, []);
 });
 
-const configured = openConfiguredRomfs();
-if ("skipReason" in configured) {
-  test("the decor of the game's materials", { skip: configured.skipReason }, () => {});
-} else {
+testsOnGame("the decor of the game's materials", ({ romfs }) => {
   test("the decor of the game's materials: Grass050 has static decor only, Soil051 dynamic decor too", () => {
-    const placements = readDecorPlacements(configured.romfs);
+    const placements = readDecorPlacements(romfs);
     assert.equal(placements.length, 203);
     assert.equal(placements.filter((placement) => placement.growing !== null).length, 70);
     const grass = decorOf(placements, "Grass050");
@@ -72,34 +70,39 @@ if ("skipReason" in configured) {
     assert.equal(soil?.growing?.most, 30);
     assert.equal(soil?.growing?.models[0]?.name, "ArenaLevelSurfaceObj00");
   });
-}
+});
 
 test("decor placed ahead in an area: a box 10 × Scale centred and turned, a cylinder standing on its Translate", () => {
   const decor = {
     models: ["Tuft", "Pebble"],
     modelOf: Uint16Array.from([0, 0, 1, 0]),
-    // Inside the box, inside, inside, outside (11 m along X).
+    // The first three points are in the box. The last one is outside, 11 m along X.
     positions: Float32Array.from([0, 0, 0, 4, 9, 4, -4, -9, -4, 11, 0, 0]),
   };
   assert.deepEqual(decorInArea(decor, { model: "AreaCubeCenter", center: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 2, 1] }), [
     { model: "Tuft", count: 2 },
     { model: "Pebble", count: 1 },
   ]);
-  // Turned a quarter around Y, the box 2.2 long along X reaches 11 m along Z, not X.
-  assert.deepEqual(decorInArea(decor, { model: "AreaCubeCenter", center: [0, 0, 0], rotation: [0, 90, 0], scale: [2.2, 2, 0.1] }), [{ model: "Tuft", count: 1 }]);
-  // A cylinder stands on its Translate: what is under it is out, and (4, 9, 4) is outside its circle of 5 m; 3 m wider, in.
+  // The box is 2.2 long on X. After a quarter turn around Y, it goes to 11 m along Z, and not along X.
+  assert.deepEqual(
+    decorInArea(decor, { model: "AreaCubeCenter", center: [0, 0, 0], rotation: [0, 90, 0], scale: [2.2, 2, 0.1] }),
+    [{ model: "Tuft", count: 1 }],
+  );
+  // A cylinder stands on its position, so what is under it is outside. (4, 9, 4) is out of its circle of 5 m, and
+  // inside when the circle has 3 m more.
   assert.deepEqual(decorInArea(decor, { model: "AreaCylinderBase", center: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }), [{ model: "Tuft", count: 1 }]);
-  assert.deepEqual(decorInArea(decor, { model: "AreaCylinderBase", center: [0, 0, 0], rotation: [0, 0, 0], scale: [1.6, 1, 1.6] }), [{ model: "Tuft", count: 2 }]);
+  assert.deepEqual(
+    decorInArea(decor, { model: "AreaCylinderBase", center: [0, 0, 0], rotation: [0, 0, 0], scale: [1.6, 1, 1.6] }),
+    [{ model: "Tuft", count: 2 }],
+  );
   assert.equal(placedDecorPath("RaceLevelStage", 3), "ClusteredRendering/StageData/RaceLevelStage/RaceLevelStageScenario03.ProceduralPlacement.byml");
 });
 
-if (!("skipReason" in configured)) {
-  test("decor placed ahead in the rhinodrome under its two grass rains (54997366, 62592499), scenario 1", () => {
-    const decor = placedDecorOf(configured.romfs, "RaceLevelStage", 1);
-    assert.ok(decor !== null);
-    const total = (area: Parameters<typeof decorInArea>[1]): number => decorInArea(decor, area).reduce((sum, { count }) => sum + count, 0);
-    assert.equal(total({ model: "AreaCubeCenter", center: [304.80487, 92.1213, 299.896], rotation: [-180, -57.31404, -180], scale: [12, 2, 12] }), 591);
-    assert.equal(total({ model: "AreaCubeCenter", center: [284.3623, 41.7, -14.88405], rotation: [-180, 74.2, -180], scale: [19, 1, 24] }), 1045);
-    assert.equal(placedDecorOf(configured.romfs, "NoSuchStage", 1), null);
-  });
-}
+testOnGame("decor placed ahead in the rhinodrome under its two grass rains (54997366, 62592499), scenario 1", ({ romfs }) => {
+  const decor = placedDecorOf(romfs, "RaceLevelStage", 1);
+  assert.ok(decor !== null);
+  const total = (area: Parameters<typeof decorInArea>[1]): number => decorInArea(decor, area).reduce((sum, { count }) => sum + count, 0);
+  assert.equal(total({ model: "AreaCubeCenter", center: [304.80487, 92.1213, 299.896], rotation: [-180, -57.31404, -180], scale: [12, 2, 12] }), 591);
+  assert.equal(total({ model: "AreaCubeCenter", center: [284.3623, 41.7, -14.88405], rotation: [-180, 74.2, -180], scale: [19, 1, 24] }), 1045);
+  assert.equal(placedDecorOf(romfs, "NoSuchStage", 1), null);
+});

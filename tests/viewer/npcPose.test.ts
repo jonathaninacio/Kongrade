@@ -1,22 +1,29 @@
 /**
- * An NPC's pose: the first frame of the skeletal animations of a BFRES file (core/formats/bfres.ts) on a file made by
- * hand, the bones moved by it (editor/viewer/npcPose.ts), the picture's projection, and,
- * with the user's game, the miner monkeys' waits.
+ * Checks the pose of a character: the reading of an animation, the bones that it moves, and their picture. The last
+ * tests read the miner monkeys of the game.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { bonePoseAt, curveValueAt, readSkeletalAnimationPoses, readSkeletalAnimations, type BfresBone, type BfresSkeleton } from "../../core/formats/bfres.ts";
-import { findGameInstallFolder } from "../../core/game/gameInstallation.ts";
-import { findWaitLists, nsoDataSegment } from "../../core/game/npcWaitLists.ts";
-import { animationMotion, firstWaitAnimation, npcPose, posedBones } from "../../editor/viewer/npcPose.ts";
-import { projectBones } from "../../editor/viewer/poseProjection.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { join } from "node:path";
+import { test } from "node:test";
+import { curveValueAt } from "../../core/formats/bfres/animationCurves.ts";
+import type { BfresBone, BfresSkeleton } from "../../core/formats/bfres/modelTypes.ts";
+import { type BfresBonePose, bonePoseAt, readSkeletalAnimations } from "../../core/formats/bfres/skeletalAnimations.ts";
+import { nsoDataSegment } from "../../core/formats/nsoProgram.ts";
+import { findWaitLists } from "../../core/game/npcWaitLists.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { firstWaitAnimation, npcPose } from "../../editor/viewer/gameModels/npcPose.ts";
+import type { NpcPoseData } from "../../editor/viewer/gameModels/npcPoseData.ts";
+import { animationMotion, posedBones } from "../../editor/viewer/gameModels/skeletonMotion.ts";
+import { projectBones } from "../../editor/viewer/screen/poseProjection.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
+import { present } from "../support/present.ts";
 
-/** A BFRES file with one euler animation "Sit" (60 frames): "Hip" turned and moved, "Leg" scaled. */
+/**
+ * A BFRES file with one animation, "Sit", of 60 frames. Its turns are three angles. "Hip" turns and moves, and "Leg" is
+ * stretched.
+ */
 function animationFile(): Uint8Array {
   const bytes = new Uint8Array(0x500);
   const view = new DataView(bytes.buffer);
@@ -36,7 +43,7 @@ function animationFile(): Uint8Array {
   view.setUint32(0x140, 60, true);
   view.setUint16(0x14c, 2, true);
   name(0x200, "Sit");
-  // Bone 1: "Hip", a rotation then a translation; bone 2: "Leg", a scale.
+  // Bone 1 is "Hip", with a turn then a move. Bone 2 is "Leg", with a stretch.
   offset(0x160, 0x210);
   offset(0x170, 0x300);
   view.setUint32(0x188, 0x10 | 0x20, true);
@@ -47,7 +54,8 @@ function animationFile(): Uint8Array {
   name(0x220, "Leg");
   floats(0x300, [0, Math.PI / 2, 0, 1, 0, 0.5, 0]);
   floats(0x340, [2, 2, 2]);
-  // Curves. "Hip": its height (target 20), quantized: 16-bit keys, 8-bit frames times 2 (0, 60), from 0.5 to 1.
+  // The curve of the height of "Hip" (target 20). Its keys are whole numbers of 16 bits, which go from 0.5 to 1. Its
+  // frames are numbers of 8 bits, times 2: 0 and 60.
   offset(0x168, 0x380);
   bytes[0x160 + 0x2e] = 1;
   offset(0x380, 0x3c0);
@@ -62,8 +70,8 @@ function animationFile(): Uint8Array {
   view.setUint16(0x3da, 0, true);
   view.setUint16(0x3dc, 500, true);
   view.setUint16(0x3de, 0, true);
-  // "Leg": its scale X (target 4) in floats, frames 0 and 10, 2 then 3, a slope of 0.1 at first; then a curve of a
-  // kind not understood (bits 4-6), left out.
+  // The stretch of "Leg" along X goes from 2 at the frame 0 to 3 at the frame 10, with a slope of 0.1 at first. The
+  // next curve is of an unknown kind, so it is left out.
   offset(0x1a0, 0x400);
   bytes[0x198 + 0x2e] = 2;
   offset(0x400, 0x470);
@@ -78,15 +86,16 @@ function animationFile(): Uint8Array {
 }
 
 test("the first frame of a file's skeletal animations: the values each bone has", () => {
-  const [pose] = readSkeletalAnimationPoses(animationFile());
+  const [pose] = readSkeletalAnimations(animationFile());
   assert.equal(pose?.name, "Sit");
   assert.equal(pose?.frameCount, 60);
   assert.equal(pose?.rotation, "euler");
-  assert.deepEqual(pose?.bones[0], { name: "Hip", scale: null, rotation: [0, Math.fround(Math.PI / 2), 0, 1], translation: [0, 0.5, 0] });
-  assert.deepEqual(pose?.bones[1], { name: "Leg", scale: [2, 2, 2], rotation: null, translation: null });
+  const [hip, leg] = (pose?.bones ?? []).map(({ curves: _, ...firstFrame }) => firstFrame);
+  assert.deepEqual(hip, { name: "Hip", scale: null, rotation: [0, Math.fround(Math.PI / 2), 0, 1], translation: [0, 0.5, 0] });
+  assert.deepEqual(leg, { name: "Leg", scale: [2, 2, 2], rotation: null, translation: null });
 });
 
-function bone(name: string, parentIndex: number, translation: [number, number, number]): BfresBone {
+function bone(name: string, parentIndex: number, translation: Vector3): BfresBone {
   return { name, parentIndex, smoothMatrixIndex: -1, rigidMatrixIndex: -1, scale: [1, 1, 1], rotation: [0, 0, 0, 1], translation };
 }
 
@@ -106,14 +115,14 @@ test("the curves: quantized keys with their slopes' scale, frames scaled, floats
   assert.deepEqual([...(hip?.frames ?? [])], [0, 60]);
   assert.deepEqual(round([...(hip?.values ?? [])]), [0.5, 1]);
   assert.equal(hip?.target, 20);
-  // Flat at both ends: half way, half way up.
-  assert.equal(round([curveValueAt(hip!, 30)])[0], 0.75);
-  assert.equal(curveValueAt(hip!, -5), hip?.values[0]);
-  assert.equal(round([curveValueAt(hip!, 99)])[0], 1);
+  // The curve is flat at its two ends. Halfway in time, it is halfway up.
+  assert.equal(round([curveValueAt(present(hip), 30)])[0], 0.75);
+  assert.equal(curveValueAt(present(hip), -5), hip?.values[0]);
+  assert.equal(round([curveValueAt(present(hip), 99)])[0], 1);
   const leg = animation?.bones[1]?.curves[0];
-  // Hermite: 0.5·2 + 0.125·10·0.1 + 0.5·3 − 0.125·10·0 = 2.625.
-  assert.equal(round([curveValueAt(leg!, 5)])[0], 2.625);
-  const posed = bonePoseAt(animation!.bones[0]!, 30);
+  // The formula of Hermite: 0.5·2 + 0.125·10·0.1 + 0.5·3 − 0.125·10·0 = 2.625.
+  assert.equal(round([curveValueAt(present(leg), 5)])[0], 2.625);
+  const posed = bonePoseAt(present(present(animation).bones[0]), 30);
   assert.deepEqual(round(posed.translation ?? []), [0, 0.75, 0]);
   assert.deepEqual(posed.rotation, animation?.bones[0]?.rotation);
 });
@@ -132,7 +141,7 @@ test("the motion: one sample per frame, the first one the first frame", () => {
   assert.equal(framesPerSample, 1);
   assert.equal(motion.length, 60 * 2 * 3);
   assert.deepEqual(round([...motion.subarray(0, 6)]), [0, 0.5, 0, 1, 0.5, 0]);
-  // Frame 30: the hip half way up.
+  // At frame 30, the hip is halfway up.
   assert.equal(round([motion[30 * 6 + 1] ?? 0])[0], 0.75);
   const still = animationMotion(SKELETON, null);
   assert.equal(still.sampleCount, 1);
@@ -142,8 +151,8 @@ test("the bones posed by an animation's first frame; the rest where it says noth
   const rest = posedBones(SKELETON, null);
   assert.deepEqual(rest.map((posed) => round(posed.position)), [[0, 1, 0], [0, 1, 1]]);
   assert.deepEqual(rest.map((posed) => posed.parent), [-1, 0]);
-  const [pose] = readSkeletalAnimationPoses(animationFile());
-  // The hip comes down to 0.5 and turns a quarter around Y: the leg, 1 forward, goes 1 along X.
+  const [pose] = readSkeletalAnimations(animationFile());
+  // The hip goes down to 0.5 and turns by a quarter around Y. The leg, which is 1 ahead of it, is then 1 along X.
   const sitting = posedBones(SKELETON, pose ?? null);
   assert.deepEqual(sitting.map((posed) => round(posed.position)), [[0, 0.5, 0], [1, 0.5, 0]]);
   assert.throws(() => posedBones({ ...SKELETON, rotation: "quaternion" }, pose ?? null), /euler angles/);
@@ -163,77 +172,69 @@ test("the picture: a bone seen from the front is drawn above another one higher 
   ];
   const [foot, head] = projectBones(bones, 0);
   assert.ok((head?.y ?? 0) < (foot?.y ?? 0));
-  // Turned a quarter, a bone on X comes to the front (nearer).
+  // After a quarter turn, a bone that was on X is in front, so it is nearer.
   const [side] = projectBones([{ name: "Hand", parent: -1, position: [1, 0, 0] }], Math.PI / 2);
   assert.ok((side?.depth ?? 0) > 0.9);
 });
 
-const configured = openConfiguredRomfs();
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-if ("skipReason" in configured) {
-  test("the miner monkeys' waits in the game", { skip: configured.skipReason }, () => {});
-} else {
-  const folder = findGameInstallFolder(projectRoot, process.env) ?? "";
-  const lists = findWaitLists(nsoDataSegment(readFileSync(join(folder, "exefs", "main"))));
+testsOnGame("the poses of the characters of the game", ({ romfs, installFolder }) => {
+  const lists = findWaitLists(nsoDataSegment(readFileSync(join(installFolder, "exefs", "main"))));
 
-  test("the miner monkeys' waits in the game: their list, its commands and the pose shown", () => {
-    const actor = "Npc2AnimalTalkerMonkeyMiner";
-    const talking = npcPose(configured.romfs, actor, 4, null, () => lists);
-    assert.equal(talking.model, "MonkeyMiner");
-    assert.equal(talking.waitCommand, "WaitTalk");
+  /** The miner monkey of the game, in one of its waits. */
+  const minerIn = (waitAnim: number, animation: string | null = null): NpcPoseData =>
+    npcPose(romfs, { actor: "Npc2AnimalTalkerMonkeyMiner", waitAnim, animation }, () => lists);
+
+  test("the waits of the miner monkey: its list, its commands and the pose shown", () => {
+    const talking = minerIn(4);
+    assert.deepEqual([talking.model, talking.waitCommand, talking.waitList?.[4], talking.shown], ["MonkeyMiner", "WaitTalk", "WaitTalk", "WaitTalkMiner"]);
     assert.ok(talking.waitAnimations.includes("WaitTalkMiner"), talking.waitAnimations.join(", "));
-    assert.equal(talking.shown, "WaitTalkMiner");
     assert.equal(talking.bones.length, 149);
     assert.ok(talking.animations.length >= 100, `${talking.animations.length} animations`);
-    const sitting = npcPose(configured.romfs, actor, 7, null, () => lists);
-    assert.equal(sitting.waitCommand, "WaitSitting");
-    assert.equal(sitting.shown, "WaitSitting");
-    // Seated, its root is lower than standing.
-    const root = (pose: typeof talking): number => pose.bones.find((posed) => posed.name === "Skl_Root")?.position[1] ?? 0;
-    assert.ok(root(sitting) < root(talking) - 0.3, `${root(sitting)} / ${root(talking)}`);
-    const chosen = npcPose(configured.romfs, actor, 7, "WaitDig", () => lists);
-    assert.equal(chosen.shown, "WaitDig");
-    assert.equal(talking.waitList?.[4], "WaitTalk");
-    // Played: its 480 frames, the first one its first pose, and the bones move.
-    assert.equal(sitting.sampleCount, 480);
-    assert.deepEqual(round([...sitting.motion.subarray(0, 3)]), round(sitting.bones[0]?.position ?? []));
-    let moved = 0;
-    for (let at = 0; at < 149 * 3; at++) {
-      moved = Math.max(moved, Math.abs((sitting.motion[240 * 149 * 3 + at] ?? 0) - (sitting.motion[at] ?? 0)));
-    }
+    const sitting = minerIn(7);
+    assert.deepEqual([sitting.waitCommand, sitting.shown], ["WaitSitting", "WaitSitting"]);
+    const heightOfRoot = (pose: NpcPoseData): number => present(pose.bones.find(({ name }) => name === "Skl_Root")).position[1];
+    assert.ok(heightOfRoot(sitting) < heightOfRoot(talking) - 0.3, "seated, its root is lower");
+    assert.equal(minerIn(7, "WaitDig").shown, "WaitDig");
+  });
+
+  test("a wait is played: it starts with the pose shown, and the bones move", () => {
+    const { sampleCount, motion, bones } = minerIn(7);
+    assert.equal(sampleCount, 480);
+    const frameAt = (sample: number): number[] => [...motion.subarray(sample * bones.length * 3, (sample + 1) * bones.length * 3)];
+    const [first, middle] = [frameAt(0), frameAt(240)];
+    assert.deepEqual(round(first.slice(0, 3)), round(present(bones[0]).position));
+    const moved = Math.max(...first.map((value, index) => Math.abs((middle[index] ?? 0) - value)));
     assert.ok(moved > 0.01 && moved < 3, `the bones moved by ${moved} m`);
   });
 
   test("the monkeys' animation file: its curves start where their bones do, and almost none is left out", () => {
-    let curves = 0;
-    let atBase = 0;
-    let skipped = 0;
-    for (const animation of readSkeletalAnimations(configured.romfs.readFile("Model/MonkeyAnimation.anim.bfres.zs"))) {
-      skipped += animation.skippedCurves;
-      for (const bone of animation.bones) {
-        for (const curve of bone.curves) {
-          const part = curve.target < 16 ? bone.scale : curve.target < 32 ? bone.translation : bone.rotation;
-          const index = (curve.target - (curve.target < 16 ? 4 : curve.target < 32 ? 16 : 32)) / 4;
-          const gap = Math.abs(curveValueAt(curve, 0) - (part?.[index] ?? NaN));
-          curves++;
-          atBase += gap < 2e-3 || Math.abs(gap - 2 * Math.PI) < 2e-3 ? 1 : 0;
-        }
-      }
-    }
-    assert.ok(curves > 25000, `${curves} curves`);
-    assert.equal(skipped, 0);
-    assert.ok(atBase / curves > 0.98, `${atBase} of ${curves} start at their bone's base`);
+    const animations = readSkeletalAnimations(romfs.readFile("Model/MonkeyAnimation.anim.bfres.zs"));
+    assert.equal(animations.reduce((sum, { skippedCurves }) => sum + skippedCurves, 0), 0);
+    const gaps = animations.flatMap(({ bones }) => bones.flatMap((bone) =>
+      bone.curves.map((curve) => Math.abs(curveValueAt(curve, 0) - baseOfCurve(bone, curve.target)))));
+    assert.ok(gaps.length > 25000, `${gaps.length} curves`);
+    // A full turn more or less is the same angle.
+    const atBase = gaps.filter((gap) => gap < 2e-3 || Math.abs(gap - 2 * Math.PI) < 2e-3).length;
+    assert.ok(atBase / gaps.length > 0.98, `${atBase} of ${gaps.length} start at the base of their bone`);
   });
 
   test("the zebra's graph is the one its actor names, not its model's", () => {
-    const zebra = npcPose(configured.romfs, "Npc2AnimalTalkerZebra", 3, null, () => lists);
+    const zebra = npcPose(romfs, { actor: "Npc2AnimalTalkerZebra", waitAnim: 3, animation: null }, () => lists);
     assert.equal(zebra.waitCommand, "WaitSitting");
     assert.equal(zebra.note, null);
   });
 
   test("an NPC no list fits, and an actor the game lacks, say why", () => {
-    const voxel = npcPose(configured.romfs, "Npc2VoxelTalkerDefault", 0, null, () => lists);
+    const voxel = npcPose(romfs, { actor: "Npc2VoxelTalkerDefault", waitAnim: 0, animation: null }, () => lists);
     assert.match(voxel.note ?? "", /No list of waits/);
-    assert.match(npcPose(configured.romfs, "NoSuchActor", null, null, null).note ?? "", /no actor/);
+    assert.match(npcPose(romfs, { actor: "NoSuchActor", waitAnim: null, animation: null }, () => null).note ?? "", /no actor/);
   });
+});
+
+/**
+ * Where a curve starts from: the number of the bone that it moves. The file writes the place of this number, in bytes.
+ */
+function baseOfCurve({ scale, translation, rotation }: BfresBonePose, target: number): number {
+  const [numbers, start] = target < 16 ? [scale, 4] : target < 32 ? [translation, 16] : [rotation, 32];
+  return numbers?.[(target - start) / 4] ?? NaN;
 }
