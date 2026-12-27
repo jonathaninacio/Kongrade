@@ -1,15 +1,15 @@
-/** The Select tool's selection box (editor/viewer/boxSelection.ts, editor/viewer/selection.ts). */
+/** The box of the select tool: the elements that a drag chooses. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { entirelyInside, isBoxDrag, rectBetween } from "../../editor/viewer/boxSelection.ts";
-import { selectionAfterBox } from "../../editor/viewer/selection.ts";
+import { test } from "node:test";
+import { selectionAfterBox } from "../../editor/viewer/screen/selection.ts";
+import { entirelyInside, isBoxDrag, rectangleBetween } from "../../editor/viewer/screen/selectionBox.ts";
 
 test("the rectangle is the same whichever way the drag went", () => {
   const expected = { left: 10, top: 20, right: 110, bottom: 220 };
-  assert.deepEqual(rectBetween({ x: 10, y: 20 }, { x: 110, y: 220 }), expected);
-  assert.deepEqual(rectBetween({ x: 110, y: 220 }, { x: 10, y: 20 }), expected);
-  assert.deepEqual(rectBetween({ x: 110, y: 20 }, { x: 10, y: 220 }), expected);
+  assert.deepEqual(rectangleBetween({ x: 10, y: 20 }, { x: 110, y: 220 }), expected);
+  assert.deepEqual(rectangleBetween({ x: 110, y: 220 }, { x: 10, y: 20 }), expected);
+  assert.deepEqual(rectangleBetween({ x: 110, y: 20 }, { x: 10, y: 220 }), expected);
 });
 
 test("a press that barely moves is a click, not a box", () => {

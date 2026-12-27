@@ -1,13 +1,11 @@
-/**
- * Material changes: what an element turns into what, read from its fields (both kinds of names).
- */
+/** The changes of material: what an element changes into what. Its fields say it, with the two kinds of names. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { materialChangeOf, slotNameOf } from "../../core/voxel/materialChange.ts";
+import { test } from "node:test";
+import { materialChangeOf, slotNameOf } from "../../core/voxel/materials/materialChange.ts";
 
 test("a material change piece gives its targets and its outputs, each different one once", () => {
-  // The rhinodrome's circuit: soil and grass turned into mud.
+  // The circuit of the Rhinodrome, where soil and grass become mud.
   const rule = materialChangeOf("VoxelMaterialChangeEditParts", {
     TargetMaterialType: "Soil",
     TargetMaterialTypeSlotId: { $i32: 1 },

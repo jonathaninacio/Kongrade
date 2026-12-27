@@ -1,0 +1,352 @@
+/* The Properties of an element of the game. */
+
+#details {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+}
+
+:is(#details, #create-details) h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-6);
+  word-break: break-word;
+}
+
+:is(#details, #create-details) h3 {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: var(--space-16) 0 var(--space-4);
+}
+
+/*
+ * A click on a title of the Properties opens or closes the part under it. Its arrow points right when the part is
+ * closed, and down when it is open.
+ */
+:is(#details, #create-details) h3.fold-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: calc(-1 * var(--space-6));
+  margin-right: calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  user-select: none;
+}
+
+:is(#details, #create-details) h3.fold-title::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 120ms;
+}
+
+:is(#details, #create-details) .fold.shut > h3.fold-title::before {
+  transform: rotate(-45deg);
+}
+
+:is(#details, #create-details) h3.fold-title:hover {
+  background: var(--soft);
+}
+
+:is(#details, #create-details) h3.fold-title:focus-visible {
+  background: var(--environment-soft);
+  outline: none;
+}
+
+/* A checkbox before the name of a title. It turns the whole part on or off, such as the relief. */
+:is(#details, #create-details) h3 .fold-check {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* The settings of a part that is off are greyed. They keep their values. */
+:is(#details, #create-details) .fold-body .off {
+  opacity: 0.45;
+}
+
+/* The details of the open mod. They show, and can be changed, when nothing is selected. */
+:is(#details, #create-details, #export-content) .mod-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* There is a field "Sublayer name" for each sublayer. They have the same space between them as the other fields. */
+:is(#details, #create-details, #export-content) .mod-form-names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+:is(#details, #create-details, #export-content) .mod-form-names:empty {
+  display: none;
+}
+
+:is(#details, #create-details, #export-content) .mod-form :is(label, .mod-form-field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+:is(#details, #create-details, #export-content) .mod-form input,
+:is(#details, #create-details, #export-content) .mod-form textarea {
+  font: inherit;
+  font-size: var(--text-l);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--space-4) var(--space-8);
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+:is(#details, #create-details, #export-content) .mod-form textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+:is(#details, #create-details, #export-content) .mod-form .invalid {
+  border-color: var(--danger);
+}
+
+/*
+ * The buttons of the Properties, such as Isolate and Hide. Their light grey makes them stand out from the text around
+ * them.
+ */
+#details button {
+  background: var(--pressed);
+  border-color: var(--line-strong);
+  padding: var(--space-4) var(--space-12);
+  margin-top: var(--space-4);
+}
+
+#details button:hover {
+  background: var(--hover);
+}
+
+#details button.pressed {
+  background: var(--line-strong);
+}
+
+/* The pictures of a rain. */
+:is(#details, #create-details) .rainfall-pictures figure {
+  margin: var(--space-8) 0;
+}
+
+:is(#details, #create-details) .rainfall-pictures svg {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  background: var(--soft);
+  border-radius: var(--radius-m);
+}
+
+:is(#details, #create-details) .rainfall-pictures figcaption {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-ground {
+  fill: var(--line);
+  stroke: none;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-drop {
+  fill: var(--accent);
+  opacity: 0.75;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-grid {
+  fill: var(--muted);
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-stray {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-wet {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-dry {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-fall {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-matter {
+  fill: var(--accent);
+  opacity: 0.8;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-stamp {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+:is(#details, #create-details) .rainfall-pictures .rain-axis {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  marker-end: none;
+}
+
+#details .shown-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+
+:is(#details, #create-details) dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-10);
+  margin: 0;
+}
+
+:is(#details, #create-details) dt {
+  color: var(--muted);
+}
+
+:is(#details, #create-details) dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+#details .link {
+  padding-left: 0;
+  color: var(--accent);
+}
+
+#details .switch {
+  margin: var(--space-4) 0 var(--space-6) var(--space-12);
+  padding-left: var(--space-8);
+  border-left: 2px solid var(--line);
+}
+
+#details .added {
+  color: var(--added);
+}
+
+#details pre {
+  margin: 0;
+  font: var(--text-xs) / 1.35 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--text-soft);
+}
+
+/* The materials of a rain: the one that it leaves, and the ones that it falls on. Each one is a row after its term. */
+.rainfall-materials dd .material {
+  padding: 0;
+}
+
+/* The names of the decor models of the game are long, so they go on several lines. */
+.material-decor dd {
+  overflow-wrap: anywhere;
+}
+
+.material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
+}
+
+/*
+ * Where a material of the ground is used: blue-violet for the original level, and red for the mod. When it is not used
+ * there, the mark is a faint ring.
+ */
+.material-sides {
+  display: inline-flex;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.side-mark {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.side-mark.original {
+  background: var(--original);
+}
+
+.side-mark.mod {
+  background: var(--mod);
+}
+
+.side-mark.absent {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.material .material-sides + .count {
+  margin-left: var(--space-6);
+  /* The width is fixed, so the marks are aligned whatever the number is. */
+  min-width: 82px;
+  text-align: right;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-dark);
+}
+
+.material .count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/*
+ * A square button with only an icon. The usual padding of the buttons (#details button) would leave no room for the
+ * icon.
+ */
+:is(#details, #create-details) .npc-pose .pose-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--small-button);
+  height: var(--small-button);
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+}
+
+:is(#details, #create-details) .npc-pose .pose-play[aria-pressed="true"] {
+  color: var(--text);
+}

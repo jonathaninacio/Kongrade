@@ -1,17 +1,11 @@
-/** The moods a sublayer may borrow, read from the user's game. */
+/** The moods that a sublayer can take from the game of the user. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readEnvironmentMoods } from "../../core/game/environmentMoods.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { testOnGame } from "../support/gameFiles.ts";
 
-test("in game files: the levels' moods, without cut scenes, presentation shots, maps nor the Rhinodrome itself", (context) => {
-  const opened = openConfiguredRomfs();
-  if ("skipReason" in opened) {
-    context.skip(opened.skipReason);
-    return;
-  }
-  const moods = readEnvironmentMoods(opened.romfs);
+testOnGame("in game files: the levels' moods, without cut scenes, presentation shots, maps nor the Rhinodrome itself", ({ romfs }) => {
+  const moods = readEnvironmentMoods(romfs);
   const of = (environment: string): readonly string[] | undefined => moods.find((level) => level.environment === environment)?.profiles;
   assert.ok(of("IceLevel")?.includes("IceLevel03"));
   assert.ok(of("DesertLevel")?.includes("DesertLevel01Black"));

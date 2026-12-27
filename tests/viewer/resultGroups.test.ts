@@ -1,10 +1,8 @@
-/**
- * The list of the info window: elements with the same name go together, in the order of the list.
- */
+/** The list of the info window puts the elements with the same name together, and keeps their order. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupByName } from "../../editor/viewer/resultGroups.ts";
+import { test } from "node:test";
+import { groupByName } from "../../editor/viewer/lists/groupByName.ts";
 
 test("items with the same name go together, in the order of the first one of each name", () => {
   const items = ["MOD: cannon", "BreakMapParts", "FixMapParts", "BreakMapParts", "BreakMapParts", "FixMapParts", "Npc"];

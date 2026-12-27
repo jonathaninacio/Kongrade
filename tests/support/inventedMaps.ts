@@ -1,19 +1,21 @@
 /**
- * Small invented maps for the patcher's tests (no game files): a source of game files built in memory, a patch around
- * a list of operations, and the reading back of a map the patcher wrote.
+ * Small invented maps for the tests of the patcher: a game in memory, a patch around some operations, and a reader for
+ * the maps that the patcher writes.
  */
 
 import assert from "node:assert/strict";
-import type { BnzonOperation, BnzonPatch } from "../../core/bnzon/bnzonTypes.ts";
-import { decodeTaggedValue, type TaggedJson } from "../../core/bnzon/taggedValue.ts";
-import { readSarc, writeSarc } from "../../core/formats/sarc.ts";
+import type { BnzonOperation } from "../../core/bnzon/bnzonTypes.ts";
+import type { BnzonPatch } from "../../core/bnzon/patchTypes.ts";
+import { decodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
+import { type BymlHash, type BymlValue, isBymlHash } from "../../core/formats/byml/bymlTypes.ts";
 import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import type { JsonValue } from "../../core/formats/json.ts";
+import { readSarc, writeSarc } from "../../core/formats/sarc.ts";
 import { decompressZstd } from "../../core/formats/zstd.ts";
-import { isBymlHash, type BymlHash, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
 import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
+import { readRoot } from "./bymlQuery.ts";
 
-export function hashFrom(json: TaggedJson): BymlHash {
+export function hashFrom(json: JsonValue): BymlHash {
   const value = decodeTaggedValue(json, "test");
   if (!isBymlHash(value)) {
     throw new Error("test data must be an object");
@@ -21,8 +23,8 @@ export function hashFrom(json: TaggedJson): BymlHash {
   return value;
 }
 
-/** An invented map with two scenarios; both hold the same death area, the second also holds a lamp. */
-export function inventedMapJson(): TaggedJson {
+/** An invented map with two scenarios. Both have the same death zone, and the second one also has a lamp. */
+export function inventedMapJson(): JsonValue {
   const deathArea = { Id: "death", Translate: { X: { $f32: 0 }, Y: { $f32: -342.8 }, Z: { $f32: 0 } } };
   return [
     { AreaList: [deathArea], ObjectList: [] },
@@ -30,8 +32,8 @@ export function inventedMapJson(): TaggedJson {
   ];
 }
 
-/** A source of game files that holds invented maps, built in memory. */
-export function inventedSource(maps: Record<string, TaggedJson>): GameFileSource & { reads: string[] } {
+/** The files of an invented game. Its maps are made in memory. */
+export function inventedSource(maps: Record<string, JsonValue>): GameFileSource & { reads: string[] } {
   const files = new Map<string, Uint8Array>();
   for (const [stageName, json] of Object.entries(maps)) {
     const root = decodeTaggedValue(json, stageName);
@@ -72,10 +74,9 @@ export function patchWith(operations: BnzonOperation[]): BnzonPatch {
     author: "test",
     idNamespace: "test/namespace",
     map: "Race",
-    scenario: 1,
+    scenario: 1, scenarios: [1],
     layerCount: 1,
     risky: false,
-    remix: null,
     version: null,
     description: null,
     contact: null,
@@ -84,13 +85,12 @@ export function patchWith(operations: BnzonOperation[]): BnzonPatch {
   };
 }
 
-/** Reads back the root (the list of scenarios) of a map written by the patcher. */
+/** Reads the scenarios of a map that the patcher wrote. */
 export function scenariosOf(files: ReadonlyMap<string, Uint8Array>, stageName: string): BymlValue {
   const stored = files.get(`StageData/${stageName}.alsarc.zs`);
   assert.ok(stored !== undefined, `the patcher must output ${stageName}`);
   const document = readSarc(decompressZstd(stored)).files.get(`${stageName}.byml`);
   assert.ok(document !== undefined);
-  const root = readByml(document).root;
-  assert.ok(root !== null);
+  const root = readRoot(document);
   return root;
 }

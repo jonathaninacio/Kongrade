@@ -1,16 +1,19 @@
 /**
- * Tubes (hollow cylinders), the speed-up of shapes (it must give the same cells as measuring every shape everywhere),
- * and the checks of a piece made from the author's own files.
+ * The tubes, which are cylinders with a hole.
+ * The fast way to measure shapes, which must give the same cells as measuring all of them everywhere.
+ * The checks of a piece made from the files of the author.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellsFromSignedDistance, FULL_CELL, EMPTY_CELL } from "../../core/formats/vgeob.ts";
-import { writeSarc, readSarc } from "../../core/formats/sarc.ts";
+import { test } from "node:test";
+import { readSarc, writeSarc } from "../../core/formats/sarc.ts";
+import { cellsFromSignedDistance, EMPTY_CELL, FULL_CELL } from "../../core/formats/vgeob.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { chooseClippingSource } from "../../core/voxel/files/clippingBox.ts";
+import { buildShapedPieceArchives } from "../../core/voxel/files/pieceArchives.ts";
+import { readPieceAssets } from "../../core/voxel/files/pieceAssets.ts";
 import { buildShapedPiece, type Shape } from "../../core/voxel/shapes.ts";
 import { cellCountOf, samplePosition } from "../../core/voxel/voxelGrid.ts";
-import { readPieceAssets } from "../../core/voxel/pieceAssets.ts";
-import { buildShapedPieceArchives, chooseClippingSource } from "../../core/voxel/voxelPieceFiles.ts";
 
 const tube: Shape = {
   shape: "cylinder",
@@ -23,7 +26,7 @@ const tube: Shape = {
   material: "Seal_Type_00",
 };
 
-function cellAt(shapes: readonly Shape[], material: string, point: readonly [number, number, number]): number {
+function cellAt(shapes: readonly Shape[], material: string, point: Vector3): number {
   const piece = buildShapedPiece(shapes, 0.5);
   const cells = piece.cellsByMaterial.get(material);
   assert.ok(cells !== undefined);
@@ -51,15 +54,18 @@ test("a tube is empty on its axis and full inside its wall", () => {
   assert.equal(cellAt([tube], "Seal_Type_00", [28, 4, 20]), EMPTY_CELL, "outside the wall is empty");
 });
 
-/** The cells of the same piece, measuring every shape at every sample (no speed-up). */
+/** The cells of the same piece, when all the shapes are measured at all the samples. */
 function cellsWithoutSpeedUp(shapes: readonly Shape[], material: string, cellSize: number): Int16Array {
   const piece = buildShapedPiece(shapes, cellSize);
   const distances = new Float64Array(cellCountOf(piece.grid));
   const [sizeX, sizeY, sizeZ] = piece.grid.size;
-  const distanceTo = (point: readonly [number, number, number], shape: Shape): number => {
+  const distanceTo = (point: Vector3, shape: Shape): number => {
     if (shape.shape === "box") {
       const offsets = [0, 1, 2].map(
-        (axis) => Math.abs((point[axis] ?? 0) - ((shape.minimum[axis] ?? 0) + (shape.maximum[axis] ?? 0)) / 2) - ((shape.maximum[axis] ?? 0) - (shape.minimum[axis] ?? 0)) / 2,
+        (axis) =>
+          Math.abs(
+            (point[axis] ?? 0) - ((shape.minimum[axis] ?? 0) + (shape.maximum[axis] ?? 0)) / 2,
+          ) - ((shape.maximum[axis] ?? 0) - (shape.minimum[axis] ?? 0)) / 2,
       );
       return Math.hypot(...offsets.map((offset) => Math.max(offset, 0))) + Math.min(Math.max(...offsets), 0);
     }
@@ -120,8 +126,8 @@ test("a piece made from the author's own files is checked, then given with the s
 });
 
 test("a description built to explode while it is read is refused", () => {
-  // Written byte by byte (our writer would expand it): 40 lists, each holding the next one twice. Read as a tree,
-  // these 660 bytes would be 2^40 lists.
+  // This file is written byte by byte, because the writer of the project would make it huge. It has 40 lists, and
+  // each one has the next one twice. As a tree, these 660 bytes would be 2^40 lists.
   const levels = 40;
   const bytes = new Uint8Array(16 + 16 * levels + 4);
   const view = new DataView(bytes.buffer);

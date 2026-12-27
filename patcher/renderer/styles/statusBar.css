@@ -1,0 +1,64 @@
+/* The status bar at the bottom, and the progress of an install. */
+
+
+#status-bar {
+  flex: none;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--text-s);
+  color: var(--muted);
+  background: var(--status);
+  border-top: 1px solid var(--line-strong);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The progress of an installation. */
+#install-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+#install-progress[hidden] {
+  display: none;
+}
+
+#install-progress .track {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: var(--radius-xs);
+}
+
+#install-progress .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--accent);
+  border-radius: var(--radius-xs);
+  transition: width 0.2s;
+}
+
+#install-progress .percent {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The time since the start of the installation. */
+#install-progress .elapsed {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

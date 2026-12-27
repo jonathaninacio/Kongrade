@@ -1,77 +1,93 @@
 /**
- * Export's "Test install", in a worker thread: applying a mod takes tens of seconds, which would
- * freeze the editor's main process. The mod's .bnzmap is put in a library of its own, in a folder made for the test,
- * with the mandatory mod Kongrade Patcher ships; then the patches are applied as Install applies them
- * (core/bnzon/applyPatches.ts), on the user's game files, read only. Nothing is written to the game or to the
- * patcher's own library; the folder is removed after.
+ * Installs a package for a test, in another thread, as Kongrade Patcher would: after the mandatory mod.
  *
- * In: `workerData` {installFolder, modatoryFolder, bytes, fileName}. Out: messages {progress} while it works, then
- * {result} (editor/viewer/exportCheckTypes.ts `TestInstallResult`).
+ * The files of the game are only read, and the list of the patcher does not change. The result is thrown away, except
+ * for "Test in game", which writes it in the "mods" folder of the recomp.
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
-import { applyBnzonPatchSteps } from "../core/bnzon/applyPatches.ts";
+import { applyBnzonPatches, type PatchProgress } from "../core/bnzon/applyPatches.ts";
+import { errorMessage } from "../core/errorMessage.ts";
 import { openGameInstallation } from "../core/game/gameInstallation.ts";
 import { readInstalledVersions } from "../core/game/installedVersions.ts";
 import { RomfsReader } from "../core/game/RomfsReader.ts";
-import { ModLibrary } from "../patcher/modLibrary.ts";
-import { startInGameTest } from "../patcher/inGameTest.ts";
-import type { TestInstallProgress, TestInstallResult } from "./viewer/exportCheckTypes.ts";
+import { startInGameTest } from "../patcher/install/inGameTest.ts";
+import type { InstallItem } from "../patcher/library/installPlan.ts";
+import { ModLibrary } from "../patcher/library/modLibrary.ts";
+import type { TestInstallProgress, TestInstallResult } from "./viewer/checks/exportCheckTypes.ts";
 
-interface TestInstallInput {
+export interface TestInstallInput {
+  /** The folder of the recomp. */
   readonly installFolder: string;
+  /** The folder of the mandatory mod. */
   readonly modatoryFolder: string;
+  /** The package. */
   readonly bytes: Uint8Array;
   readonly fileName: string;
-  /** Test in game: the result is written as the "mods" folder, the user's own set aside (patcher/inGameTest.ts). */
+  /** True for "Test in game" (patcher/install/inGameTest.ts). */
   readonly inGame: boolean;
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+/** What the thread says: how far it is, then the result. */
+export type TestInstallMessage = { readonly progress: TestInstallProgress } | { readonly result: TestInstallResult };
+
+function testInstall(input: TestInstallInput, onProgress: (progress: TestInstallProgress) => void): TestInstallResult {
+  const started = Date.now();
+  try {
+    const installed = install(input, onProgress);
+    return { ok: true, seconds: secondsSince(started), ...installed };
+  } catch (error: unknown) {
+    return { ok: false, seconds: secondsSince(started), error: errorMessage(error) };
+  }
 }
 
-function testInstall(input: TestInstallInput, progress: (step: TestInstallProgress) => void): TestInstallResult {
-  const started = Date.now();
-  const seconds = (): number => Math.round((Date.now() - started) / 100) / 10;
+function install(
+  input: TestInstallInput,
+  onProgress: (progress: TestInstallProgress) => void,
+): { readonly files: number; readonly warnings: readonly string[] } {
+  const installation = openGameInstallation(input.installFolder);
+  if ("problem" in installation) {
+    throw new Error(installation.problem);
+  }
+  const { files, mods } = applyBnzonPatches(modsToInstall(input), new RomfsReader(installation), readInstalledVersions(input.installFolder), (progress) =>
+    onProgress(shownProgress(progress)),
+  );
+  if (input.inGame) {
+    startInGameTest(installation.modsFolder, files);
+  }
+  return { files: files.size, warnings: mods.flatMap(({ name, warnings }) => warnings.map((warning) => `${name}: ${warning}`)) };
+}
+
+/** The mandatory mod, then the one to test. They go through a library of the patcher that is only made for the test. */
+function modsToInstall({ modatoryFolder, bytes, fileName }: TestInstallInput): InstallItem[] {
   const folder = mkdtempSync(join(tmpdir(), "kongrade-install-test-"));
   try {
-    const installation = openGameInstallation(input.installFolder);
-    if ("problem" in installation) {
-      return { ok: false, seconds: seconds(), error: installation.problem };
-    }
-    const library = new ModLibrary(folder, input.modatoryFolder);
-    // A risky mod is tested too: the test says what Install would do with the risky mode on.
-    library.importPackage(input.bytes, input.fileName, true);
-    const items = library.installPlan(library.readModatory(), true).items;
-    const steps = applyBnzonPatchSteps(
-      items.map((item) => ({ name: item.name, patch: item.patch, assets: item.assets })),
-      new RomfsReader(installation),
-      readInstalledVersions(installation.installFolder),
-    );
-    for (;;) {
-      const next = steps.next();
-      if (next.done === true) {
-        const warnings = next.value.mods.flatMap((mod) => mod.warnings.map((warning) => `${mod.name}: ${warning}`));
-        if (input.inGame) {
-          startInGameTest(installation.modsFolder, next.value.files);
-        }
-        return { ok: true, seconds: seconds(), files: next.value.files.size, warnings };
-      }
-      progress({ fraction: next.value.fraction, mod: next.value.step.kind === "mod" ? next.value.step.name : "" });
-    }
-  } catch (error: unknown) {
-    return { ok: false, seconds: seconds(), error: messageOf(error) };
+    const library = new ModLibrary(folder, modatoryFolder);
+    // A risky mod can be tested too, whatever the mode of the patcher is.
+    library.importMod({ name: fileName, bytes }, { riskyMode: true });
+    return library.installPlan(library.readModatory(), { riskyMode: true });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
+function shownProgress({ fraction, step }: PatchProgress): TestInstallProgress {
+  return { fraction, mod: step.kind === "mod" ? step.name : "" };
+}
+
+/** With one decimal. */
+function secondsSince(started: number): number {
+  return Math.round((Date.now() - started) / 100) / 10;
+}
+
 const port = parentPort;
 if (port !== null) {
-  const result = testInstall(workerData as TestInstallInput, (progress) => port.postMessage({ progress }));
-  port.postMessage({ result });
+  const tell = (message: TestInstallMessage): void => port.postMessage(message);
+  // ⚠️ `workerData` has no type of its own. Only editor/runTestInstall.ts starts this thread, with a
+  // `TestInstallInput`.
+  const input = workerData as TestInstallInput;
+  tell({ result: testInstall(input, (progress) => tell({ progress })) });
 }

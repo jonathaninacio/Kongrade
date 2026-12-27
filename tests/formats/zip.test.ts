@@ -1,13 +1,14 @@
 /**
- * The zip reader must read our own packages, and refuse every kind of trapped zip file.
- *
- * Trapped files are built here byte by byte (`buildRawZip`), because our writer refuses to write them.
+ * The zip reader reads the packages of the project, and refuses each kind of trap.
+ * `buildRawZip` writes the traps byte by byte, because the writer of the project refuses to write them.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
-import { findUnsafeNameReason, readZip, writeZip } from "../../core/formats/zip.ts";
+import { findUnsafeNameReason } from "../../core/formats/zip/fileNames.ts";
+import { readZip } from "../../core/formats/zip/readZip.ts";
+import { writeZip } from "../../core/formats/zip/writeZip.ts";
 
 const encoder = new TextEncoder();
 
@@ -15,14 +16,14 @@ interface RawEntry {
   readonly name: string;
   readonly data: Uint8Array;
   readonly deflate?: boolean;
-  /** Lies to write in the headers, to build broken or hostile files. */
+  /** The lies of the headers, which make a broken or a dangerous file. */
   readonly declaredSize?: number;
   readonly flags?: number;
   readonly unixMode?: number;
   readonly wrongChecksum?: boolean;
 }
 
-/** Writes a zip file exactly as described, without any safety check. */
+/** Writes a zip file as it is described, and checks nothing. */
 function buildRawZip(entries: readonly RawEntry[]): Uint8Array {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
@@ -106,7 +107,7 @@ test("trapped zip files are refused, each with a clear reason", () => {
 });
 
 test("a zip bomb made of entries that share the same data is refused", () => {
-  // One compressed block of 10 MB of zeros, listed again and again under other names: each copy would inflate.
+  // One block of 10 MB of zeros, compressed. The list names it many times, and each name would take 10 MB more.
   const block = deflateRawSync(new Uint8Array(10 * 1024 * 1024));
   const name = Buffer.from("a.bin");
   const local = Buffer.alloc(30);

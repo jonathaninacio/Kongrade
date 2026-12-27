@@ -1,0 +1,311 @@
+/* The info window: its tabs, its search and its list of elements. */
+
+:is(#info, #create-info, #status-text, #install-problem, .error-text, input, textarea) {
+  user-select: text;
+}
+
+#info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* It takes a third of the free width. The 3D view centres itself in the rest. */
+  width: var(--panel-width);
+  min-width: var(--panel-min-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#info[hidden] {
+  display: none;
+}
+
+/* The info window of Create has the same place and the same size as the one of View. */
+#create-info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--panel-width);
+  min-width: var(--panel-min-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#create-info[hidden] {
+  display: none;
+}
+
+#create-items {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: var(--space-8);
+}
+
+/* A pinned line has a small pin before its name. The pin is red for the two tunnels, which are always pinned. */
+#create-items .pinned svg {
+  margin-right: var(--space-4);
+  vertical-align: -1px;
+  color: var(--muted);
+}
+
+#create-items .tunnel svg {
+  color: var(--mod);
+}
+
+/*
+ * The pin of the selected element, in the top right corner of the Properties. It stays there while they scroll, and the
+ * name leaves it some room.
+ */
+#create-tab-properties {
+  position: relative;
+}
+
+:is(#info-tabs, #create-info-tabs) {
+  margin: var(--space-10) var(--space-10) 0;
+}
+
+:is(#info-tabs, #create-info-tabs) button {
+  flex: 1;
+}
+
+#tab-list,
+#tab-properties,
+#create-tab-list,
+#create-tab-properties {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#tab-list[hidden],
+#tab-properties[hidden],
+#create-tab-list[hidden],
+#create-tab-properties[hidden],
+#create-tab-dialogue[hidden] {
+  display: none;
+}
+
+/*
+ * The tab Dialogue of Create. Export and Import are at the top, then the language, then the lines. A line has the
+ * moment when it is said, its switch and its text.
+ */
+#create-tab-dialogue {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#search,
+#create-search {
+  margin: var(--space-10);
+}
+
+/*
+ * The list of Create can be sorted "By name" or "By region". This choice is under the search, and has the width of the
+ * window.
+ */
+#create-tab-list .list-sort {
+  margin: 0 var(--space-10) var(--space-6);
+}
+
+#create-tab-list .list-sort > button {
+  flex: 1;
+}
+
+/* The list by region: the colour of a region is before its name. "Outside regions" is grey. */
+#create-items .region-group > summary .list-swatch {
+  margin-right: 0;
+}
+
+#create-items .region-group.outside > summary .group-name {
+  color: var(--muted);
+}
+
+#results {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: var(--space-8);
+}
+
+:is(#results, #create-items, #create-details .region-inside) div,
+#details .link {
+  padding: var(--space-2) var(--space-12);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(#results, #create-items) .added {
+  color: var(--added-text);
+}
+
+/*
+ * The elements with the same name are in one fold, with its name and how many they are. Inside, each one has its number
+ * and its place.
+ */
+:is(#results, #create-items) .result-group > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-2) var(--space-12);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:is(#results, #create-items) .result-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small arrow. It points down when the part is open. */
+:is(#results, #create-items) .result-group > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--space-2) 0 calc(-1 * var(--space-4));
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+
+:is(#results, #create-items) .result-group[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+:is(#results, #create-items) .result-group > summary:hover {
+  background: var(--soft);
+}
+
+:is(#results, #create-items) .result-group .group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(#results, #create-items) .result-group .group-count {
+  margin-left: auto;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--pressed);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/*
+ * A row of the list, in View and in Create. It has the colour of the material, the name, and the kind in a lighter grey
+ * on the right.
+ */
+:is(#results, #create-items, #create-details .region-inside) .list-row {
+  display: flex;
+  align-items: center;
+}
+
+:is(#results, #create-items, #create-details .region-inside) .row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * The mark "MOD" is on the elements of the mod, when a map of the game is open with "Risk it". It is in the list and in
+ * the title of the Properties.
+ */
+.mod-mark {
+  flex: none;
+  display: inline-block;
+  margin-right: var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--mod-soft);
+  color: var(--mod);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+
+/* The title of a fold already has a space here. */
+.result-group > summary .mod-mark {
+  margin-right: 0;
+}
+
+:is(#results, #create-items, #create-details .region-inside) .element-kind {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+:is(#results, #create-items) .element-kind + .group-count {
+  margin-left: 0;
+}
+
+:is(#results, #create-items) .result-group > div {
+  padding-left: var(--space-32);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(#results, #create-items) div.selected {
+  background: var(--pressed);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+
+/* The groups of Create. The title of a fold is selected when its whole group is. */
+:is(#results, #create-items) .copy-group > summary.selected {
+  background: var(--pressed);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+
+/* A row dragged onto a group stays in place, pale. The title of the group has an outline while the row is over it. */
+#create-items .list-row.dragged {
+  opacity: 0.5;
+}
+
+#create-items .copy-group > summary.drop-target {
+  outline: 2px solid var(--environment);
+  outline-offset: -2px;
+}
+
+:is(#results, #create-items) .copy-group > summary > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+:is(#results, #create-items) .copy-group > div {
+  color: var(--text);
+  font-variant-numeric: normal;
+}
+
+:is(#results, #create-items) .result-group.added > summary,
+:is(#results, #create-items) .result-group > div.added {
+  color: var(--added-text);
+}
+
+:is(#results, #create-items, #create-details .region-inside) div:hover,
+#details .link:hover {
+  background: var(--soft);
+}
+
+/* The colours of the materials of a piece of ground, before its name in the list. */
+:is(#results, #create-items, #create-details .region-inside) .list-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-8);
+  vertical-align: 1px;
+}
+
+/* An element with several materials has a square with all the colours. */
+:is(#results, #create-items) .list-swatch.several {
+  background: linear-gradient(135deg, var(--material-05), var(--material-03), var(--material-01), var(--material-11), var(--material-13), var(--material-10), var(--material-02));
+}

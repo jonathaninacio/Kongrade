@@ -1,22 +1,14 @@
 /**
- * Eraser pieces: placements as transforms, and the matter of an eraser taken away from a piece before meshing.
+ * The placement of an element as a change of frame, and the ground that an eraser takes away from a piece.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  affineOf,
-  applyAffine,
-  boundsOverlap,
-  carveGrid,
-  chainAffine,
-  invertAffine,
-  placedBounds,
-  sampleDensity,
-  type Placement,
-} from "../../core/voxel/carve.ts";
-import type { DensityGrid } from "../../core/voxel/voxelMesh.ts";
-import type { Vector3 } from "../../core/voxel/voxelGrid.ts";
+import { test } from "node:test";
+import { affineOf, applyAffine, chainAffine, invertAffine, placedBox, type Placement } from "../../core/geometry/affine.ts";
+import { boxesOverlap } from "../../core/geometry/box.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { carveGrid, sampleDensity } from "../../core/voxel/mesh/carveGrid.ts";
+import { type DensityGrid, gridBox } from "../../core/voxel/mesh/densityGrid.ts";
 
 const AT_ORIGIN: Placement = { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] };
 
@@ -24,7 +16,7 @@ function close(actual: Vector3, expected: Vector3): void {
   actual.forEach((value, axis) => assert.ok(Math.abs(value - (expected[axis] ?? 0)) < 1e-9, `${actual.join()} ≠ ${expected.join()}`));
 }
 
-/** A grid of size³ samples, one unit apart from `origin`, inside where `inside` says. */
+/** A grid of size³ samples, 1 apart, from `origin`. `inside` says which ones are inside. */
 function gridOf(size: number, origin: Vector3, inside: (point: Vector3) => boolean): DensityGrid {
   const values = new Float32Array(size * size * size);
   for (let z = 0; z < size; z++) {
@@ -39,11 +31,11 @@ function gridOf(size: number, origin: Vector3, inside: (point: Vector3) => boole
 
 test("a placement turns X first, then Y, then Z, after its scale, then moves", () => {
   const matrix = affineOf({ position: [10, 0, 0], rotation: [0, 90, 0], scale: [2, 1, 1] });
-  // (1, 0, 0) → scaled to (2, 0, 0) → turned 90° around Y to (0, 0, −2) → moved to (10, 0, −2).
+  // (1, 0, 0) is stretched to (2, 0, 0), turned by 90° around Y to (0, 0, −2), then moved to (10, 0, −2).
   close(applyAffine(matrix, [1, 0, 0]), [10, 0, -2]);
   close(applyAffine(invertAffine(matrix), [10, 0, -2]), [1, 0, 0]);
   const both = affineOf({ position: [0, 0, 0], rotation: [90, 0, 90], scale: [1, 1, 1] });
-  // Around X first: (0, 1, 0) → (0, 0, 1); then around Z: unchanged.
+  // The turn around X comes first, and sends (0, 1, 0) to (0, 0, 1). The one around Z then changes nothing.
   close(applyAffine(both, [0, 1, 0]), [0, 0, 1]);
   const there = affineOf({ position: [1, 2, 3], rotation: [10, 20, 30], scale: [1, 2, 3] });
   close(applyAffine(chainAffine(there, invertAffine(there)), [4, 5, 6]), [4, 5, 6]);
@@ -77,9 +69,9 @@ test("the eraser is read through both placements", () => {
 
 test("placed boxes tell which erasers can touch which pieces", () => {
   const grid = gridOf(3, [0, 0, 0], () => true);
-  const here = placedBounds(grid, AT_ORIGIN);
-  close(here.min, [0, 0, 0]);
-  close(here.max, [2, 2, 2]);
-  assert.ok(boundsOverlap(here, placedBounds(grid, { ...AT_ORIGIN, position: [1, 1, 1] })));
-  assert.ok(!boundsOverlap(here, placedBounds(grid, { ...AT_ORIGIN, position: [5, 0, 0] })));
+  const here = placedBox(gridBox(grid), AT_ORIGIN);
+  close(here.low, [0, 0, 0]);
+  close(here.high, [2, 2, 2]);
+  assert.ok(boxesOverlap(here, placedBox(gridBox(grid), { ...AT_ORIGIN, position: [1, 1, 1] })));
+  assert.ok(!boxesOverlap(here, placedBox(gridBox(grid), { ...AT_ORIGIN, position: [5, 0, 0] })));
 });

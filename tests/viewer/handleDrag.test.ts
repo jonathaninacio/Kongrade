@@ -1,26 +1,25 @@
 /**
- * The scale and rotate handles follow the mouse: either arrow of an axis pulled away from the middle makes the element
- * bigger, the stretch never flips, and going round the middle turns the element on and on (never stuck at 180°), as
- * sliding along a ring seen edge on does.
+ * The handles that stretch and turn follow the mouse. A stretch never turns an element inside out, and a turn can go
+ * round and round.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
   SCALE_MINIMUM,
   SCALE_PIXELS_PER_DOUBLE,
   stretchArrow,
   stretched,
   stretchFactor,
+  TURN_DEAD_ZONE,
   turnAlong,
+  type TurnDrag,
   turnFurther,
   turnStart,
-  TURN_DEAD_ZONE,
-  type TurnDrag,
-} from "../../editor/viewer/handleDrag.ts";
+} from "../../editor/viewer/screen/handleDrag.ts";
 
 const MIDDLE = { x: 400, y: 300 };
-/** A point along an axis that shows going right on screen. */
+/** A point of an axis that goes to the right on the screen. */
 const RIGHTWARD = { x: 500, y: 300 };
 
 function near(actual: number, expected: number, message?: string): void {
@@ -44,7 +43,7 @@ test("either arrow of an axis, pulled away from the middle, makes the element bi
 });
 
 test("the arrow follows its axis on screen, and only the move along it counts", () => {
-  // The axis shows going up and right (pixels: y downward).
+  // On the screen, the axis goes up and to the right. The pixels are counted downwards.
   const along = { x: 460, y: 240 };
   const grab = { x: 430, y: 270 };
   const arrow = stretchArrow(MIDDLE, along, grab);
@@ -54,7 +53,7 @@ test("the arrow follows its axis on screen, and only the move along it counts", 
   const step = SCALE_PIXELS_PER_DOUBLE * Math.SQRT1_2;
   near(stretchFactor(grab, { x: grab.x + step, y: grab.y - step }, arrow), 2, "along the arrow");
   near(stretchFactor(grab, { x: grab.x + step, y: grab.y + step }, arrow), 1, "across it");
-  // The other end of that axis (down and left of the middle) grows when pulled down and left.
+  // The other end of this axis goes down and to the left. Pulling it there makes the element larger.
   const otherEnd = { x: 370, y: 330 };
   near(stretchFactor(otherEnd, { x: otherEnd.x - step, y: otherEnd.y + step }, stretchArrow(MIDDLE, along, otherEnd)), 2);
 });
@@ -76,7 +75,10 @@ test("a stretch keeps its sign and never goes below its minimum, so it never fli
   near(stretched(0, 5), SCALE_MINIMUM);
 });
 
-/** The turn after the mouse went round the middle `turns` times (counterclockwise on screen when positive). */
+/**
+ * The turn, once the mouse went `turns` times around the middle. A positive number goes against the clock on the
+ * screen.
+ */
 function goneRound(turns: number, radius = 80, steps = 72): TurnDrag {
   const grab = { x: MIDDLE.x + radius, y: MIDDLE.y };
   let turn = turnStart(MIDDLE, grab);
@@ -105,10 +107,10 @@ test("a turn starts where the ring is grabbed, goes back when the mouse does, an
   const up = turnFurther(start, { x: 400, y: 220 });
   near(up.total, Math.PI / 2);
   near(turnFurther(up, grab).total, 0, "back where it started");
-  // Too close to the middle the angle is not read; the count goes on from the last angle read.
+  // Too close to the middle, the angle is not read. The count goes on from the last one.
   const atMiddle = turnFurther(up, { x: MIDDLE.x + TURN_DEAD_ZONE / 2, y: MIDDLE.y });
   assert.deepEqual(atMiddle, up);
-  // Grabbed at the middle: the first angle read only starts the count.
+  // The handle is taken at the middle, so the first angle only starts the count.
   const fromMiddle = turnFurther(turnStart(MIDDLE, MIDDLE), { x: 400, y: 220 });
   near(fromMiddle.total, 0);
   near(turnFurther(fromMiddle, { x: 320, y: 300 }).total, Math.PI / 2);

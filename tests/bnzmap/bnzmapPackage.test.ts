@@ -1,18 +1,16 @@
-/**
- * The .bnzmap package: a patch and its assets go in, and come back out; anything outside the fixed structure is refused.
- */
+/** The .bnzmap package: a patch and its files go in, and come out the same. A package with anything else is refused. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { readBnzmap, writeBnzmap } from "../../core/bnzmap/bnzmapPackage.ts";
-import { writeZip } from "../../core/formats/zip.ts";
+import { writeZip } from "../../core/formats/zip/writeZip.ts";
 import { pngOfSize } from "../support/png.ts";
 
-const examples = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
-const plateauPatch = readFileSync(resolve(examples, "race-test-plateau.bnzon"), "utf-8");
+const testMods = resolve(dirname(fileURLToPath(import.meta.url)), "..", "mods");
+const plateauPatch = readFileSync(resolve(testMods, "race-test-plateau.bnzon"), "utf-8");
 const encoder = new TextEncoder();
 
 test("a package with only its patch reads back the same patch", () => {
@@ -25,7 +23,7 @@ test("a package with only its patch reads back the same patch", () => {
 test("a preview is a PNG whose size the window can show", () => {
   const packed = (preview: Uint8Array): Uint8Array => writeBnzmap(plateauPatch, new Map(), preview);
   assert.deepEqual(readBnzmap(packed(pngOfSize(275, 154))).preview, pngOfSize(275, 154));
-  // A few bytes that say "60 000 × 60 000 points": 14 GB once shown.
+  // A few bytes that promise a picture of 60 000 × 60 000 points. It would take 14 GB of memory.
   assert.throws(() => packed(pngOfSize(60_000, 60_000)), /1 to 4096 points on each side/);
   assert.throws(() => packed(pngOfSize(0, 10)), /1 to 4096 points on each side/);
   assert.throws(() => packed(pngOfSize(10, 10).slice(0, 12)), /1 to 4096 points on each side/);

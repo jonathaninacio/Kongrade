@@ -1,13 +1,12 @@
-/**
- * The lists of NPC waits (core/game/npcWaitLists.ts): LZ4 blocks, the data segment of an NSO program file, the lists
- * found in its data and the one that fits an NPC, on bytes made by hand.
- */
+/** Reads the program of the game, and finds what its characters do while they wait. The bytes are made by hand. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decompressLz4Block, findWaitLists, nsoDataSegment, waitListFor } from "../../core/game/npcWaitLists.ts";
+import { test } from "node:test";
+import { decompressLz4Block } from "../../core/formats/lz4.ts";
+import { nsoDataSegment } from "../../core/formats/nsoProgram.ts";
+import { findWaitLists, waitListFor } from "../../core/game/npcWaitLists.ts";
 
-// "abc", then a copy of 9 bytes from 3 back: "abcabcabcabc".
+// "abc", then 9 bytes copied from 3 bytes before. It gives "abcabcabcabc".
 const BLOCK = new Uint8Array([0x35, 0x61, 0x62, 0x63, 0x03, 0x00]);
 
 test("an LZ4 block is read, its copies overlapping what they write", () => {

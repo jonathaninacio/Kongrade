@@ -1,0 +1,320 @@
+/* The Script environment: the lanes and their cards. */
+
+#script-page {
+  flex: 1;
+  display: flex;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+/* The plane that holds the lanes, on a grid of dots. It has a limit, and it scrolls when the user drags it. */
+#script-plane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--space-12);
+  border-radius: var(--radius-l);
+  background-color: var(--soft);
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 14px 14px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+}
+
+#script-plane.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.script-lane {
+  width: max-content;
+  min-width: 240px;
+  margin: 0 0 var(--space-12);
+  padding: var(--space-8) var(--space-10) var(--space-10);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+  cursor: default;
+}
+
+.script-lane.current {
+  box-shadow: 0 0 0 1px var(--environment-script-line);
+}
+
+.script-lane-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-8);
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  background: transparent;
+  font-weight: var(--weight-strong);
+}
+
+.script-lane-memory {
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+
+.script-square {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+}
+
+.script-square.small {
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-4);
+}
+
+.script-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.script-lanes,
+.script-fork {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.script-fork {
+  padding-left: var(--space-6);
+  border-left: 2px solid var(--line-strong);
+}
+
+.script-arrow {
+  display: inline-flex;
+  color: var(--faint);
+  padding: 0 var(--space-2);
+}
+
+/* A card has its picture, its name, and what it acts on, in the colours of its family. */
+.script-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 96px;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid;
+  border-radius: var(--radius-m);
+  text-align: left;
+  font-size: var(--text-s);
+}
+
+.script-card b {
+  font-weight: var(--weight-strong);
+}
+
+.script-card > span {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+
+.script-card.mini {
+  display: inline-flex;
+  width: auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.script-card.unset {
+  border-style: dashed;
+}
+
+.script-card.unset > span {
+  font-style: italic;
+}
+
+.script-card.selected {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.family-event {
+  color: var(--card-event);
+  background: var(--card-event-soft);
+  border-color: var(--card-event-line);
+}
+
+.family-wait {
+  color: var(--card-wait);
+  background: var(--card-wait-soft);
+  border-color: var(--card-wait-line);
+}
+
+.script-card.family-wait {
+  width: 64px;
+  align-items: center;
+}
+
+.family-object {
+  color: var(--card-object);
+  background: var(--card-object-soft);
+  border-color: var(--card-object-line);
+}
+
+.family-character {
+  color: var(--card-character);
+  background: var(--card-character-soft);
+  border-color: var(--card-character-line);
+}
+
+.family-camera {
+  color: var(--card-camera);
+  background: var(--card-camera-soft);
+  border-color: var(--card-camera-line);
+}
+
+.family-after {
+  color: var(--environment-script);
+  background: var(--panel);
+  border-color: var(--environment-script-line);
+  border-style: dashed;
+}
+
+.script-card:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.family-event.script-card:hover,
+.family-wait.script-card:hover,
+.family-object.script-card:hover,
+.family-character.script-card:hover,
+.family-camera.script-card:hover,
+.family-after.script-card:hover {
+  border-color: currentColor;
+}
+
+/* A card that starts once the view is back on DK, because the camera of its script stays for less long. */
+.script-card.late {
+  border-style: dashed;
+}
+
+/* Under the cards: how long the camera of the script stays, and which cards it does not show. */
+.script-band {
+  position: relative;
+  height: var(--space-16);
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+}
+
+.script-band > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.script-band > .on-screen {
+  color: var(--card-camera);
+  background: var(--card-camera-soft);
+}
+
+.script-band > .not-seen {
+  color: var(--added-text);
+  background: var(--added-soft);
+}
+
+.script-late {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-xs);
+  color: var(--added-text);
+  background: var(--added-soft);
+}
+
+/* A script with several rules. Each rule has a row with its name on the left, and "Add a rule" comes last. */
+.script-rule + .script-rule {
+  margin-top: var(--space-8);
+}
+
+.script-rule-name {
+  flex: none;
+  width: 48px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.script-add-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  font-size: var(--text-s);
+}
+
+/* The events, in a frame. The script waits for all of them, or for one. */
+.script-events {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-16) var(--space-6) var(--space-6);
+  border: 1px solid var(--card-event-line);
+  border-radius: var(--radius-m);
+}
+
+.script-when {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-6);
+  padding: 0 var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--card-event);
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
+  text-decoration: underline dotted;
+}
+
+.script-plus {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: var(--small-button);
+  height: var(--small-button);
+  margin-left: var(--space-4);
+  padding: 0;
+  border: 1px dashed var(--faint);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.script-plus.big {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-m);
+}
+
+.script-plus:hover:not(:disabled),
+.script-plus.open {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--panel);
+}

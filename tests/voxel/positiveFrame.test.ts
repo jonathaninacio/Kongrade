@@ -1,18 +1,22 @@
-// A built piece that no visibility box holds (an imported model, built around its centre) is moved into the positive
-// part of its frame by the patcher, and stays where it was in the map (the user's "rockmanifold", -83..83).
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { chooseClippingSource, inPositiveFrame } from "../../core/voxel/voxelPieceFiles.ts";
-import { makeGridAround, samplePosition, type Vector3 } from "../../core/voxel/voxelGrid.ts";
-import { affineOf, applyAffine } from "../../core/voxel/carve.ts";
-import type { ShapedPiece } from "../../core/voxel/shapes.ts";
+/**
+ * A large piece whose box goes on both sides of its origin fits in no visibility box of the game. The patcher moves it
+ * to the positive side of its own frame, and it stays at the same place in the map.
+ */
 
-const pieceOf = (minimum: Vector3, maximum: Vector3): ShapedPiece => ({ grid: makeGridAround(minimum, maximum, 1), cellsByMaterial: new Map() });
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { affineOf, applyAffine } from "../../core/geometry/affine.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { chooseClippingSource, inPositiveFrame } from "../../core/voxel/files/clippingBox.ts";
+import { makeGridAround, samplePosition } from "../../core/voxel/voxelGrid.ts";
+import type { VoxelPiece } from "../../core/voxel/voxelPiece.ts";
+
+const pieceOf = (low: Vector3, high: Vector3): VoxelPiece => ({ grid: makeGridAround({ low, high }, 1), cellsByMaterial: new Map() });
 
 test("a centred big piece is moved into its positive frame and keeps its place in the map", () => {
   const piece = pieceOf([-83, -6, -87], [83, 105, 87]);
   assert.throws(() => chooseClippingSource(piece.grid.aabbMin, piece.grid.aabbMax), /fits in no visibility box/);
-  const placement = { position: [108.018, -70.392, 44.801] as Vector3, rotation: [0, -63.806, 0] as Vector3, scale: [0.426, 0.426, 0.426] as Vector3 };
+  const placement = { position: [108.018, -70.392, 44.801] as const, rotation: [0, -63.806, 0] as const, scale: [0.426, 0.426, 0.426] as const };
   const toWorld = affineOf({ position: [0, 0, 0], rotation: placement.rotation, scale: placement.scale });
   const fitted = inPositiveFrame(piece, placement.position, (point) => applyAffine(toWorld, point));
   assert.deepEqual(fitted.shift, [83, 6, 87]);

@@ -87,6 +87,21 @@ only in the risky mode (Parameters, About): such mods can break the game's progr
 
 An AI app on your computer can also build with you in the editor (Parameters, AI assistant). It gets the same tools as you, and nothing more.
 
+### ![The guides](docs/page/readme/the-guides.svg)
+
+**For players and map makers**
+
+- [**User guide**](docs/USER_GUIDE.md): everything that you can do with the two apps.
+- [Play mods](docs/user/playing-mods.md): add a mod, install it, get your saves back.
+- [Make your first map](docs/user/first-map.md): a small map, step by step, from start to end.
+
+**For developers**
+
+- [**How to send code**](CONTRIBUTING.md): the steps of a pull request, and what makes it easy to accept.
+- [Developer guide](docs/DEVELOPER.md): how to start the project, and how the code is organised.
+- [Design charter](docs/DESIGN.md): the look of both apps.
+- [Glossary](docs/GLOSSARY.md): the words of the project.
+
 ### ![Your computer is safe](docs/page/readme/your-computer-is-safe.svg)
 
 - Both apps work without the Internet: they send nothing and download nothing.
@@ -101,25 +116,6 @@ No check is perfect: take mods from people you trust.
 - **The apps do not find the game.** Parameters, Install folder: choose the folder that holds `romfs`.
 - **The editor takes a lot of space.** It keeps the game's textures so that maps open faster: several hundred MB after many maps. Parameters, Storage shows what takes space, and clears it.
 - **Something else.** Open an issue on this page: say what you did, what you saw, and the versions shown in Parameters, About.
-
-### ![For programmers](docs/page/readme/for-programmers.svg)
-
-Kongrade is written in TypeScript, with Electron and three.js. You need Node.js 24 or newer.
-
-```
-npm install
-npm run editor
-npm run patcher
-npm run check
-```
-
-`npm run check` checks the types and runs every test. The tests that read the game are skipped when it is not found; to run them, set
-`BNZ_RECOMP_INSTALL` to the recomp's install folder, or write it in a file `local-settings.json` at the root of the project:
-`{ "recompInstallFolder": "C:\\path\\to\\the\\install folder" }`.
-
-- [`docs/DEVELOPER.md`](docs/DEVELOPER.md): how the code is organised, how the game's formats work, how the installers are made.
-- [`docs/DESIGN.md`](docs/DESIGN.md): the look of both apps.
-- [`docs/GLOSSARY.md`](docs/GLOSSARY.md): the words of the project.
 
 ### ![Licence](docs/page/readme/licence.svg)
 

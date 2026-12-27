@@ -1,6 +1,7 @@
 /**
- * The bridge between Kongrade Patcher's window and its main process: the window gets `window.patcher`, with only the
- * requests of `PatcherApi`. It is a CommonJS file because Electron's sandboxed preload scripts must be.
+ * The bridge between the window and the main program. The window gets `window.patcher`, which has the requests of
+ * `PatcherApi` and nothing else.
+ * It is a CommonJS file, because Electron accepts no other kind for the preload script of a protected window.
  */
 
 import type { PatcherApi } from "./patcherTypes.ts";

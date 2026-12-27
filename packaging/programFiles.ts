@@ -1,13 +1,14 @@
 /**
- * The files of the installed program: what may be in its code file ("app.asar"), and what must be. Anything else (a
- * personal file, a draft, a backup) stops the making of the package (packaging/finish.ts).
+ * The files that the installed program has: the ones that can be in it, and the ones that must be in it.
+ * Any other file, such as a draft, a backup or a personal file, stops the making of the package (packaging/finish.ts).
  */
 
 const ALLOWED: readonly RegExp[] = [
   /^package\.json$/,
   /^LICENSE$/,
   /^build\/(?:start|core|editor|patcher|ui)\/(?:[A-Za-z0-9]+\/)*[A-Za-z0-9]+\.c?js$/,
-  /^(?:editor|patcher)\/renderer\/(?:index\.html|style\.css)$/,
+  /^(?:editor|patcher)\/renderer\/index\.html$/,
+  /^(?:editor|patcher)\/renderer\/styles\/[a-zA-Z]+\.css$/,
   /^editor\/renderer\/fruits\/(?:[a-z]+\.png|CREDITS\.md)$/,
   /^(?:editor|patcher)\/icon\/app-icon\.(?:ico|png)$/,
   /^patcher\/modatory\/RaceLevelExit\.bnzmap$/,
@@ -26,13 +27,13 @@ const REQUIRED: readonly string[] = [
   "build/editor/renderer/viewer.js",
   "build/patcher/main.js",
   "build/patcher/preload.cjs",
-  "build/patcher/installWorker.js",
+  "build/patcher/install/installWorker.js",
   "build/patcher/renderer/patcher.js",
   "editor/renderer/index.html",
-  "editor/renderer/style.css",
+  "editor/renderer/styles/theme.css",
   "editor/icon/app-icon.ico",
   "patcher/renderer/index.html",
-  "patcher/renderer/style.css",
+  "patcher/renderer/styles/chains.css",
   "patcher/icon/app-icon.ico",
   "patcher/modatory/RaceLevelExit.bnzmap",
   "ui/tokens.css",
@@ -42,12 +43,14 @@ const REQUIRED: readonly string[] = [
   "node_modules/three/build/three.module.js",
 ];
 
-/** Whether a file of the project (its path from the root, with "/") goes in the program. */
+/**
+ * Whether a file of the project goes in the program. `path` starts at the root of the project, and is written with "/".
+ */
 export function isProgramFile(path: string): boolean {
   return ALLOWED.some((allowed) => allowed.test(path));
 }
 
-/** What is wrong with the program's list of files; empty when nothing is. */
+/** What is wrong with the list of files. It is empty when nothing is. */
 export function programProblems(paths: readonly string[]): string[] {
   const given = new Set(paths);
   return [

@@ -1,22 +1,27 @@
 /**
- * MSBT message files of the user's game: every file of one language is read and written back with the same bytes,
- * the labels and messages come back the same, and an added message can be found again.
+ * The files of the texts of the game (MSBT). All the files of one language are read, and written again with the same
+ * bytes. The labels and the messages come back the same. A message that is added can be found again.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { readSarc } from "../../core/formats/sarc.ts";
-import { addMsbtMessage, msbtLabels, msbtMessages, msbtTextUnits, readMsbt, rebuildMsbt, writeMsbt } from "../../core/formats/msbt.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { addMsbtMessage, msbtTextUnits } from "../../core/formats/texts/addMsbtMessage.ts";
+import { type MsbtFile, readMsbt, writeMsbt } from "../../core/formats/texts/msbtFile.ts";
+import { msbtLabels, readLabelLists, withLabelLists } from "../../core/formats/texts/msbtLabels.ts";
+import { msbtMessages, withMessages } from "../../core/formats/texts/msbtMessages.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
-const configured = openConfiguredRomfs();
+/** The same file, with its labels and its texts written again. */
+function rebuildMsbt(file: MsbtFile): MsbtFile {
+  return withMessages(withLabelLists(file, readLabelLists(file)), msbtMessages(file));
+}
+
 const TEXTS = "Mals/EUfr.Product.300.sarc.zs";
 const BANANA_NAMES = "Glossary/LevelMsg/Develop/RaceLevelStage/Bananamond.msbt";
 
-if ("skipReason" in configured) {
-  test("MSBT files of the game", { skip: configured.skipReason }, () => {});
-} else {
-  const archive = readSarc(configured.romfs.readFile(TEXTS));
+testsOnGame("the text files of the game", ({ romfs }) => {
+  const archive = readSarc(romfs.readFile(TEXTS));
 
   test("every French message file is written back with the same bytes, also with its labels and messages rebuilt", () => {
     let count = 0;
@@ -61,4 +66,4 @@ if ("skipReason" in configured) {
     assert.ok(index !== undefined);
     assert.deepEqual([...(msbtMessages(added)[index] ?? [])], [...msbtTextUnits("Page 1\n\nPage 2")], "the tag survives a write and a read");
   });
-}
+});

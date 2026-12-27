@@ -1,15 +1,13 @@
 /**
- * The values of a BYML document, as typed TypeScript data.
+ * The values of a BYML document. Most of the settings, maps and lists of the game are such documents: they are like
+ * JSON, but in binary.
  *
- * BYML ("binary YAML") is the game's format for structured data: maps, settings, lists. A document is a tree of
- * hashes (key → value), arrays, strings and numbers.
- *
- * To rewrite a file without changing anything the game can see, numbers keep their exact type code and their exact
- * 4 or 8 bytes (`BymlScalar`). We never turn them into JavaScript numbers on reading: a float, an integer and a boolean
- * stay what they were, bit for bit. Helpers turn them into numbers when the code needs to read or change one.
+ * A number keeps its type and its bytes (`BymlScalar`). It never becomes a number of JavaScript when the document is
+ * read, so a value that nobody changed is written again exactly as it was. `bymlNumbers.ts` has the functions that read
+ * and make these numbers.
  */
 
-/** Type codes used in BYML. */
+/** The number that says the type of a value in the file. */
 export const BymlTypeCode = {
   string: 0xa0,
   binary: 0xa1,
@@ -26,7 +24,7 @@ export const BymlTypeCode = {
   null: 0xff,
 } as const;
 
-/** Scalar type codes whose value is stored inside the 4-byte slot. */
+/** The types whose value is in its slot. */
 export const fourByteScalarCodes: ReadonlySet<number> = new Set([
   BymlTypeCode.boolean,
   BymlTypeCode.int32,
@@ -35,18 +33,18 @@ export const fourByteScalarCodes: ReadonlySet<number> = new Set([
   BymlTypeCode.null,
 ]);
 
-/** Scalar type codes whose 8-byte value is stored elsewhere; the slot holds its offset. */
+/** The types whose value is too large for its slot. */
 export const eightByteScalarCodes: ReadonlySet<number> = new Set([
   BymlTypeCode.int64,
   BymlTypeCode.uint64,
   BymlTypeCode.float64,
 ]);
 
-/** A number, a boolean or null, with its exact type code and its bytes in little-endian order. */
+/** A number, or true or false, or null. */
 export interface BymlScalar {
   readonly kind: "scalar";
   readonly typeCode: number;
-  /** 4 bytes for the 4-byte types, 8 bytes for the 8-byte types; always little-endian. */
+  /** 4 or 8 bytes, always in little-endian order. */
   readonly bytes: Uint8Array;
 }
 
@@ -62,14 +60,12 @@ export interface BymlArray {
 
 export interface BymlHash {
   readonly kind: "hash";
-  /** The entries in the order of the file (the writer sorts keys by their UTF-8 bytes, as the game needs). */
+  /** The fields, in the order of the file. */
   readonly entries: ReadonlyMap<string, BymlValue>;
 }
 
-/** Strings are plain JavaScript strings. */
 export type BymlValue = string | BymlScalar | BymlBinary | BymlArray | BymlHash;
 
-/** A whole document: its version and its root (an array or a hash, or nothing). */
 export interface BymlDocument {
   readonly version: number;
   readonly endianness: "little" | "big";

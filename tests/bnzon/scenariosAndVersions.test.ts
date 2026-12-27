@@ -1,26 +1,24 @@
-/**
- * Choosing the scenarios a patch changes, and comparing the patch's versions with the installed ones.
- */
+/** The scenarios that a patch changes, and its versions compared with the installed ones. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseBnzon } from "../../core/bnzon/parseBnzon.ts";
+import { test } from "node:test";
 import { applyBnzonPatch } from "../../core/bnzon/applyPatch.ts";
 import { checkCompatibility } from "../../core/bnzon/compatibility.ts";
-import { decodeTaggedValue, type TaggedJson } from "../../core/bnzon/taggedValue.ts";
-import { valueAt } from "../support/bymlQuery.ts";
-import { readInstalledVersions } from "../../core/game/installedVersions.ts";
-import { writeSarc } from "../../core/formats/sarc.ts";
+import { parseBnzon } from "../../core/bnzon/parseBnzon.ts";
+import { decodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
 import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
-import { readSarc } from "../../core/formats/sarc.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import type { JsonObject, JsonValue } from "../../core/formats/json.ts";
+import { readSarc, writeSarc } from "../../core/formats/sarc.ts";
 import { decompressZstd } from "../../core/formats/zstd.ts";
+import { readInstalledVersions } from "../../core/game/installedVersions.ts";
 import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
+import { readRoot, valueAt } from "../support/bymlQuery.ts";
+import { racePatchText } from "../support/madeFiles.ts";
+import { temporaryFolder } from "../support/temporaryFolder.ts";
 
-/** An invented map with three scenarios that all hold the same lamp, like RaceLevelStage's three versions. */
+/** An invented map. The same lamp is in its three scenarios, as in the ones of RaceLevelStage. */
 function threeScenarioSource(): GameFileSource {
   const lamp = { Id: "lamp", Height: { $f32: 1 } };
   const root = decodeTaggedValue([{ ObjectList: [lamp] }, { ObjectList: [lamp] }, { ObjectList: [lamp] }], "map");
@@ -31,35 +29,19 @@ function threeScenarioSource(): GameFileSource {
   return { readFile: () => archive, has: (gamePath: string) => gamePath === "StageData/Race.alsarc.zs" };
 }
 
-function patchText(operations: unknown[], header: Record<string, unknown> = {}): string {
-  return JSON.stringify({
-    format: "bnzon",
-    formatVersion: 1,
-    recompVersion: "0.5.1+44ba6b1",
-    game: "Donkey Kong Bananza",
-    gameVersion: "3.2.0",
-    tool: "tests",
-    name: "test",
-    author: "tests",
-    idNamespace: "tests/scenarios",
-    map: "Race",
-    scenario: 1,
-    operations,
-    ...header,
-  });
-}
+/** A patch of the invented map with three scenarios. */
+const patchText = (operations: readonly JsonValue[], changes: JsonObject = {}): string => racePatchText(operations, { map: "Race", ...changes });
 
-function lampHeights(files: ReadonlyMap<string, Uint8Array>): TaggedJson[] {
+function lampHeights(files: ReadonlyMap<string, Uint8Array>): JsonValue[] {
   const stored = files.get("StageData/Race.alsarc.zs");
   assert.ok(stored !== undefined);
   const document = readSarc(decompressZstd(stored)).files.get("Race.byml");
   assert.ok(document !== undefined);
-  const root = readByml(document).root;
-  assert.ok(root !== null);
+  const root = readRoot(document);
   return [0, 1, 2].map((scenario) => valueAt(root, `${scenario}.ObjectList.0.Height`));
 }
 
-const setHeight = (scenarios: unknown) => ({
+const setHeight = (scenarios?: JsonValue): JsonObject => ({
   operation: "setField",
   map: "Race",
   scenarios,
@@ -77,8 +59,19 @@ test("an operation can change only the post-game scenario (number 3)", () => {
 });
 
 test("without a scenario list, an operation changes all scenarios", () => {
-  const result = applyBnzonPatch(parseBnzon(patchText([setHeight(undefined)])), threeScenarioSource());
+  const result = applyBnzonPatch(parseBnzon(patchText([setHeight()])), threeScenarioSource());
   assert.deepEqual(lampHeights(result.files), [{ $f32: 5 }, { $f32: 5 }, { $f32: 5 }]);
+});
+
+test("the patch can list its scenarios once: the operations that name none follow, the first is the one the editor opens", () => {
+  const listed = parseBnzon(patchText([setHeight()], { scenario: [3, 1] }));
+  assert.deepEqual([listed.scenario, listed.scenarios], [3, [1, 3]]);
+  assert.deepEqual(lampHeights(applyBnzonPatch(listed, threeScenarioSource()).files), [{ $f32: 5 }, { $f32: 1 }, { $f32: 5 }]);
+  const own = parseBnzon(patchText([setHeight([2])], { scenario: [3, 1] }));
+  assert.deepEqual(lampHeights(applyBnzonPatch(own, threeScenarioSource()).files), [{ $f32: 1 }, { $f32: 5 }, { $f32: 1 }]);
+  for (const scenario of [[], [0], [1, 1], ["3"], [100], "all"]) {
+    assert.throws(() => parseBnzon(patchText([], { scenario })), /patch\.scenario must be a scenario's number/);
+  }
 });
 
 test("a scenario number that the map does not have stops the patcher", () => {
@@ -125,15 +118,11 @@ test("when a patch fails, its error recalls the version difference", () => {
   );
 });
 
-test("the installed versions are read from the recomp's record, or are unknown", () => {
-  const folder = mkdtempSync(join(tmpdir(), "bnz-versions-"));
-  try {
-    assert.deepEqual(readInstalledVersions(folder), { recompVersion: null, gameVersion: null });
-    writeFileSync(join(folder, "dkb-install.json"), JSON.stringify({ release: "0.5.1+44ba6b1", game: "dkb458752" }));
-    assert.deepEqual(readInstalledVersions(folder), { recompVersion: "0.5.1+44ba6b1", gameVersion: "3.2.0" });
-    writeFileSync(join(folder, "dkb-install.json"), "{ broken");
-    assert.deepEqual(readInstalledVersions(folder), { recompVersion: null, gameVersion: null });
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
+test("the installed versions are read from the recomp's record, or are unknown", (context) => {
+  const folder = temporaryFolder(context);
+  assert.deepEqual(readInstalledVersions(folder), { recompVersion: null, gameVersion: null });
+  writeFileSync(join(folder, "dkb-install.json"), JSON.stringify({ release: "0.5.1+44ba6b1", game: "dkb458752" }));
+  assert.deepEqual(readInstalledVersions(folder), { recompVersion: "0.5.1+44ba6b1", gameVersion: "3.2.0" });
+  writeFileSync(join(folder, "dkb-install.json"), "{ broken");
+  assert.deepEqual(readInstalledVersions(folder), { recompVersion: null, gameVersion: null });
 });

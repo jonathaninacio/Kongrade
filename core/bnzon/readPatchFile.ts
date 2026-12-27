@@ -1,11 +1,11 @@
 /**
- * Reads a creation from a file: a .bnzmap package (a patch and its asset files) or a plain .bnzon patch (no assets).
+ * Reads a mod from a file. The file is a package (.bnzmap), with a patch and its assets, or only a patch (.bnzon).
  */
 
 import { readFileSync } from "node:fs";
 import { readBnzmap } from "../bnzmap/bnzmapPackage.ts";
-import type { BnzonPatch } from "./bnzonTypes.ts";
 import { parseBnzon } from "./parseBnzon.ts";
+import type { BnzonPatch } from "./patchTypes.ts";
 
 const PACKAGE_EXTENSION = ".bnzmap";
 
@@ -17,8 +17,8 @@ export interface PatchFile {
 export function readPatchFile(path: string): PatchFile {
   const bytes = readFileSync(path);
   if (path.toLowerCase().endsWith(PACKAGE_EXTENSION)) {
-    const creation = readBnzmap(bytes);
-    return { patch: creation.patch, assets: creation.assets };
+    const { patch, assets } = readBnzmap(bytes);
+    return { patch, assets };
   }
   return { patch: parseBnzon(bytes.toString("utf-8")), assets: new Map() };
 }

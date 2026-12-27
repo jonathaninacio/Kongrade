@@ -1,13 +1,27 @@
-/** The Trigger area block (editor/viewer/triggerArea.ts): its card, name, size and turn; saved and read back. */
+/** The Trigger area: its card, its name, its size and its turn. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILT_IN_CARDS, placedCard } from "../../editor/viewer/assetPlacing.ts";
-import { allowedChanges } from "../../editor/viewer/aiCommands.ts";
-import { newSublayer, readModDocument, withPlacement, withPlacementTransformed, type ModDocument } from "../../editor/viewer/modDocument.ts";
-import { REGION_KEY } from "../../editor/viewer/regionBlock.ts";
-import { SCRIPT_KEY } from "../../editor/viewer/scriptBlock.ts";
-import { isTriggerArea, newTriggerArea, TRIGGER_AREA_KEY, TRIGGER_AREA_NAME_MAX, TRIGGER_AREA_SIZE_LIMITS, triggerAreaNameRefusal, triggerAreasOf } from "../../editor/viewer/triggerArea.ts";
+import { test } from "node:test";
+import { allowedChanges } from "../../editor/viewer/aiActions/allowedChanges.ts";
+import { REGION_KEY } from "../../editor/viewer/blocks/region/regionBlock.ts";
+import {
+  isTriggerArea,
+  newTriggerArea,
+  TRIGGER_AREA_KEY,
+  TRIGGER_AREA_NAME_MAX,
+  TRIGGER_AREA_SIZE_LIMITS,
+  triggerAreaNameRefusal,
+  triggerAreasOf,
+} from "../../editor/viewer/blocks/triggerArea.ts";
+import { BUILT_IN_CARDS } from "../../editor/viewer/catalogue/blockCards.ts";
+import { placedCard } from "../../editor/viewer/catalogue/placeCard.ts";
+import type { ModDocument } from "../../editor/viewer/document/modDocument.ts";
+import { withPlacementTransformed } from "../../editor/viewer/document/movePlacements.ts";
+import { newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
+import { SCRIPT_KEY } from "../../editor/viewer/scripts/scriptBlock.ts";
+import { asSaved } from "../support/asSaved.ts";
 
 const bare = (): ModDocument => ({ ...newSublayer(), placements: [] });
 
@@ -34,8 +48,11 @@ test("an area may be turned, and stays within its sizes whatever stretches it; s
   let document = withPlacement(bare(), newTriggerArea(bare(), [0, 0, 0]));
   const id = document.placements[0]?.id ?? "";
   document = withPlacementTransformed(document, id, { rotation: [0, 30, 10], scale: [-20, 0, 5000] });
-  assert.deepEqual([document.placements[0]?.rotation, document.placements[0]?.scale], [[0, 30, 10], [20, TRIGGER_AREA_SIZE_LIMITS[0], TRIGGER_AREA_SIZE_LIMITS[1]]]);
-  assert.deepEqual(readModDocument(JSON.parse(JSON.stringify(document)), "mod").placements[0], document.placements[0]);
+  assert.deepEqual([document.placements[0]?.rotation, document.placements[0]?.scale], [
+    [0, 30, 10],
+    [20, TRIGGER_AREA_SIZE_LIMITS[0], TRIGGER_AREA_SIZE_LIMITS[1]],
+  ]);
+  assert.deepEqual(readModDocument(asSaved(document), "mod").placements[0], document.placements[0]);
 });
 
 test("an area's name: 1 to 60 characters", () => {

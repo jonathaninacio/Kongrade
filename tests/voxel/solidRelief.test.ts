@@ -1,14 +1,21 @@
-// The Write / Erase / Dig blocks' organic shapes: relief, round edges, cylinders of 3 to 12 sides.
-import { test } from "node:test";
+/**
+ * The bumps, the round edges and the sides of the blocks of an author.
+ */
+
 import assert from "node:assert/strict";
-import { buildSolidPiece, distanceToSolid, readSolidRelief, reliefWeight, solidBounds, type Solid } from "../../core/voxel/solids.ts";
-import { RELIEF_NOISES, reliefNoise } from "../../core/voxel/solidNoise.ts";
+import { test } from "node:test";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { buildSolidPiece } from "../../core/voxel/solids/buildSolidPiece.ts";
+import { readSolidRelief } from "../../core/voxel/solids/readSolidRelief.ts";
+import { distanceToSolid, reliefWeight, solidBounds } from "../../core/voxel/solids/solidDistance.ts";
+import { RELIEF_NOISES, reliefNoise } from "../../core/voxel/solids/solidNoise.ts";
+import type { Solid } from "../../core/voxel/solids/solidTypes.ts";
 
 const base: Solid = { form: "cube", effect: "write", center: [0, 0, 0], size: [10, 10, 10], rotation: [0, 0, 0], material: "Rock_Type_00" };
 
 test("each noise (Value, Perlin, Worley) is the same each time, 0 to 1, smooth, and a seed changes its pattern", () => {
   for (const noise of RELIEF_NOISES) {
-    const at: [number, number, number] = [3.3, -1.2, 7.9];
+    const at: Vector3 = [3.3, -1.2, 7.9];
     assert.equal(reliefNoise(noise, at, 5, 7), reliefNoise(noise, at, 5, 7));
     assert.notEqual(reliefNoise(noise, at, 5, 7), reliefNoise(noise, at, 5, 8), noise);
     let low = Infinity;
@@ -45,13 +52,13 @@ test("a relief is centred on the surface: in and out by up to its strength (not 
     const rough: Solid = { ...base, relief: { noise, strength: 2, size: 3, seed: 1 } };
     const differences: number[] = [];
     for (let index = 0; index < 200; index++) {
-      const point: [number, number, number] = [5, -4.5 + index * 0.045, -4 + index * 0.04];
+      const point: Vector3 = [5, -4.5 + index * 0.045, -4 + index * 0.04];
       differences.push(distanceToSolid(point, base) - distanceToSolid(point, rough));
     }
     assert.ok(differences.every((value) => Math.abs(value) <= 2 + 1e-9), noise);
     assert.ok(differences.some((value) => value > 0.2) && differences.some((value) => value < -0.2), `${noise}: both in and out`);
-    assert.deepEqual(solidBounds(rough).maximum, [7, 7, 7]);
-    // The piece built twice is the same (the editor's Bake and the patcher agree).
+    assert.deepEqual(solidBounds(rough).high, [7, 7, 7]);
+    // The same piece made twice is the same. So Bake in the editor and the patcher agree.
     assert.deepEqual(buildSolidPiece([rough], 1).cellsByMaterial.get("Rock_Type_00"), buildSolidPiece([rough], 1).cellsByMaterial.get("Rock_Type_00"));
   }
 });
@@ -73,7 +80,7 @@ test("a cylinder of n sides: a vertex towards +Z on its round edge, its sides' m
   const round: Solid = { ...base, form: "cylinder" };
   assert.ok(Math.abs(distanceToSolid([0, 0, 5], hexagon)) < 1e-9, "a vertex at +Z, on the circle");
   const apothem = 5 * Math.cos(Math.PI / 6);
-  const middle: [number, number, number] = [apothem * Math.sin(Math.PI / 6), 0, apothem * Math.cos(Math.PI / 6)];
+  const middle: Vector3 = [apothem * Math.sin(Math.PI / 6), 0, apothem * Math.cos(Math.PI / 6)];
   assert.ok(Math.abs(distanceToSolid(middle, hexagon)) < 1e-9, "a side's middle on the hexagon");
   assert.ok(distanceToSolid(middle, round) < -0.5, "inside the round one");
   const pentagon: Solid = { ...base, form: "cylinder", sides: 5 };

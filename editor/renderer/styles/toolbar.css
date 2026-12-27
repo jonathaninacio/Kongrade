@@ -1,0 +1,139 @@
+/* The tool bar on the left, and the tag of the slice. */
+
+/*
+ * The windows over the view: the tool bar, the info window and the catalogue. The menus and the cards have the same
+ * look (ui/components.css).
+ */
+#tools,
+#info,
+#create-info,
+#catalogue {
+  background: var(--panel-glass);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+#menu.large-icons :is(.icon-button, .segmented > button) svg {
+  width: 23px;
+  height: 23px;
+}
+
+#menu.small-icons :is(.icon-button, .segmented > button) svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The buttons of the menu are square. */
+#menu .icon-button {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+
+#stage {
+  width: 190px;
+}
+
+#info-toggle {
+  margin-left: var(--space-4);
+}
+
+/* The label of the slice, in the middle of its plane. It is small and bright red, with a scalpel. */
+.slice-tag {
+  position: absolute;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-colour);
+  background: var(--slice);
+  border: 1px solid var(--slice);
+  border-radius: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.slice-tag:hover:not(:disabled) {
+  background: var(--slice-strong);
+}
+
+.slice-tag.selected {
+  outline: 2px solid var(--text);
+}
+
+.slice-tag[hidden] {
+  display: none;
+}
+
+/* Some buttons of the tool bar belong to one mode only, such as Boxes in the mode source. The other modes hide them. */
+#tools .icon-button[hidden] {
+  display: none;
+}
+
+/* The icons are grey. The tool in use, or a toggle that is on, is darker on a light grey background. */
+/* A toggle that is off hides something. Its icon is crossed out with a line. */
+.icon-button.toggle {
+  position: relative;
+}
+
+.icon-button.toggle:not(.pressed)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 0 1.5px var(--panel);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.icon-button.pressed {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+#tools,
+#info,
+#create-info {
+  position: relative;
+  z-index: var(--layer-panel);
+  pointer-events: auto;
+}
+
+#tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  margin-right: var(--space-8);
+  align-self: flex-start;
+}
+
+/* A line between the tools and the button that isolates an element. */
+#tools .tool-separator {
+  height: 1px;
+  margin: var(--space-4) var(--space-4);
+  background: var(--line);
+}
+
+#tools .icon-button {
+  width: var(--tool-size);
+  height: var(--tool-size);
+}
+
+/*
+ * The tools Write, Erase and Dig of Create have a letter in place of an icon. The letter is grey, and darker when the
+ * tool is in use.
+ */
+#tools .solid-tool {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+#tools .solid-tool.pressed {
+  color: var(--text);
+}

@@ -1,16 +1,19 @@
 /**
- * The codes of a text (core/formats/textCodes.ts): only the game's own, each in its own shape. Whatever is written
- * between "[[" and "]]" in a dialogue or a name never reaches the game as anything else.
+ * The codes of a text (core/formats/texts/gameTextCodes.ts). A text can only have the codes of the game, and each one
+ * has its own form.
+ * What is between "[[" and "]]" in a dialogue or in a name can never become anything else in the game.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { msbtTextUnits } from "../../core/formats/msbt.ts";
-import { textCodeProblem, withoutTextCodes } from "../../core/formats/textCodes.ts";
+import { test } from "node:test";
+import { msbtTextUnits } from "../../core/formats/texts/addMsbtMessage.ts";
+import { textCodeProblem } from "../../core/formats/texts/gameTextCodes.ts";
+import { withoutTextCodes } from "../../core/formats/texts/textCodes.ts";
 import { unsafeCharacter, unsafeNameCharacter, withoutUnsafeCharacters, withoutUnsafeNameCharacters } from "../../core/formats/unsafeCharacters.ts";
 
-/** Hexadecimal units of a text inside a code: its length in bytes, then its characters. */
-const word = (text: string): string => [text.length * 2, ...[...text].map((letter) => letter.charCodeAt(0))].map((unit) => unit.toString(16).padStart(4, "0")).join("");
+/** A text inside a code, in hexadecimal: its length in bytes, then its characters. */
+const word = (text: string): string => [text.length * 2, ...[...text].map((letter) => letter.charCodeAt(0))].map((unit) =>
+  unit.toString(16).padStart(4, "0")).join("");
 
 test("the game's codes are taken: colour, size, pause, page, icon, number, reading", () => {
   for (const text of [

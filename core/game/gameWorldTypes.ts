@@ -1,32 +1,35 @@
-/**
- * The worlds of the game as the window receives them (gameWorlds.ts reads them). Plain data, without dependencies.
- */
-
-/** One scenario of a world's map, and the step of the story that opens it, when the game says so. */
-export interface WorldScenario {
-  readonly number: number;
-  /** The step's label as the game names it (the game's own label, often Japanese); null when no step opens it. */
-  readonly openedBy: string | null;
-  /** Where that step comes in the layer's story: its position (from 1) among the story's steps. */
-  readonly step: number | null;
-}
+/** The maps of the game, as the editor's window lists them. `gameWorlds.ts` reads them. */
 
 /**
- * The kinds of map, as the game's own sheets sort them (the choice "Kind of map" of View, accepted by the user on
- * 2026-12-22): a layer's own map, or one of the maps its sheet names.
+ * The kinds of maps:
+ *   - "layers": the main map of a layer of the game;
+ *   - "challenges" and "battles": the small maps with a challenge or with enemies;
+ *   - "trials": the maps where DK learns and tries a transformation;
+ *   - "bonus": the bonus rooms;
+ *   - "between": the way from a layer to the next one.
  */
 export const MAP_KINDS = ["layers", "challenges", "trials", "battles", "bonus", "between"] as const;
 export type MapKind = (typeof MAP_KINDS)[number];
 
+/** A scenario of a map. A map can have several ones, for the different parts of the story. */
+export interface WorldScenario {
+  /** From 1. */
+  readonly number: number;
+  /** The name that the game gives to the step of the story that opens it. Null: no step opens it. */
+  readonly openedBy: string | null;
+  /** The number of this step in the story of the layer, from 1. */
+  readonly step: number | null;
+}
+
 export interface GameWorld {
   readonly kind: MapKind;
-  /** The layer's key ("Ground", "Lake"…), in the game's order; another map's name without its "Stage" ("HangCeilingLift"). */
+  /** The short name of the layer, such as "Lake". For another map, it is the name of the map without "Stage". */
   readonly key: string;
-  /** The world's own map ("LakeLevelStage"). */
+  /** The name of the map, such as "LakeLevelStage". */
   readonly stage: string;
-  /** The keys of the layers whose sheets name the map; none for a layer's own map. */
+  /** The layers that lead to this map. It is empty for the main map of a layer. */
   readonly layers: readonly string[];
-  /** How many steps the layer's story has (0: not a layer's own map). */
+  /** How many steps the story of the layer has. It is 0 for a map that is not the main map of a layer. */
   readonly steps: number;
   readonly scenarios: readonly WorldScenario[];
 }

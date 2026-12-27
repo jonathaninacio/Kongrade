@@ -1,0 +1,70 @@
+/* The pose of a character: its skeleton and its animation. */
+
+/* The pose of the selected character, in the Properties. */
+.npc-pose figure {
+  margin: var(--space-8) 0;
+}
+
+.npc-pose .pose-picture {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: grab;
+  touch-action: none;
+}
+
+.npc-pose .pose-picture:active {
+  cursor: grabbing;
+}
+
+.npc-pose .pose-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.npc-pose .pose-frame {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.npc-pose figcaption {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.npc-pose .pose-ground {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.npc-pose .pose-bone {
+  stroke: var(--text-soft);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.npc-pose .pose-animation {
+  margin-top: var(--space-8);
+  max-width: 100%;
+}
+
+.npc-pose .pose-wait {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* In Create, the pose chosen has a preview, and a button that gives it to the copy. */
+.npc-pose .pose-wait-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+}

@@ -23,5 +23,5 @@
     "skipLibCheck": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["core/**/*.ts", "editor/viewer/**/*.ts", "editor/ai/**/*.ts", "patcher/modLibrary.ts", "patcher/patcherTypes.ts", "patcher/inGameTest.ts", "patcher/saveCopies.ts", "tests/**/*.ts", "tools/**/*.ts", "packaging/*.ts"]
+  "include": ["core/**/*.ts", "editor/viewer/**/*.ts", "editor/ai/**/*.ts", "patcher/patcherTypes.ts", "patcher/library/*.ts", "patcher/install/*.ts", "patcher/saves/*.ts", "tests/**/*.ts", "tools/**/*.ts", "packaging/*.ts"]
 }

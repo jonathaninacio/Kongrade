@@ -1,16 +1,20 @@
 /**
- * The version of Kongrade Editor and Kongrade Patcher: one project, one version, its package.json's ("?" when it
- * cannot be read). Electron's own version would be its version when run from build/. Shown in About (core/about/about.ts).
+ * Reads the version of Kongrade. The editor and the patcher have the same one, written in the file "package.json" of
+ * the project.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isJsonObject, parseJson } from "../formats/json.ts";
+
+const UNKNOWN_VERSION = "?";
 
 export function readSuiteVersion(projectRoot: string): string {
   try {
-    const version: unknown = (JSON.parse(readFileSync(join(projectRoot, "package.json"), "utf-8")) as Record<string, unknown>)["version"];
-    return typeof version === "string" ? version : "?";
+    const project = parseJson(readFileSync(join(projectRoot, "package.json"), "utf-8"));
+    const version = isJsonObject(project) ? project["version"] : undefined;
+    return typeof version === "string" ? version : UNKNOWN_VERSION;
   } catch {
-    return "?";
+    return UNKNOWN_VERSION;
   }
 }

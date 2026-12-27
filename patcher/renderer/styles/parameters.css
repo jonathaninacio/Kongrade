@@ -1,0 +1,163 @@
+/* The page Parameters. */
+
+
+.parameters-dialog {
+  width: 760px;
+  max-width: calc(100% - var(--space-32));
+}
+
+.parameter h3 {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+}
+
+.parameter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.folder-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.parameter .error-text {
+  margin: var(--space-6) 0 0;
+}
+
+/*
+ * The copies of the saves. Each row has the date and the reason of the copy on the left, and the button Restore on the
+ * right.
+ */
+.save-copies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.save-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+/* The first copy was made before any mod, and is never removed. It is green. */
+.save-copy.first {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.save-copy-facts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.save-copy-date {
+  font-weight: var(--weight-strong);
+}
+
+/* The list of the topics is on the left, and the page of the topic on the right. */
+
+.parameters-layout {
+  display: flex;
+  min-height: 340px;
+}
+
+.parameters-topics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 150px;
+  padding-right: var(--space-10);
+  /* The thin line between the table of contents and the page. */
+  border-right: 1px solid var(--line);
+}
+
+.parameters-topics button {
+  border: none;
+  text-align: left;
+  padding: var(--space-6) var(--space-12);
+  color: var(--muted);
+}
+
+.parameters-topics button.selected {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.parameters-body {
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  padding-left: var(--space-20);
+}
+
+.disclaimer p {
+  margin: 0 0 var(--space-8);
+}
+
+/* The advice to copy the saves. */
+.disclaimer-advice {
+  margin-top: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+}
+
+.disclaimer-advice strong {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--danger-text);
+}
+
+.disclaimer-advice p {
+  margin: 0 0 var(--space-4);
+}
+
+/* The checkbox "I have read and I accept", under the disclaimer. */
+.disclaimer-accept {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+}
+
+.disclaimer-accept p {
+  margin: 0;
+}
+
+/* The risky mode is the last part of About. It is set apart by a red frame, as in the editor. */
+.risky-zone {
+  margin-top: var(--space-24);
+  padding: var(--space-4) var(--space-16) var(--space-12);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--danger-soft);
+}
+
+.risky-zone h3 {
+  color: var(--danger-text);
+}
+
+.risky-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.risky-zone p {
+  margin: var(--space-6) 0 0;
+}

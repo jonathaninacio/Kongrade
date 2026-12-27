@@ -1,0 +1,244 @@
+/* The chains: one for each map of the game, with its mods under it. */
+
+
+#chains {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8) var(--space-16);
+}
+
+.problem,
+.empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+}
+
+.error-text {
+  color: var(--danger-text);
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+.map-chain {
+  padding: var(--space-10);
+  background: var(--panel);
+  border-radius: var(--radius-l);
+}
+
+.map-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* The mark of the map of the game: a small square of the colour of the game. */
+.map-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--original);
+}
+
+.map-name {
+  font-weight: var(--weight-strong);
+}
+
+.mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+/* The cards of the mods all have the same height. A card has its grip, its text, and the picture of the map. */
+.mod-card {
+  display: flex;
+  align-items: stretch;
+  height: 160px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+.mod-card.dragging {
+  opacity: 0.5;
+}
+
+/* The handle that moves a card: a grey part with six dots. */
+.mod-grip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tool-size);
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+  color: var(--faint);
+  cursor: grab;
+}
+
+.mod-grip:active {
+  cursor: grabbing;
+}
+
+/* The modatory mod never moves, so it has a red padlock in place of the handle. */
+.mod-card.mandatory .mod-grip {
+  color: var(--mod);
+  cursor: default;
+}
+
+.mod-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+}
+
+.mod-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.mod-name {
+  font-weight: var(--weight-strong);
+}
+
+/* The description is in a grey box, which scrolls when the text is long. */
+.mod-description {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  color: var(--text-soft);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+}
+
+.mod-description.muted {
+  color: var(--muted);
+}
+
+/* The release notes of an update come first in this box. A line separates them from the description. */
+.mod-release-notes {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+}
+
+.mod-release-title {
+  color: var(--added-text);
+  font-weight: var(--weight-strong);
+}
+
+/* The last line of the last card says where the chain ends. */
+.mod-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-s);
+}
+
+/* The bin is at the end of the line of the name. The modatory mod has none. */
+.mod-remove {
+  flex-shrink: 0;
+  margin-left: auto;
+  /* It is not higher than the tags, so all the cards have the same height. */
+  margin-block: calc(-1 * var(--space-8));
+}
+
+.mod-remove:hover {
+  color: var(--danger);
+}
+
+/* The picture of the map has the size of the ones that the game shows in its list of saves. */
+.mod-picture {
+  flex-shrink: 0;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 256px;
+  height: 144px;
+  margin: var(--space-8);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  color: var(--faint);
+}
+
+.mod-picture .mod-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* The small tags of a mod: its layers, "Risky", "Mandatory" and its status. */
+
+.badge {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.badge-mandatory {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.badge-mod {
+  background: var(--mod-soft);
+  color: var(--danger-text);
+}
+
+.badge-installed {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.badge-update {
+  background: var(--added-soft);
+  color: var(--added-text);
+}
+
+.badge-neutral {
+  background: var(--soft);
+  color: var(--muted);
+}
+
+/*
+ * The modatory mod can be turned off in the risky mode. Its card is then grey, and the checkbox "Active" is at the end
+ * of the line of its name.
+ */
+.mod-card.left-out .mod-description,
+.mod-card.left-out .mod-picture {
+  opacity: var(--disabled-opacity);
+}
+
+.mod-active {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: auto;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}

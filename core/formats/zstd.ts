@@ -1,16 +1,15 @@
 /**
- * Zstandard compression, used by the game for most files (their name ends with ".zs").
- *
- * Node.js has Zstandard built in since version 23.8, so the project needs no extra library for it.
+ * Compresses and decompresses with Zstandard. The game does it for most of its files, whose names end with ".zs".
+ * Node.js has Zstandard since its version 23.8, so the project needs no package for it.
  */
 
-import { zstdCompressSync, zstdDecompressSync, constants } from "node:zlib";
+import { constants, zstdCompressSync, zstdDecompressSync } from "node:zlib";
 
 /**
- * The compression level for the files we write. 19 is the strongest "normal" level of Zstandard: the files are small,
- * and compression time does not matter much because we only write a few files per build. The game can read any level.
+ * 19 is the strongest usual level of Zstandard. The files are small, and there are few of them, so the time does not
+ * matter much. The game reads any level.
  */
-export const DEFAULT_COMPRESSION_LEVEL = 19;
+const DEFAULT_COMPRESSION_LEVEL = 19;
 
 export function decompressZstd(compressed: Uint8Array): Uint8Array {
   return new Uint8Array(zstdDecompressSync(compressed));

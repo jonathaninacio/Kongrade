@@ -1,7 +1,7 @@
-/** MurmurHash3 (32-bit) against published values, and against a name of the game's save data list. */
+/** MurmurHash3 gives the published values, and the name of a case in the save of the game. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { murmur3Text } from "../../core/identity/murmur3.ts";
 
 test("murmur3 gives the published values", () => {

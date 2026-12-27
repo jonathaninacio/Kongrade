@@ -1,35 +1,37 @@
 /**
- * The dialogue of an NPC that shows a scene (core/patcher/sceneDialogue.ts), on the game's own conversation; its camera
- * ticket; and how a patch asks for it.
+ * The dialogue of a character that shows a scene (core/patcher/dialogues/sceneDialogue.ts). It is made from a
+ * conversation of the game.
+ * The file also tests the ticket for the camera, and how a patch asks for a scene.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkEventFlowChart, NO_EVENT, readBfevfl, type EventFlowChart } from "../../core/formats/bfevfl.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
-import { isBymlArray, isBymlHash, type BymlValue } from "../../core/formats/byml/bymlTypes.ts";
+import { test } from "node:test";
 import { getAtPath } from "../../core/bnzon/fieldPath.ts";
 import { parseBnzon } from "../../core/bnzon/parseBnzon.ts";
+import { float32Of } from "../../core/formats/byml/bymlNumbers.ts";
+import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import { type BymlValue, isBymlArray, isBymlHash } from "../../core/formats/byml/bymlTypes.ts";
+import { checkEventFlowChart } from "../../core/formats/eventFlow/checkEventFlow.ts";
+import { type EventFlowChart, NO_EVENT } from "../../core/formats/eventFlow/eventFlowTypes.ts";
+import { readBfevfl } from "../../core/formats/eventFlow/readBfevfl.ts";
+import type { JsonObject } from "../../core/formats/json.ts";
+import { cameraFileOf } from "../../core/patcher/cameras/cameraTickets.ts";
+import { addSceneCameraTicket } from "../../core/patcher/cameras/sceneCamera.ts";
 import { DataFileStore } from "../../core/patcher/dataFiles.ts";
-import { addSceneCameraTicket, cameraFileOf } from "../../core/patcher/cameraTickets.ts";
-import { LEAD_IN_FRAMES, makeSceneDialogueFile, makeSceneParameterFile } from "../../core/patcher/sceneDialogue.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { LEAD_IN_FRAMES, makeSceneDialogueFile, makeSceneParameterFile } from "../../core/patcher/dialogues/sceneDialogue.ts";
+import { testOnGame } from "../support/gameFiles.ts";
+import { racePatchText } from "../support/madeFiles.ts";
 
-const configured = openConfiguredRomfs();
-const skip = "skipReason" in configured ? configured.skipReason : false;
-const romfs = (): NonNullable<Extract<typeof configured, { romfs: unknown }>["romfs"]> => {
-  assert.ok("romfs" in configured);
-  return configured.romfs;
-};
-
-/** What plays from an event to the end, a fork's branches in brackets, taking case 1 of a question (no next line yet). */
+/** What plays from an event to the end. The branches of a fork are in brackets. A question takes its answer 1. */
 function played(chart: EventFlowChart, start: number): string[] {
   const steps: string[] = [];
   const say = (index: number): string => {
     const event = chart.events[index];
     assert.ok(event?.kind === "action");
     const entries = event.parameters?.type === "container" ? event.parameters.entries : [];
-    const shown = entries.filter((entry) => ["CameraName", "WaitFrames", "MessageLabelSuffix"].includes(entry.name)).map((entry) => String("value" in entry.value ? entry.value.value : ""));
+    const shown = entries.filter((entry) => ["CameraName", "WaitFrames", "MessageLabelSuffix"].includes(entry.name)).map(
+      (entry) => String("value" in entry.value ? entry.value.value : ""),
+    );
     return `${chart.actors[event.actorIndex]?.actions[event.actionIndex]}${shown.length > 0 ? ` ${shown.join(" ")}` : ""}`;
   };
   for (let index = start, guard = 0; index !== NO_EVENT && guard < 60; guard++) {
@@ -50,8 +52,8 @@ function played(chart: EventFlowChart, start: number): string[] {
   return steps;
 }
 
-test("the scene's dialogue: the line, the camera on the scene, the switch on, the wait, then the camera back", { skip }, () => {
-  const chart = readBfevfl(makeSceneDialogueFile(romfs(), "KongradeSceneTest", 360));
+testOnGame("the scene's dialogue: the line, the camera on the scene, the switch on, the wait, then the camera back", ({ romfs }) => {
+  const chart = readBfevfl(makeSceneDialogueFile(romfs, "KongradeSceneTest", 360));
   checkEventFlowChart(chart);
   assert.equal(chart.name, "KongradeSceneTest");
   const talk = chart.entryPoints.find((entry) => entry.name === "Talk");
@@ -71,8 +73,8 @@ test("the scene's dialogue: the line, the camera on the scene, the switch on, th
   assert.ok(steps.some((step) => step.includes("CameraStart Look1")), "the ordinary camera of a talk first");
 });
 
-test("the scene's parameter file knows both cameras and names the dialogue", { skip }, () => {
-  const { root } = readByml(makeSceneParameterFile(romfs(), "KongradeSceneTest"));
+testOnGame("the scene's parameter file knows both cameras and names the dialogue", ({ romfs }) => {
+  const { root } = readByml(makeSceneParameterFile(romfs, "KongradeSceneTest"));
   assert.ok(root !== null && isBymlHash(root));
   assert.equal(root.entries.get("EvfcPath"), "Work/Event/EventFlow/SimpleNpc/KongradeSceneTest.evfc");
   const cameras = root.entries.get("ObjectCameras");
@@ -80,8 +82,8 @@ test("the scene's parameter file knows both cameras and names the dialogue", { s
   assert.deepEqual(cameras.items, ["Look1", "Look2"]);
 });
 
-test("the scene's camera is a ticket of the NPC, at the place the patch says, beside its ordinary talk camera; made again, they take the first ones' place", { skip }, () => {
-  const store = new DataFileStore(romfs());
+testOnGame("the scene's camera is a ticket of its character, beside the ticket of the talk; made again, both keep their place", ({ romfs }) => {
+  const store = new DataFileStore(romfs);
   const file = cameraFileOf("RaceLevelStage");
   const tickets = (): readonly BymlValue[] => {
     const root = store.getDocument(file, null);
@@ -100,24 +102,29 @@ test("the scene's camera is a ticket of the NPC, at the place the patch says, be
   assert.equal(getAtPath(own, ["Id", "Suffix"]), "Look2");
   const number = (path: readonly string[]): number => {
     const value = getAtPath(own, ["Param", "Poser", ...path]);
-    assert.ok(value !== undefined && typeof value !== "string" && value.kind === "scalar");
-    return new DataView(value.bytes.buffer, value.bytes.byteOffset, 4).getFloat32(0, true);
+    return float32Of(value) ?? Number.NaN;
   };
   assert.deepEqual(["X", "Y", "Z"].map((axis) => number(["LookAtPos", "CameraParameterValue", "Value", axis])), [4, 5, 6]);
   assert.deepEqual([number(["AngleH", "CameraParameterValue", "Value"]), number(["AngleV"]), number(["Distance"])], [90, 15, 25]);
 });
 
 const camera = { lookAt: { X: 1, Y: 2, Z: 3 }, angleH: 90, angleV: 15, distance: 25 };
-const npc = { operation: "addTalkingNpc", map: "RaceLevelStage", copyOf: "npc", idSeed: "test/npc", moveTo: { X: 0, Y: 0, Z: 0 }, talk: "message", line: "Look!", scenarios: "all" };
-const patch = (operation: object): string =>
-  JSON.stringify({ format: "bnzon", formatVersion: 1, recompVersion: "0.5.1+44ba6b1", game: "Donkey Kong Bananza", gameVersion: "3.2.0", tool: "test", name: "test", author: "test", idNamespace: "test/scene", map: "RaceLevelStage", scenario: 1, operations: [operation] });
-
+const npc = {
+  operation: "addTalkingNpc",
+  map: "RaceLevelStage",
+  copyOf: "npc",
+  idSeed: "test/npc",
+  moveTo: { X: 0, Y: 0, Z: 0 },
+  talk: "message",
+  line: "Look!",
+  scenarios: "all",
+};
 test("a patch asks for a scene by a conversation, a camera and a wait; what the patcher chooses or cannot mix is refused", () => {
-  const read = parseBnzon(patch({ ...npc, scene: { waitFrames: 360, camera } })).operations[0];
+  const read = parseBnzon(racePatchText([{ ...npc, scene: { waitFrames: 360, camera } }])).operations[0];
   assert.ok(read?.operation === "addTalkingNpc");
   assert.deepEqual(read.scene, { waitFrames: 360, camera: { lookAt: [1, 2, 3], angleH: 90, angleV: 15, distance: 25 } });
-  const refused = (change: object, reason: RegExp): void => {
-    assert.throws(() => parseBnzon(patch({ ...npc, scene: { waitFrames: 360, camera }, ...change })), reason);
+  const refused = (change: JsonObject, reason: RegExp): void => {
+    assert.throws(() => parseBnzon(racePatchText([{ ...npc, scene: { waitFrames: 360, camera }, ...change }])), reason);
   };
   refused({ talk: "balloon" }, /only a conversation/);
   refused({ scene: { waitFrames: 0, camera } }, /waitFrames must be/);

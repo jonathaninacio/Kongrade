@@ -10,7 +10,27 @@
     <title>Kongrade Editor</title>
     <link rel="stylesheet" href="../../ui/tokens.css" />
     <link rel="stylesheet" href="../../ui/components.css" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="styles/theme.css" />
+    <link rel="stylesheet" href="styles/menuBar.css" />
+    <link rel="stylesheet" href="styles/toolbar.css" />
+    <link rel="stylesheet" href="styles/view.css" />
+    <link rel="stylesheet" href="styles/labels.css" />
+    <link rel="stylesheet" href="styles/infoWindow.css" />
+    <link rel="stylesheet" href="styles/createProperties.css" />
+    <link rel="stylesheet" href="styles/elementFacts.css" />
+    <link rel="stylesheet" href="styles/blockProperties.css" />
+    <link rel="stylesheet" href="styles/moodProperties.css" />
+    <link rel="stylesheet" href="styles/dialogue.css" />
+    <link rel="stylesheet" href="styles/materialWindow.css" />
+    <link rel="stylesheet" href="styles/characterPose.css" />
+    <link rel="stylesheet" href="styles/catalogue.css" />
+    <link rel="stylesheet" href="styles/settingsPage.css" />
+    <link rel="stylesheet" href="styles/statusBar.css" />
+    <link rel="stylesheet" href="styles/environments.css" />
+    <link rel="stylesheet" href="styles/exportPage.css" />
+    <link rel="stylesheet" href="styles/importPage.css" />
+    <link rel="stylesheet" href="styles/scriptLanes.css" />
+    <link rel="stylesheet" href="styles/scriptPanel.css" />
     <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
     <script type="module" src="../../build/editor/renderer/viewer.js"></script>
   </head>
@@ -21,8 +41,8 @@
         <div id="environment-popover" class="popover environment-popover" role="menu" hidden></div>
       </span>
       <span class="menu-separator"></span>
-      <!-- Each environment is a tool of its own: `data-env` names the environments an element belongs to (style.css hides
-           it in the others); an element without one belongs to all. -->
+      <!-- `data-env` names the environments that an element belongs to. The other environments hide it
+           (styles/environments.css). An element without `data-env` belongs to all of them. -->
       <span class="popover-anchor" data-env="view">
         <button id="choose-map" class="view-button" aria-haspopup="menu"></button>
         <div id="map-popover" class="popover choice-popover" role="menu" hidden></div>
@@ -36,39 +56,37 @@
         <div id="sublayer-popover" class="popover choice-popover" role="menu" hidden></div>
       </span>
       <button id="view-load" class="view-load" data-env="view" disabled></button>
-      <!-- The risky mode only (Parameters, About): the loaded stratum of a game map goes into Create. -->
+      <!-- Only in the risky mode (Parameters, About). It opens the loaded sublayer of the game in Create. -->
       <button id="risk-it" class="view-load risk-it" data-env="view" hidden></button>
-      <!-- The Create environment's file buttons: a new mod, open and save the session. The session is one for every
-           environment: Export has Open and Save too (the session holds its package), and imports a .bnzmap. -->
+      <!-- The buttons of the files. All the environments share one session, so most of them can open it and save it. -->
       <button id="new-session" class="icon-button" data-env="create"></button>
       <button id="open-session" class="icon-button" data-env="create script export import"></button>
       <button id="save-session" class="icon-button" data-env="create script export import"></button>
-      <button id="import-bnzmap" class="icon-button" data-env="export"></button>
-      <!-- The mod buttons belong to the Create and Export environments: hidden in View. -->
+      <!-- For a mod file opened in View. -->
       <button id="open-mod" class="icon-button" hidden></button>
       <button id="save-mod" class="icon-button" disabled hidden></button>
       <button id="install-mod" class="icon-button" disabled hidden></button>
-      <!-- Create's edit history (editor/viewer/editHistory.ts): undo (left arrow) and redo (right arrow). -->
+      <!-- Undo and redo (editor/viewer/document/editHistory.ts). -->
       <span class="menu-separator" data-env="create script"></span>
       <button id="undo-edit" class="icon-button" data-env="create script" disabled></button>
       <button id="redo-edit" class="icon-button" data-env="create script" disabled></button>
-      <!-- In every environment, what follows (View's modes, the toggles, Parameters) stays at the right of the menu. -->
+      <!-- What follows stays at the right of the menu. -->
       <span class="menu-spacer"></span>
-      <!-- Create's Bake preview: the terrain of the scene mode (enabled in that mode only), before the modes. -->
+      <!-- "Bake preview". It works only in the scene mode. -->
       <button id="bake" class="icon-button" data-env="create" disabled></button>
-      <!-- The Script environment: a new Script block, its lane at the bottom of the plane. -->
+      <!-- Adds a script to the mod. -->
       <button id="new-script" class="menu-text-button" data-env="script"></button>
-      <!-- Export: the package written as a .bnzmap to share. -->
+      <!-- Writes the .bnzmap file of the mod. -->
       <button id="export-bnzmap" class="menu-text-button primary" data-env="export" disabled></button>
       <nav id="modes" class="segmented" role="tablist" data-env="view create"></nav>
-      <!-- Shows or hides the info window of the environment in use (each has its own). -->
+      <!-- Shows or hides the window at the right. View and Create each have their own. -->
       <button id="info-toggle" class="icon-button toggle pressed" data-env="view create"></button>
       <button id="render-toggle" class="icon-button toggle" data-env="view create"></button>
       <button id="labels-toggle" class="icon-button toggle pressed" data-env="view create"></button>
       <button id="boxes-toggle" class="icon-button toggle pressed" data-env="view create"></button>
-      <!-- View only: a mod has no sky nor distant view of its own. -->
+      <!-- Only in View, because a mod has no sky and no distant view of its own. -->
       <button id="sky-toggle" class="icon-button toggle" data-env="view"></button>
-      <!-- The slice and the mod highlight: no use in this form any more (2026-12-02); hidden, their code stays. -->
+      <!-- The slice, and the colours that show what a mod changed. These two buttons are always hidden for now. -->
       <button id="slice-toggle" class="icon-button toggle" hidden></button>
       <button id="mod-toggle" class="icon-button toggle" hidden></button>
       <span class="menu-separator"></span>
@@ -78,25 +96,25 @@
       <nav id="tools" data-env="view create"></nav>
       <aside id="catalogue" data-env="view create" hidden></aside>
       <div id="view" data-env="view create"></div>
-      <!-- How the camera moves, at the top middle of the 3D view; the keys of the first person show for ten seconds. -->
+      <!-- How the camera moves. The keys of the first person show for ten seconds. -->
       <nav id="camera-modes" class="segmented" data-env="view create">
         <button id="camera-orbit" type="button" disabled></button>
         <button id="camera-first-person" type="button" disabled></button>
       </nav>
       <div id="first-person-keys" data-env="view create" hidden></div>
-      <!-- Export: no 3D view; the files of the .bnzmap open at the left, the one chosen at the right. -->
+      <!-- The Export environment. The files of the package are at the left, and the chosen one is at the right. -->
       <section id="export-page" data-env="export">
         <div id="export-window">
           <div id="export-files"></div>
           <div id="export-content"></div>
         </div>
       </section>
-      <!-- Import: the user's 3D models made into voxel pieces (editor/renderer/importPage.ts); a 3D view of its own. -->
-      <!-- The Script environment (editor/renderer/scriptPage.ts): the mod's Script blocks as lanes of cards, and a panel. -->
+      <!-- The Script environment (editor/renderer/script/scriptPage.ts): the scripts of the mod, and a panel. -->
       <section id="script-page" data-env="script">
         <div id="script-plane"></div>
         <aside id="script-side"></aside>
       </section>
+      <!-- The Import environment (editor/renderer/import/importPage.ts). It has a 3D view of its own. -->
       <section id="import-page" data-env="import">
         <div id="import-window">
           <div id="import-side"></div>
@@ -122,7 +140,7 @@
           <div id="details"></div>
         </section>
       </aside>
-      <!-- Create's info window, with View's two tabs: what the mod holds (its tunnels, the copies placed), the copy selected. -->
+      <!-- The window at the right in Create: the selected element, the list of the elements, and what a character says. -->
       <aside id="create-info" data-env="create">
         <nav id="create-info-tabs" class="segmented" role="tablist">
           <button id="create-tab-properties-button" role="tab" data-text="properties"></button>
@@ -154,7 +172,6 @@
       </div>
     </div>
     <div id="context-menu" class="popover context-menu" role="menu" hidden></div>
-    <div id="new-dialog" class="dialog-backdrop" hidden></div>
     <div id="material-dialog" class="dialog-backdrop" hidden></div>
   </body>
 </html>

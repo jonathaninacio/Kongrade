@@ -1,9 +1,7 @@
-/**
- * Rules of the SARC reader and writer, checked without game files.
- */
+/** What the reader and the writer of SARC archives must do. No file of the game is needed. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { computeSarcNameHash, readSarc, writeSarc } from "../../core/formats/sarc.ts";
 
 const encoder = new TextEncoder();
@@ -35,7 +33,8 @@ test("file data starts on the requested alignment", () => {
 });
 
 test("the name hash treats bytes over 0x7F as negative, like the game", () => {
-  // A one-byte name gives the byte itself; 0xC3 0xA9 ("é" in UTF-8) gives (0xC3 - 0x100) * 0x65 + (0xA9 - 0x100).
+  // A name of one byte gives this byte. "é" has two bytes, 0xC3 and 0xA9, so it gives (0xC3 − 0x100) × 0x65 + (0xA9 −
+  // 0x100).
   assert.equal(computeSarcNameHash("a", 0x65), 0x61);
   const expected = (((0xc3 - 0x100) * 0x65 + (0xa9 - 0x100)) >>> 0);
   assert.equal(computeSarcNameHash("é", 0x65), expected);

@@ -1,16 +1,51 @@
+/** The asset of a copied element, and the elements that come back when a group is taken apart. */
+
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { CapturedElement, CatalogueAsset } from "../../editor/viewer/assetCatalogue.ts";
-import { newGameLayer, readModDocument, withPlacement, withPlacementDigDepth, type ModDocument } from "../../editor/viewer/modDocument.ts";
-import { canUngroup, elementTransform, placementAsset, transformOfAffine, withPlacementUngrouped } from "../../editor/viewer/placementAsset.ts";
-import { previewJobs } from "../../editor/viewer/terrainPreview.ts";
-import { affineOf, applyAffine, type Placement } from "../../core/voxel/carve.ts";
+import type { JsonObject } from "../../core/formats/json.ts";
+import { affineOf, applyAffine, type Placement } from "../../core/geometry/affine.ts";
+import { placementOf } from "../../core/geometry/placementOf.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { previewJobs } from "../../editor/viewer/bake/previewJobs.ts";
+import type { CapturedElement, CatalogueAsset } from "../../editor/viewer/catalogue/capturedAsset.ts";
+import type { ModDocument } from "../../editor/viewer/document/modDocument.ts";
+import { newGameLayer } from "../../editor/viewer/document/newMod.ts";
+import { canUngroup, elementTransform, placementAsset, withPlacementUngrouped } from "../../editor/viewer/document/placementAsset.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { withPlacementDigDepth } from "../../editor/viewer/document/placementSettings.ts";
+import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
+import { asSaved } from "../support/asSaved.ts";
+import { present } from "../support/present.ts";
 
-function element(id: string, position: [number, number, number], rotation: [number, number, number], scale: [number, number, number], fields: Record<string, unknown> = {}): CapturedElement {
-  return { id, list: "ObjectList", className: "FixMapParts", unitName: `Unit_${id}`, label: `Label ${id}`, position, rotation, scale, modelName: null, links: [], fields };
+function element(
+  id: string,
+  position: Vector3,
+  rotation: Vector3,
+  scale: Vector3,
+  fields: JsonObject = {},
+): CapturedElement {
+  return {
+    id,
+    list: "ObjectList",
+    className: "FixMapParts",
+    unitName: `Unit_${id}`,
+    label: `Label ${id}`,
+    position,
+    rotation,
+    scale,
+    modelName: null,
+    links: [],
+    fields,
+  };
 }
 
-function rain(id: string, position: [number, number, number], scale: [number, number, number], material: [string, number], target: [string, number]): CapturedElement {
+function rain(
+  id: string,
+  position: Vector3,
+  scale: Vector3,
+  material: [string, number],
+  target: [string, number],
+): CapturedElement {
   return {
     ...element(id, position, [0, 0, 0], scale),
     list: "VoxelObjList",
@@ -56,10 +91,15 @@ const near = (a: readonly number[], b: readonly number[], tolerance = 1e-6): voi
   a.forEach((value, index) => assert.ok(Math.abs(value - (b[index] ?? NaN)) < tolerance, `${a.join(", ")} ≈ ${b.join(", ")}`));
 };
 
-/** Where an element's corners land: two transforms that place the same corners are the same transform. */
-function corners(placement: Placement): (readonly number[])[] {
+const CORNERS: readonly Vector3[] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 2, 3]];
+const TURNS: readonly Vector3[] = [[0, 0, 0], [10, 20, 30], [-170, 45, 95], [0, 90, 0], [180, -57.3, 180]];
+
+/**
+ * The places of the corners of an element. Two transforms are the same when they put the corners at the same places.
+ */
+function corners(placement: Placement): Vector3[] {
   const matrix = affineOf(placement);
-  return [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 2, 3]].map((point) => applyAffine(matrix, point as [number, number, number]));
+  return CORNERS.map((corner) => applyAffine(matrix, corner));
 }
 
 describe("ungrouping a copy of a group", () => {
@@ -69,25 +109,28 @@ describe("ungrouping a copy of a group", () => {
   const asset = group(first, [second], [dependency]);
 
   it("reads a turn and a stretch back from their transform (Z · Y · X, as the game)", () => {
-    for (const rotation of [[0, 0, 0], [10, 20, 30], [-170, 45, 95], [0, 90, 0], [180, -57.3, 180]] as [number, number, number][]) {
-      const placement = { position: [1, 2, 3] as [number, number, number], rotation, scale: [0.5, 2, 3] as [number, number, number] };
-      const read = transformOfAffine(affineOf(placement));
-      for (const [a, b] of corners(read).map((point, index) => [point, corners(placement)[index]!] as const)) {
+    for (const rotation of TURNS) {
+      const placement: Placement = { position: [1, 2, 3], rotation, scale: [0.5, 2, 3] };
+      const read = placementOf(affineOf(placement));
+      for (const [a, b] of corners(read).map((point, index) => [point, present(corners(placement)[index])] as const)) {
         near(a, b);
       }
     }
   });
 
   it("puts each element where the group copy drew it, turned and stretched", () => {
-    // Stretched evenly (the copy and the first element): the element is exactly where it was drawn, turned and stretched.
+    // The copy and the first element have the same stretch on each axis. The element is exactly where it was drawn,
+    // with its turn and its stretch.
     const even = element("even", [10, 5, -3], [0, 30, 0], [2, 2, 2]);
-    const copy = { position: [100, 20, 50] as [number, number, number], rotation: [5, -40, 12] as [number, number, number], scale: [1.2, 1.2, 1.2] as [number, number, number] };
+    const copy: Placement = { position: [100, 20, 50], rotation: [5, -40, 12], scale: [1.2, 1.2, 1.2] };
     const evenFrame = affineOf({ position: even.position, rotation: even.rotation, scale: even.scale });
-    const expected = corners({ position: second.position, rotation: second.rotation, scale: second.scale }).map((point) => applyAffine(affineOf(copy), solve(evenFrame, point)));
-    corners(elementTransform(copy, even, second)).forEach((point, index) => near(point, expected[index]!, 1e-6));
+    const expected = corners({ position: second.position, rotation: second.rotation, scale: second.scale }).map((point) =>
+      applyAffine(affineOf(copy), solve(evenFrame, point)));
+    corners(elementTransform(copy, even, second)).forEach((point, index) => near(point, present(expected[index]), 1e-6));
     assert.deepEqual(elementTransform(copy, even, even), copy);
-    // Stretched unevenly, a turned element would be sheared, which a turn and a stretch cannot say: its place stays exact.
-    const uneven = { ...copy, scale: [1.2, 0.8, 1] as [number, number, number] };
+    // A different stretch on each axis would also lean an element that is turned. A turn and a stretch cannot say
+    // it, so only its place is exact.
+    const uneven: Placement = { ...copy, scale: [1.2, 0.8, 1] };
     const firstFrame = affineOf({ position: first.position, rotation: first.rotation, scale: first.scale });
     near(elementTransform(uneven, first, second).position, applyAffine(affineOf(uneven), solve(firstFrame, [...second.position])));
   });
@@ -95,7 +138,7 @@ describe("ungrouping a copy of a group", () => {
   it("keeps the copy for the first element and adds one copy per other element, the catalogue unchanged", () => {
     let document: ModDocument = newGameLayer("RaceLevelStage", 3, null);
     document = withPlacement(document, { assetKey: asset.key, label: "Group", position: [100, 20, 50], rotation: [0, 0, 0], scale: [1, 1, 1] });
-    assert.equal(canUngroup(asset, document.placements[0]!), true);
+    assert.equal(canUngroup(asset, present(document.placements[0])), true);
     const ungrouped = withPlacementUngrouped(document, "p1", asset);
     assert.equal(ungrouped.placements.length, 2);
     const [kept, added] = ungrouped.placements;
@@ -107,11 +150,14 @@ describe("ungrouping a copy of a group", () => {
     assert.equal(added?.element, "b");
     assert.equal(added?.assetKey, asset.key);
     const fromFirst = affineOf({ position: first.position, rotation: first.rotation, scale: first.scale });
-    near(added?.position ?? [], applyAffine(affineOf({ position: [100, 20, 50], rotation: [0, 0, 0], scale: [1, 1, 1] }), solve(fromFirst, [...second.position])));
-    // Once ungrouped, a copy cannot be ungrouped again; the session keeps which element each copy places.
-    assert.equal(canUngroup(asset, kept!), false);
+    near(added?.position ?? [], applyAffine(
+      affineOf({ position: [100, 20, 50], rotation: [0, 0, 0], scale: [1, 1, 1] }),
+      solve(fromFirst, [...second.position]),
+    ));
+    // A copy that was taken out of its group cannot be taken out again. The session keeps which element it places.
+    assert.equal(canUngroup(asset, present(kept)), false);
     assert.equal(withPlacementUngrouped(ungrouped, "p1", asset), ungrouped);
-    const read = readModDocument(JSON.parse(JSON.stringify(ungrouped)), "document");
+    const read = readModDocument(asSaved(ungrouped), "document");
     assert.deepEqual(read.placements.map((placement) => placement.element), ["a", "b"]);
   });
 
@@ -152,7 +198,7 @@ describe("ungrouping a copy of a group", () => {
     const after = previewJobs(ungrouped.placements, assetOf())[0]?.rainfalls ?? [];
     assert.equal(after.length, 2);
     for (const [index, rainBefore] of before.entries()) {
-      const rainAfter = after[index]!;
+      const rainAfter = present(after[index]);
       near(rainAfter.center, rainBefore.center);
       near(rainAfter.rotation, rainBefore.rotation);
       near(rainAfter.scale, rainBefore.scale);
@@ -161,11 +207,11 @@ describe("ungrouping a copy of a group", () => {
   });
 });
 
-/** The point that an affine transform sends to `point`. */
-function solve(matrix: readonly number[], point: readonly number[]): [number, number, number] {
+/** The point that this transform moves to `point`. */
+function solve(matrix: readonly number[], point: readonly number[]): Vector3 {
   const m = (index: number): number => matrix[index] ?? 0;
   const [a, b, c, d, e, f, g, h, i] = [m(0), m(1), m(2), m(4), m(5), m(6), m(8), m(9), m(10)];
-  const [x, y, z] = [point[0]! - m(3), point[1]! - m(7), point[2]! - m(11)];
+  const [x, y, z] = [present(point[0]) - m(3), present(point[1]) - m(7), present(point[2]) - m(11)];
   const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
   return [
     (x * (e * i - f * h) - b * (y * i - f * z) + c * (y * h - e * z)) / det,

@@ -1,0 +1,114 @@
+/* What each environment shows or hides. */
+
+.environment-view {
+  color: var(--environment-view);
+  background: var(--environment-view-soft);
+}
+
+/*
+ * Under the mouse, the button and the line of an environment keep their colour, and only get an outline of the same
+ * colour.
+ */
+#menu .environment-view:hover:not(:disabled),
+.environment-popover .environment-view:hover:not(:disabled) {
+  border-color: var(--environment-view);
+  background: var(--environment-view-soft);
+}
+
+/*
+ * An element with `data-env` only shows in the environments that it names. The ids in `:is()` make these rules win over
+ * the display of the element itself.
+ */
+body.env-view :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="view"]),
+body.env-create :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="create"]),
+body.env-export :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="export"]),
+body.env-import :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="import"]),
+body.env-script :is(#menu, #tools, main, #status-bar) [data-env]:not([data-env~="script"]) {
+  display: none;
+}
+
+/* The current environment gives its colour to the buttons and to what is highlighted. */
+body.env-create {
+  --environment: var(--environment-create);
+  --environment-soft: var(--environment-create-soft);
+}
+
+.environment-create {
+  color: var(--environment-create);
+  background: var(--environment-create-soft);
+}
+
+#menu .environment-create:hover:not(:disabled),
+.environment-popover .environment-create:hover:not(:disabled) {
+  border-color: var(--environment-create);
+  background: var(--environment-create-soft);
+}
+
+/* The Export environment has no 3D view. Its back is grey. */
+
+body.env-export {
+  --environment: var(--environment-export);
+  --environment-soft: var(--environment-export-soft);
+  background: var(--pressed);
+}
+
+body.env-export #link-legend {
+  display: none;
+}
+
+.environment-export {
+  color: var(--environment-export);
+  background: var(--environment-export-soft);
+}
+
+#menu .environment-export:hover:not(:disabled),
+.environment-popover .environment-export:hover:not(:disabled) {
+  border-color: var(--environment-export);
+  background: var(--environment-export-soft);
+}
+
+/* The Import environment is a card, as Export, with a 3D view. */
+
+body.env-import {
+  --environment: var(--environment-import);
+  --environment-soft: var(--environment-import-soft);
+  background: var(--pressed);
+}
+
+body.env-import #link-legend {
+  display: none;
+}
+
+.environment-import {
+  color: var(--environment-import);
+  background: var(--environment-import-soft);
+}
+
+#menu .environment-import:hover:not(:disabled),
+.environment-popover .environment-import:hover:not(:disabled) {
+  border-color: var(--environment-import);
+  background: var(--environment-import-soft);
+}
+
+/* The Script environment has lanes of cards, and a panel on the right. */
+
+body.env-script {
+  --environment: var(--environment-script);
+  --environment-soft: var(--environment-script-soft);
+  background: var(--pressed);
+}
+
+body.env-script #link-legend {
+  display: none;
+}
+
+.environment-script {
+  color: var(--environment-script);
+  background: var(--environment-script-soft);
+}
+
+#menu .environment-script:hover:not(:disabled),
+.environment-popover .environment-script:hover:not(:disabled) {
+  border-color: var(--environment-script);
+  background: var(--environment-script-soft);
+}

@@ -1,44 +1,54 @@
 /**
- * Between electron-builder's two steps (packaging/make.ts), on the program's folder: takes away the parts of Electron the
- * apps never use, and checks the files in "app.asar": the right ones, and every one the program loads.
+ * Finishes the folder of the program, between the two steps of electron-builder. It takes away the parts of Electron
+ * that the apps never use. Then it checks the files in "app.asar": the right ones are there, and none that the program
+ * loads is missing.
  */
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { type JsonObject, type JsonValue, parseJson } from "../core/formats/json.ts";
+import { requireJsonObject } from "../core/formats/readJson.ts";
 import { programProblems } from "./programFiles.ts";
 import { missingFiles } from "./reachedFiles.ts";
 
-/** Chromium's WebGPU on Windows, about 26 MB: the editor draws with WebGL. */
+/** What Chromium needs for WebGPU on Windows. It takes about 26 MB, and the editor draws with WebGL. */
 const UNUSED_PARTS = ["dxcompiler.dll", "dxil.dll"];
 
-interface AsarFolder {
-  /** A file's bytes are `size` long, `offset` after the list. */
-  readonly files: Readonly<Record<string, AsarFolder | { readonly size: number; readonly offset: string }>>;
+/**
+ * Where the parts of an "app.asar" are, in bytes: the start of the first file, the length of the list, and the list.
+ */
+const ASAR = { filesStart: 4, listLength: 12, list: 16 } as const;
+/** The start of the first file is counted from here. */
+const ASAR_COUNTED_FROM = 8;
+
+/**
+ * The files in the list of an "app.asar", by their path. A folder has "files", and a file has its "size" and its
+ * "offset".
+ */
+function listedFiles(folder: JsonValue, path: string): [path: string, file: JsonObject][] {
+  const { files } = requireJsonObject(folder, path, "a folder");
+  return Object.entries(requireJsonObject(files, `${path}files`, "an object")).flatMap(([name, entry]) => {
+    const file = requireJsonObject(entry, `${path}${name}`, "a file or a folder");
+    return file["files"] === undefined ? [[`${path}${name}`, file]] : listedFiles(file, `${path}${name}/`);
+  });
 }
 
 /**
- * The files in an "app.asar", by their path. It starts with four numbers (the second leads to the files' bytes, the last is
- * the length of the list), then the list, then the bytes.
+ * The files in an "app.asar", by their path. The archive has four numbers, then the list of the files, then their
+ * bytes.
  */
 export function asarFiles(bytes: Buffer): Map<string, Buffer> {
-  const first = 8 + bytes.readUInt32LE(4);
-  const length = bytes.readUInt32LE(12);
-  const files = new Map<string, Buffer>();
-  const walk = (folder: AsarFolder, start: string): void => {
-    for (const [name, entry] of Object.entries(folder.files)) {
-      if ("files" in entry) {
-        walk(entry, `${start}${name}/`);
-      } else {
-        const at = first + Number(entry.offset);
-        files.set(`${start}${name}`, bytes.subarray(at, at + entry.size));
-      }
-    }
-  };
-  walk(JSON.parse(bytes.toString("utf-8", 16, 16 + length)) as AsarFolder, "");
-  return files;
+  const first = ASAR_COUNTED_FROM + bytes.readUInt32LE(ASAR.filesStart);
+  const list = bytes.toString("utf-8", ASAR.list, ASAR.list + bytes.readUInt32LE(ASAR.listLength));
+  return new Map(
+    listedFiles(parseJson(list), "").map(([path, { size, offset }]) => {
+      const start = first + Number(offset);
+      return [path, bytes.subarray(start, start + Number(size))];
+    }),
+  );
 }
 
-/** Finishes the program's folder; an error names every file that is wrong. */
+/** It throws an error that names every wrong file. */
 export function finishProgram(folder: string): void {
   for (const name of UNUSED_PARTS) {
     rmSync(join(folder, name), { force: true });

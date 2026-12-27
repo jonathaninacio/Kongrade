@@ -1,20 +1,22 @@
 /**
- * How long a balloon's line may be, by language: shared by the patcher (core/bnzon/parseBnzon.ts) and the editor's
- * fields (editor/viewer/npcDialogue.ts). Without dependencies: the editor's window reads it.
+ * How much text a character can say, in each language. The patcher checks it, and the editor's fields keep to it.
+ *
+ * The limits are the longest texts of the game itself. The codes in a text ("[[…]]") are not counted.
+ *
+ * The editor's window uses this file, so it imports nothing that needs Node.
  */
 
-/** The game's text languages (core/bnzon/bnzonTypes.ts GAME_TEXT_LANGUAGES). */
-export type BalloonLanguage =
-  | "CNzh" | "EUde" | "EUen" | "EUes" | "EUfr" | "EUit" | "EUnl" | "EUpl" | "EUru"
-  | "JPja" | "KRko" | "THth" | "TWzh" | "USen" | "USes" | "USfr" | "USpt";
+import type { GameLanguage } from "./gameLanguages.ts";
+
+export const BALLOON_LINES_MAX = 2;
 
 /**
- * The characters a balloon's line holds, at most, by language: the longest line of the game's own balloons in it (the
- * [[…]] tokens not counted). A Chinese or Japanese character is about two Latin letters wide;
- * Thai's vowels and tones are characters of their own that take no room, hence its larger number. The editor holds
- * its fields to the same lengths (editor/viewer/npcDialogue.ts).
+ * How many characters a line of a balloon holds.
+ *
+ * A Chinese or a Japanese character is about as wide as two Latin letters. In Thai, the vowels and the tones are
+ * characters of their own that take no room, so its number is larger.
  */
-export const BALLOON_LINE_LENGTH: Readonly<Record<BalloonLanguage, number>> = {
+export const BALLOON_LINE_LENGTH: Readonly<Record<GameLanguage, number>> = {
   USen: 38,
   EUen: 38,
   USfr: 37,
@@ -34,15 +36,11 @@ export const BALLOON_LINE_LENGTH: Readonly<Record<BalloonLanguage, number>> = {
   THth: 52,
 };
 
-/**
- * A conversation (DK talks to the NPC: its event file "SimpleLookCameraTalk_…", message "<Id>_TalkMessage"): pages
- * separated by an empty line, each of a few lines, a line at most CONVERSATION_LINE_LENGTH[language] characters (the
- * longest of the game's own conversations in that language, the [[…]] tokens not counted; read 2026-12-14 from all of
- * them: 6 pages and 3 lines a page at most).
- */
+/** A conversation has a few pages, with an empty line between two of them. */
 export const CONVERSATION_PAGES_MAX = 6;
 export const CONVERSATION_PAGE_LINES = 3;
-export const CONVERSATION_LINE_LENGTH: Readonly<Record<BalloonLanguage, number>> = {
+/** How many characters a line of a conversation holds. */
+export const CONVERSATION_LINE_LENGTH: Readonly<Record<GameLanguage, number>> = {
   USen: 44,
   EUen: 44,
   USfr: 43,

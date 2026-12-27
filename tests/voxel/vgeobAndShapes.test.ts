@@ -1,25 +1,19 @@
 /**
- * The .vgeob format and the simple shapes: rules checked on invented grids, and round trips on the game's own pieces.
+ * The .vgeob files and the pieces made of simple shapes. The small grids are made up here. The pieces of the game are
+ * read, then written again.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  cellsFromSignedDistance,
-  decodeVgeob,
-  EMPTY_CELL,
-  encodeVgeob,
-  FULL_CELL,
-  roundHalfToEven,
-} from "../../core/formats/vgeob.ts";
-import { readSarc } from "../../core/formats/sarc.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
+import { test } from "node:test";
 import { getAtPath } from "../../core/bnzon/fieldPath.ts";
+import { readByml } from "../../core/formats/byml/bymlReader.ts";
 import { isBymlScalar } from "../../core/formats/byml/bymlTypes.ts";
+import { readSarc } from "../../core/formats/sarc.ts";
+import { cellsFromSignedDistance, decodeVgeob, EMPTY_CELL, encodeVgeob, FULL_CELL, roundHalfToEven } from "../../core/formats/vgeob.ts";
+import { buildShapedPieceArchives } from "../../core/voxel/files/pieceArchives.ts";
 import { buildShapedPiece } from "../../core/voxel/shapes.ts";
-import { buildShapedPieceArchives } from "../../core/voxel/voxelPieceFiles.ts";
 import { cellCountOf, gameOrigin, makeGridAround, samplePosition } from "../../core/voxel/voxelGrid.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { testsOnGame } from "../support/gameFiles.ts";
 
 test("cells far inside are full, far outside are empty, near the surface keep their distance", () => {
   const cells = cellsFromSignedDistance(new Float64Array([5, 0.5, 0, -0.5, -5, -5, 0.5]), 1);
@@ -46,9 +40,10 @@ test("an impossible grid (full right after empty) is refused when encoding", () 
 });
 
 test("the grid is aligned on the cell size, with two cells of margin before the box and an odd size", () => {
-  const grid = makeGridAround([-1.1, 0, 0.3], [1.1, 0.8, 1.5], 0.8);
+  const grid = makeGridAround({ low: [-1.1, 0, 0.3], high: [1.1, 0.8, 1.5] }, 0.8);
   assert.deepEqual(grid.aabbMin, [-1.6, 0, 0]);
-  // One cell of height is needed: the box takes a second one, as an even grid would be half a cell too low in game.
+  // The piece needs one cell of height. The box takes two, because it would be half a cell too low in the game with
+  // one.
   assert.deepEqual(grid.aabbMax, [1.6, 1.6, 1.6]);
   assert.deepEqual(grid.size, [9, 7, 7]);
   assert.deepEqual(samplePosition(grid, 2, 2, 2), [-1.6, 0, 0]);
@@ -57,7 +52,7 @@ test("the grid is aligned on the cell size, with two cells of margin before the 
 test("the game puts every grid of ours where it was built: an odd size, the same centre as its box", () => {
   for (const cellSize of [0.25, 0.5, 0.8, 1, 1.2, 1.5]) {
     for (let height = 1; height < 12; height += 0.7) {
-      const grid = makeGridAround([-3.3, -height, 0.2], [height * 2, 1.1, height], cellSize);
+      const grid = makeGridAround({ low: [-3.3, -height, 0.2], high: [height * 2, 1.1, height] }, cellSize);
       const inGame = gameOrigin(grid.aabbMin, grid.aabbMax, grid.size, cellSize);
       grid.size.forEach((count) => assert.equal(count % 2, 1));
       inGame.forEach((value, axis) => assert.ok(Math.abs(value - (grid.origin[axis] ?? NaN)) < 1e-9, `${cellSize} ${height}`));
@@ -68,7 +63,7 @@ test("the game puts every grid of ours where it was built: an odd size, the same
 test("a grid that the game would put elsewhere is refused before it is written", () => {
   const piece = buildShapedPiece([{ shape: "box", minimum: [0, 0, 0], maximum: [4, 2, 2], material: "Rock_Type_00" }], 1);
   buildShapedPieceArchives("BnzTest", piece);
-  // The box one cell shorter in height: the same samples, but another centre.
+  // The box has one cell less in height. The samples are the same, but the centre is another one.
   const { grid } = piece;
   const wrong = { ...piece, grid: { ...grid, aabbMax: [grid.aabbMax[0], grid.aabbMax[1] - 1, grid.aabbMax[2]] as const } };
   assert.throws(() => buildShapedPieceArchives("BnzTest", wrong), /would not be in game where it was built/);
@@ -101,14 +96,10 @@ test("two materials give two grids on the same frame", () => {
   assert.deepEqual([...piece.cellsByMaterial.keys()], ["BaseRock_Type_00", "Rock_Type_00"]);
 });
 
-const configured = openConfiguredRomfs();
-/** Game pieces with one or several materials, of different sizes. */
+/** Pieces of the game, with one or more materials and of different sizes. */
 const GAME_PIECES = ["CoreLevelParts00", "RaceLevelParts05", "ForestLevelParts088"];
 
-if ("skipReason" in configured) {
-  test("round trip of the game's voxel pieces", { skip: configured.skipReason }, () => {});
-} else {
-  const romfs = configured.romfs;
+testsOnGame("the voxel pieces of the game are read and written", ({ romfs }) => {
   for (const name of GAME_PIECES) {
     test(`decoding then encoding the voxel data of ${name} gives the same bytes`, () => {
       const descriptorArchive = readSarc(romfs.readFile(`Voxel/Geometry/${name}.alsarc.zs`));
@@ -124,9 +115,10 @@ if ("skipReason" in configured) {
       for (const [file, bytes] of data.files) {
         const cells = decodeVgeob(bytes, cellCount);
         const recordCount = new DataView(bytes.buffer, bytes.byteOffset).getUint32(5, true);
-        // Some game files hold extra unused bytes after the announced records; the game ignores them, so do we.
+        // Some files of the game have more bytes than they say. The game does not read them, and the project
+        // does not either.
         assert.deepEqual(encodeVgeob(cells), bytes.subarray(0, 9 + 9 * recordCount), `${name}/${file}`);
       }
     });
   }
-}
+});

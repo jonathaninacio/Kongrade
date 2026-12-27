@@ -1,115 +1,119 @@
 /**
- * A voxel NPC's body shape added to the game's usual holder of shapes ("addVoxelNpcShape", for DodgeBoy).
+ * Makes the body of a voxel character of DK Island available in all the maps.
  *
- * The game keeps the bodies of its voxel NPCs in one actor, a holder: "VoxelNpcShapeHolder" in every map, and
- * "VoxelNpcShapeHolderForDKIsland" on DK Island (chosen by its code). The two hold the same 48 shapes; only the
- * island's has "VoxelBodyDodgeBoy". A voxel NPC whose shape is missing from the holder crashes the game (proven by
- * reading its code and four crash reports).
+ * The game keeps the bodies of its voxel characters in one actor, which this file calls the holder. DK Island has a
+ * holder of its own, with one body more: the one of DodgeBoy. ⚠️ The game crashes when a character needs a body that
+ * the holder of the map does not have.
  *
- * The shape's entry is copied, on the player's PC, from the island's holder of the player's own game. Nothing the
- * usual holder has is changed or taken away.
+ * The body is copied on the player's computer, from the player's game. The holder keeps all that it had.
  */
 
+import { fieldOf, itemsOf, withFields } from "../formats/byml/bymlEdits.ts";
 import { readByml } from "../formats/byml/bymlReader.ts";
-import { writeByml } from "../formats/byml/bymlWriter.ts";
-import { isBymlHash, type BymlHash, type BymlValue } from "../formats/byml/bymlTypes.ts";
+import { type BymlHash, isBymlHash } from "../formats/byml/bymlTypes.ts";
+import { type BymlWriteOptions, writeByml } from "../formats/byml/bymlWriter.ts";
+import { referencedName } from "../formats/byml/gameReferences.ts";
 import { readSarc, writeSarc } from "../formats/sarc.ts";
 import type { GameFileSource } from "../maps/stageMapFile.ts";
+import { ACTOR_PACK_ALIGNMENT } from "./actors/actorPack.ts";
+import { actorPackGamePath } from "./actors/gameActor.ts";
 
 const HOLDER = "VoxelNpcShapeHolder";
 const ISLAND_HOLDER = "VoxelNpcShapeHolderForDKIsland";
+/** The list of the bodies, in the settings of a holder. */
+const BODIES = "VoxelPartsMap";
+
 const PRELOAD_FOLDER = "SystemData/PreLoadList/";
 const PRELOAD_LIST = /^SystemData\/PreLoadList\/(.+)\.byml\.zs$/;
-/** "Work/Voxel/Geometry/<name>.al__gen__VoxelGeometry.gyml": the geometry of a shape. */
-const GEOMETRY_REFERENCE = /^Work\/Voxel\/Geometry\/([^/]+)\.al__gen__VoxelGeometry\.gyml$/;
-/** The data alignment of the game's actor packs. */
-const ACTOR_PACK_ALIGNMENT = 8;
-
-const packPathOf = (holder: string): string => `Pack/Actor/${holder}.pack.zs`;
-const partsMemberOf = (holder: string): string => `Component/VoxelParts/${holder}.al__Actor__VoxelPartsParam.bgyml`;
 
 export interface VoxelNpcShapeFiles {
-  /** The usual holder's pack (its game path), and its new content (not compressed); null when it already has the shape. */
+  /** The path of the holder in the game. */
   readonly packPath: string;
+  /** The new holder. It is not compressed. Null: the holder already has the body. */
   readonly pack: Uint8Array | null;
-  /** The member of the pack that grows, and the island's, whose room in the size table fits one shape more. */
+  /** The file that grows, in the holder. */
   readonly member: string;
+  /** The file of the game that needs the same room in the memory. */
   readonly roomTemplate: { readonly pack: string; readonly member: string };
-  /** The shape's geometry, as the preload lists name it. */
+  /** What makes the game load the voxels of the body with a map. */
   readonly preloadLine: string;
 }
 
 interface Holder {
-  readonly root: BymlHash;
-  readonly shapes: BymlHash;
-  readonly pack: ReturnType<typeof readSarc>;
+  readonly files: ReadonlyMap<string, Uint8Array>;
+  readonly hashMultiplier: number;
+  /** The file that has the bodies, and its content. */
   readonly data: Uint8Array;
-  readonly options: { readonly endianness: "little" | "big"; readonly version: number };
+  readonly root: BymlHash;
+  readonly bodies: BymlHash;
+  readonly writeOptions: BymlWriteOptions;
+}
+
+function bodiesMember(holder: string): string {
+  return `Component/VoxelParts/${holder}.al__Actor__VoxelPartsParam.bgyml`;
 }
 
 function readHolder(source: GameFileSource, holder: string): Holder {
-  const path = packPathOf(holder);
+  const path = actorPackGamePath(holder);
   if (!source.has(path)) {
     const addOn = holder === ISLAND_HOLDER ? "; DK Island is in the game's add-on content" : "";
     throw new Error(`the game has no "${path}" (its voxel NPCs' shapes${addOn}).`);
   }
-  const pack = readSarc(source.readFile(path));
-  const data = pack.files.get(partsMemberOf(holder));
+  const { files, hashMultiplier } = readSarc(source.readFile(path));
+  const data = files.get(bodiesMember(holder));
   const document = data === undefined ? undefined : readByml(data);
   const root = document?.root ?? undefined;
-  const shapes = isBymlHash(root) ? root.entries.get("VoxelPartsMap") : undefined;
-  if (data === undefined || document === undefined || !isBymlHash(root) || !isBymlHash(shapes)) {
-    throw new Error(`"${path}" has no list of shapes ("${partsMemberOf(holder)}").`);
+  const bodies = fieldOf(root, BODIES);
+  if (data === undefined || document === undefined || !isBymlHash(root) || !isBymlHash(bodies)) {
+    throw new Error(`"${path}" has no list of shapes ("${bodiesMember(holder)}").`);
   }
-  return { root, shapes, pack, data, options: { endianness: document.endianness, version: document.version } };
+  const { endianness, version } = document;
+  return { files, hashMultiplier, data, root, bodies, writeOptions: { endianness, version } };
 }
 
-/** The usual holder with the shape `shape` of DK Island's holder ("VoxelBodyDodgeBoy") added at its place. */
+/** Adds the body `shape` of DK Island, such as "VoxelBodyDodgeBoy", to the usual holder. */
 export function makeVoxelNpcShapeFiles(source: GameFileSource, shape: string): VoxelNpcShapeFiles {
-  const island = readHolder(source, ISLAND_HOLDER);
-  const entry = island.shapes.entries.get(shape);
-  const geometry = isBymlHash(entry) ? entry.entries.get("Geometry") : undefined;
-  const geometryName = typeof geometry === "string" ? GEOMETRY_REFERENCE.exec(geometry)?.[1] : undefined;
-  if (entry === undefined || geometryName === undefined) {
-    throw new Error(`DK Island's voxel NPCs have no shape "${shape}" ("${packPathOf(ISLAND_HOLDER)}").`);
+  const body = readHolder(source, ISLAND_HOLDER).bodies.entries.get(shape);
+  const geometryName = referencedName(fieldOf(body, "Geometry"));
+  if (body === undefined || geometryName === null) {
+    throw new Error(`DK Island's voxel NPCs have no shape "${shape}" ("${actorPackGamePath(ISLAND_HOLDER)}").`);
   }
   const preloadLine = `Voxel/Geometry/${geometryName}.alsarc`;
   if (!source.has(`${preloadLine}.zs`)) {
     throw new Error(`the game has no geometry "${preloadLine}" (the shape "${shape}").`);
   }
   const holder = readHolder(source, HOLDER);
-  const result = {
-    packPath: packPathOf(HOLDER),
-    member: partsMemberOf(HOLDER),
-    roomTemplate: { pack: packPathOf(ISLAND_HOLDER), member: partsMemberOf(ISLAND_HOLDER) },
+  return {
+    packPath: actorPackGamePath(HOLDER),
+    pack: holder.bodies.entries.has(shape) ? null : holderWithBody(holder, withFields(holder.bodies, [[shape, body]])),
+    member: bodiesMember(HOLDER),
+    roomTemplate: { pack: actorPackGamePath(ISLAND_HOLDER), member: bodiesMember(ISLAND_HOLDER) },
     preloadLine,
   };
-  if (holder.shapes.entries.has(shape)) {
-    return { ...result, pack: null };
+}
+
+function holderWithBody({ files, hashMultiplier, data, root, writeOptions }: Holder, bodies: BymlHash): Uint8Array {
+  // Checks first that the file of the game can be written back exactly.
+  if (Buffer.compare(writeByml(root, writeOptions), data) !== 0) {
+    throw new Error(`"${actorPackGamePath(HOLDER)}" cannot be rewritten without changes; it is not patched.`);
   }
-  if (Buffer.compare(writeByml(holder.root, holder.options), holder.data) !== 0) {
-    throw new Error(`"${packPathOf(HOLDER)}" cannot be rewritten without changes; it is not patched.`);
-  }
-  const shapes: BymlHash = { kind: "hash", entries: new Map<string, BymlValue>([...holder.shapes.entries, [shape, entry]]) };
-  const root: BymlHash = { kind: "hash", entries: new Map(holder.root.entries).set("VoxelPartsMap", shapes) };
-  const files = new Map(holder.pack.files).set(partsMemberOf(HOLDER), writeByml(root, holder.options));
-  return { ...result, pack: writeSarc(files, holder.pack.hashMultiplier, ACTOR_PACK_ALIGNMENT) };
+  const changed = writeByml(withFields(root, [[BODIES, bodies]]), writeOptions);
+  return writeSarc(new Map(files).set(bodiesMember(HOLDER), changed), hashMultiplier, ACTOR_PACK_ALIGNMENT);
 }
 
 /**
- * The preload lists of the game ("ArenaLevelStage_4") that load the usual holder and not `preloadLine`: every map
- * loads the geometries of all the shapes its holder has, so these lists need the line too.
+ * The names of the lists that need `preloadLine`, such as "ArenaLevelStage_4". A list says what the game loads with a
+ * map. A map that has the usual holder must also load the voxels of all its bodies.
  */
 export function preloadListsWithoutShape(source: GameFileSource, preloadLine: string): string[] {
   const paths = (source.listPaths?.() ?? []).filter((path) => path.startsWith(PRELOAD_FOLDER));
   if (paths.length === 0) {
     throw new Error(`the game's preload lists ("${PRELOAD_FOLDER}") cannot be listed.`);
   }
-  const holderLine = packPathOf(HOLDER).replace(/\.zs$/, "");
+  const holderLine = actorPackGamePath(HOLDER).replace(/\.zs$/, "");
   return paths.flatMap((path) => {
     const name = PRELOAD_LIST.exec(path)?.[1];
-    const root = name === undefined ? null : readByml(source.readFile(path)).root;
-    const lines = root !== null && root.kind === "array" ? root.items : [];
+    const lines = name === undefined ? [] : itemsOf(readByml(source.readFile(path)).root ?? undefined);
     return name !== undefined && lines.includes(holderLine) && !lines.includes(preloadLine) ? [name] : [];
   });
 }

@@ -1,22 +1,22 @@
-/**
- * A voxel NPC's body shape added to the game's usual holder of shapes (core/patcher/voxelNpcShapes.ts and the
- * operation "addVoxelNpcShape"): on an invented game, and, with the user's game, DodgeBoy's shape added by two mods.
- */
+/** The body of a voxel character, added to the shapes that all the maps load. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyBnzonPatches } from "../../core/bnzon/applyPatches.ts";
-import { encodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
+import { test } from "node:test";
+import { applyBnzonPatches, type ModToApply } from "../../core/bnzon/applyPatches.ts";
 import { parseBnzon } from "../../core/bnzon/parseBnzon.ts";
-import { readByml } from "../../core/formats/byml/bymlReader.ts";
-import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
+import { encodeTaggedValue } from "../../core/bnzon/taggedValue.ts";
 import type { BymlHash, BymlValue } from "../../core/formats/byml/bymlTypes.ts";
-import { readResourceSizeTable, roomOf } from "../../core/formats/resourceSizeTable.ts";
+import { writeByml } from "../../core/formats/byml/bymlWriter.ts";
+import type { JsonObject } from "../../core/formats/json.ts";
+import { readResourceSizeTable, type ResourceSizeTable, roomOf } from "../../core/formats/resourceSizeTable.ts";
 import { readSarc, writeSarc } from "../../core/formats/sarc.ts";
-import { decompressZstd } from "../../core/formats/zstd.ts";
 import type { GameFileSource } from "../../core/maps/stageMapFile.ts";
 import { makeVoxelNpcShapeFiles, preloadListsWithoutShape } from "../../core/patcher/voxelNpcShapes.ts";
-import { openConfiguredRomfs } from "../support/gameFiles.ts";
+import { itemsAt, readRoot } from "../support/bymlQuery.ts";
+import { testsOnAddOnContent } from "../support/gameFiles.ts";
+import { jsonNumberAt, objectAt, objectsAt } from "../support/jsonQuery.ts";
+import { madeFile, madePathsIn, madeSizeTable, racePatchText, settingIn } from "../support/madeFiles.ts";
+import { present } from "../support/present.ts";
 
 const HOLDER = "Pack/Actor/VoxelNpcShapeHolder.pack.zs";
 const ISLAND = "Pack/Actor/VoxelNpcShapeHolderForDKIsland.pack.zs";
@@ -26,14 +26,22 @@ const GEOMETRY = "Voxel/Geometry/VoxelBodyDodgeBoy.alsarc";
 const BYML = { version: 7 };
 
 const hash = (entries: readonly [string, BymlValue][]): BymlHash => ({ kind: "hash", entries: new Map(entries) });
-const shape = (name: string): [string, BymlValue] => [name, hash([["Geometry", `Work/Voxel/Geometry/${name}.al__gen__VoxelGeometry.gyml`], ["Label", `label of ${name}`]])];
+const shape = (name: string): [string, BymlValue] => [
+  name,
+  hash([["Geometry", `Work/Voxel/Geometry/${name}.al__gen__VoxelGeometry.gyml`], ["Label", `label of ${name}`]]),
+];
 const holderPack = (member: string, names: readonly string[]): Uint8Array =>
-  writeSarc(new Map([[member, writeByml(hash([["VoxelPartsMap", hash(names.map(shape))]]), BYML)], ["Component/Other.bgyml", writeByml(hash([["Kept", "yes"]]), BYML)]]), 101, 8);
+  writeSarc(
+    new Map([
+      [member, writeByml(hash([["VoxelPartsMap", hash(names.map(shape))]]), BYML)],
+      ["Component/Other.bgyml", writeByml(hash([["Kept", "yes"]]), BYML)],
+    ]),
+    101,
+    8,
+  );
 const preloadList = (lines: readonly string[]): Uint8Array => writeByml({ kind: "array", items: [...lines] }, BYML);
-const shapesOf = (pack: Uint8Array, member: string): Record<string, unknown> => {
-  const data = readSarc(pack).files.get(member);
-  assert.ok(data !== undefined);
-  return (encodeTaggedValue(readByml(data).root!) as { VoxelPartsMap: Record<string, unknown> }).VoxelPartsMap;
+const shapesOf = (pack: Uint8Array, member: string): JsonObject => {
+  return objectAt(settingIn(readSarc(pack).files.get(member)), "VoxelPartsMap");
 };
 
 function inventedGame(islandShapes = ["VoxelBodyA", "VoxelBodyDodgeBoy", "VoxelBodyZebra"]): GameFileSource {
@@ -89,75 +97,78 @@ test("only the preload lists with the usual holder and without the geometry get 
   assert.throws(() => preloadListsWithoutShape({ has: (path) => game.has(path), readFile: (path) => game.readFile(path) }, GEOMETRY), /cannot be listed/);
 });
 
-const patchText = (operations: readonly unknown[], idNamespace = "test/shapes"): string =>
-  JSON.stringify({
-    format: "bnzon", formatVersion: 1, recompVersion: "0.5.1+44ba6b1", game: "Donkey Kong Bananza", gameVersion: "3.2.0",
-    tool: "test", name: "test", author: "test", idNamespace, map: "RaceLevelStage", scenario: 1, operations,
-  });
 const addDodgeBoy = { operation: "addVoxelNpcShape", shape: "VoxelBodyDodgeBoy" };
 
 test("the operation names a body shape", () => {
-  assert.deepEqual(parseBnzon(patchText([addDodgeBoy])).operations, [addDodgeBoy]);
+  assert.deepEqual(parseBnzon(racePatchText([addDodgeBoy])).operations, [addDodgeBoy]);
   for (const bad of ["", "DodgeBoy", "VoxelBody/../x", 3]) {
-    assert.throws(() => parseBnzon(patchText([{ ...addDodgeBoy, shape: bad }])), /body shape/);
+    assert.throws(() => parseBnzon(racePatchText([{ ...addDodgeBoy, shape: bad }])), /body shape/);
   }
 });
 
-const configured = openConfiguredRomfs();
-const skip = "skipReason" in configured ? configured.skipReason : configured.hasAddOnContent ? false : "The game has no add-on content (DK Island).";
+const PRELOAD_FOLDER = "SystemData/PreLoadList";
+const SIZE_TABLE = "System/Resource/ResourceSizeTable.Product.rsizetable.zs";
+const CAPACITY_TABLE = "RSDB/HeapSize.Product.200.rstbl.byml.zs";
 
-test("the real game: two mods add DodgeBoy's shape once, with its room and its geometry preloaded everywhere", { skip }, () => {
-  assert.ok("romfs" in configured);
-  const { romfs } = configured;
-  const mod = (name: string) => ({ name, patch: parseBnzon(patchText([addDodgeBoy], `test/shapes/${name}`)), assets: new Map<string, Uint8Array>() });
-  const { files, mods } = applyBnzonPatches([mod("first"), mod("second")], romfs);
-  assert.match(mods[0]!.report.join("\n"), /shape VoxelBodyDodgeBoy added/);
-  assert.match(mods[1]!.report.join("\n"), /already there/);
+testsOnAddOnContent("two mods that add the shape of DodgeBoy to the real game", ({ romfs }) => {
+  const mod = (name: string): ModToApply => ({
+    name,
+    patch: parseBnzon(racePatchText([addDodgeBoy], { idNamespace: `test/shapes/${name}` })),
+    assets: new Map(),
+  });
+  const made = applyBnzonPatches([mod("first"), mod("second")], romfs);
+  const holder = madeFile(made, HOLDER);
+  const changedLists = madePathsIn(made, PRELOAD_FOLDER);
 
-  const stored = files.get(HOLDER);
-  assert.ok(stored !== undefined);
-  const pack = decompressZstd(stored);
-  assert.deepEqual(shapesOf(pack, HOLDER_MEMBER), shapesOf(romfs.readFile(ISLAND), ISLAND_MEMBER));
-  const original = readSarc(romfs.readFile(HOLDER)).files;
-  const rewritten = readSarc(pack).files;
-  assert.deepEqual([...rewritten.keys()].sort(), [...original.keys()].sort());
-  for (const [member, data] of original) {
-    if (member !== HOLDER_MEMBER) {
-      assert.deepEqual(rewritten.get(member), data, member);
+  test("the shape is added once", () => {
+    const [first, second] = made.mods.map(({ report }) => report.join("\n"));
+    assert.match(present(first), /shape VoxelBodyDodgeBoy added/);
+    assert.match(present(second), /already there/);
+    assert.deepEqual(shapesOf(holder, HOLDER_MEMBER), shapesOf(romfs.readFile(ISLAND), ISLAND_MEMBER));
+  });
+
+  test("the other files of the holder of the shapes do not change", () => {
+    const withoutShapes = (pack: Uint8Array): ReadonlyMap<string, Uint8Array> =>
+      new Map([...readSarc(pack).files].filter(([member]) => member !== HOLDER_MEMBER).sort());
+    assert.deepEqual(withoutShapes(holder), withoutShapes(romfs.readFile(HOLDER)));
+  });
+
+  test("the holder has as much room as the one of the island, which has as many shapes", () => {
+    const roomIn = (table: ResourceSizeTable, path: string): number => present(roomOf(table, path));
+    const [before, after] = [readResourceSizeTable(romfs.readFile(SIZE_TABLE)), madeSizeTable(made)];
+    assert.ok(roomIn(after, HOLDER_MEMBER) >= roomIn(before, ISLAND_MEMBER));
+    const path = HOLDER.replace(/\.zs$/, "");
+    assert.ok(roomIn(after, path) - holder.length >= roomIn(before, path) - romfs.readFile(HOLDER).length);
+  });
+
+  test("each map that loads the usual shapes also loads the new one, once", () => {
+    const linesOf = (data: Uint8Array): readonly BymlValue[] => itemsAt(readRoot(data));
+    for (const path of romfs.listPaths().filter((path) => path.startsWith(`${PRELOAD_FOLDER}/`))) {
+      const before = linesOf(romfs.readFile(path));
+      const after = changedLists.includes(path) ? linesOf(madeFile(made, path)) : before;
+      assert.deepEqual(after, changedLists.includes(path) ? [...before, GEOMETRY] : before, path);
+      if (after.includes("Pack/Actor/VoxelNpcShapeHolder.pack")) {
+        assert.equal(after.filter((line) => line === GEOMETRY).length, 1, path);
+      }
     }
-  }
+  });
 
-  // Room: as the island's holder at least, which has as many shapes.
-  const tablePath = "System/Resource/ResourceSizeTable.Product.rsizetable.zs";
-  const before = readResourceSizeTable(romfs.readFile(tablePath));
-  const after = readResourceSizeTable(decompressZstd(files.get(tablePath)!));
-  assert.ok(roomOf(after, HOLDER_MEMBER)! >= roomOf(before, ISLAND_MEMBER)!);
-  assert.ok(roomOf(after, HOLDER.replace(/\.zs$/, ""))! - pack.length >= roomOf(before, HOLDER.replace(/\.zs$/, ""))! - romfs.readFile(HOLDER).length);
+  test("each map with a new line can load one more file, and the other maps do not change", () => {
+    const changedMaps = new Set(changedLists.map((path) => path.replace(/^.*\/(.+)_\d+\..*$/, "$1")));
+    const expected = capacities(romfs.readFile(CAPACITY_TABLE)).map(([map, places]) => [map, places + (changedMaps.has(map) ? 1 : 0)]);
+    assert.deepEqual(capacities(madeFile(made, CAPACITY_TABLE)), expected);
+  });
 
-  // Every list that loads the usual holder loads the geometry; only the lists that lacked it are changed, by one line.
-  const listOf = (data: Uint8Array): string[] => encodeTaggedValue(readByml(data).root!) as string[];
-  const changed = [...files.keys()].filter((path) => path.startsWith("SystemData/PreLoadList/"));
-  for (const path of romfs.listPaths().filter((path) => path.startsWith("SystemData/PreLoadList/"))) {
-    const own = listOf(romfs.readFile(path));
-    const now = changed.includes(path) ? listOf(decompressZstd(files.get(path)!)) : own;
-    if (now.includes("Pack/Actor/VoxelNpcShapeHolder.pack")) {
-      assert.equal(now.filter((line) => line === GEOMETRY).length, 1, path);
-    }
-    if (changed.includes(path)) {
-      assert.deepEqual(now, [...own, GEOMETRY], path);
-    }
-  }
-  // Each map whose list got the line can hold one more resource; the other maps are as in the game.
-  const capacityPath = "RSDB/HeapSize.Product.200.rstbl.byml.zs";
-  const capacities = (data: Uint8Array): [string, number][] =>
-    (encodeTaggedValue(readByml(data).root!) as { __RowId: string; SceneResourceMainCapacityNum: { $i32: number } }[]).map((row) => [
-      row.__RowId.replace(/^.*\/(.+?)\..*$/, "$1"),
-      row.SceneResourceMainCapacityNum.$i32,
-    ]);
-  const changedMaps = new Set(changed.map((path) => path.replace(/^.*\/(.+)_\d+\..*$/, "$1")));
-  assert.deepEqual(
-    capacities(decompressZstd(files.get(capacityPath)!)),
-    capacities(romfs.readFile(capacityPath)).map(([map, places]) => [map, places + (changedMaps.has(map) ? 1 : 0)]),
-  );
-  assert.deepEqual([...files.keys()].filter((path) => !changed.includes(path)).sort(), [HOLDER, capacityPath, tablePath].sort());
+  test("nothing else of the game changes", () => {
+    const others = [...made.files.keys()].filter((path) => !changedLists.includes(path));
+    assert.deepEqual(others.sort(), [HOLDER, CAPACITY_TABLE, SIZE_TABLE].sort());
+  });
 });
+
+/** How many files each map can hold in memory, by the name of the map. */
+function capacities(table: Uint8Array): (readonly [map: string, places: number])[] {
+  return objectsAt(encodeTaggedValue(readRoot(table))).map((row) => [
+    String(row["__RowId"]).replace(/^.*\/(.+?)\..*$/, "$1"),
+    jsonNumberAt(row, "SceneResourceMainCapacityNum"),
+  ]);
+}

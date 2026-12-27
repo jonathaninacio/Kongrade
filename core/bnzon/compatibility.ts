@@ -1,18 +1,17 @@
 /**
- * Compares the versions a patch was made for with the versions the user has installed.
- *
- * A different recomp or game version does not block a patch: it often still works. But the user must be able to see
- * it, and understand it when the patch then fails. So this gives warnings, and a short hint that the patcher adds to its
- * error messages. When the installed versions are unknown (the recomp did not record them), it says so.
+ * Compares the versions that a patch was made for with the versions that the user has.
+ * A difference does not stop the patch, because it often still works. But the user must see it, and must understand it
+ * if the patch then fails. So this file gives warnings, and a short hint that the patcher adds to its errors.
+ * The recomp does not always record its versions. The warning then says that they are unknown.
  */
 
 import type { InstalledVersions } from "../game/installedVersions.ts";
-import type { BnzonPatch } from "./bnzonTypes.ts";
+import type { BnzonPatch } from "./patchTypes.ts";
 
 export interface CompatibilityReport {
-  /** One sentence per difference or unknown version, for the user. */
+  /** One sentence for each difference and each unknown version. */
   readonly warnings: readonly string[];
-  /** Added to an error message when the patch fails; empty when the versions match. */
+  /** Added to the message of an error. It is empty when the versions are the right ones. */
   readonly failureHint: string;
 }
 

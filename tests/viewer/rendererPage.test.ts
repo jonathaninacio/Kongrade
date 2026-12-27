@@ -1,6 +1,6 @@
 /**
- * The viewer page only runs our own scripts: its security policy allows the inline import map by its hash, so the
- * hash must follow any change of the import map.
+ * The page only runs the scripts of the project. Its import map is in the page itself, and the security policy allows
+ * it by its hash. So the hash must change with the map.
  */
 
 import { test } from "node:test";

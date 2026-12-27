@@ -1,13 +1,15 @@
 /**
- * Meshing voxel data for the viewer: the reduced reading and the surface, on pieces made of simple shapes.
+ * Makes triangles from voxels, for the viewer: fewer samples, then the surface. The pieces are made of simple shapes.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { encodeVgeob } from "../../core/formats/vgeob.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import { reductionFor } from "../../core/voxel/mesh/densityGrid.ts";
+import { reduceVgeob } from "../../core/voxel/mesh/reduceVgeob.ts";
+import { buildSurfaceNet, type TriangleMesh } from "../../core/voxel/mesh/surfaceNet.ts";
 import { buildShapedPiece } from "../../core/voxel/shapes.ts";
-import { buildSurfaceNet, reduceVgeob, reductionFor, type TriangleMesh } from "../../core/voxel/voxelMesh.ts";
-import type { Vector3 } from "../../core/voxel/voxelGrid.ts";
 
 const BOX_MIN: Vector3 = [2, 1, 3];
 const BOX_MAX: Vector3 = [12, 7, 9];
@@ -19,7 +21,7 @@ function boxMesh(reduction: number): TriangleMesh {
   );
   const cells = piece.cellsByMaterial.get("Rock_Type_00");
   assert.ok(cells !== undefined);
-  const grid = reduceVgeob(encodeVgeob(cells), piece.grid.size, piece.grid.origin, piece.grid.cellSize, reduction);
+  const grid = reduceVgeob(encodeVgeob(cells), piece.grid, reduction);
   return buildSurfaceNet(grid);
 }
 
@@ -77,5 +79,5 @@ test("the reduction keeps big grids under the sample budget", () => {
 });
 
 test("a file that is not .vgeob is refused", () => {
-  assert.throws(() => reduceVgeob(new Uint8Array(20), [2, 2, 2], [0, 0, 0], 1, 1), /not a \.vgeob file/);
+  assert.throws(() => reduceVgeob(new Uint8Array(20), { size: [2, 2, 2], origin: [0, 0, 0], cellSize: 1 }, 1), /not a \.vgeob file/);
 });

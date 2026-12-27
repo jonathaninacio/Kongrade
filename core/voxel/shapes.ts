@@ -1,28 +1,24 @@
 /**
- * Simple shapes (boxes and vertical cylinders) turned into voxel cells, without any 3D model file.
- *
- * A patch can describe a piece with shapes, and the patcher builds the voxel data on the player's computer. The idea:
- * for each grid sample, compute the signed distance to the shape (negative inside, positive outside), with an exact
- * formula for each shape. Several shapes of the same material are joined (the union of shapes is the smallest
- * distance). Then the distances become cells (`cellsFromSignedDistance`).
+ * Boxes and upright cylinders, turned into voxel cells. A patch can say that a piece is made of them, without any file
+ * of a 3D model.
  */
 
 import { cellsFromSignedDistance, type VoxelCells } from "../formats/vgeob.ts";
-import { cellCountOf, checkGridSize, makeGridAround, mapVector, samplePosition, type Vector3, type VoxelGrid } from "./voxelGrid.ts";
+import { type Box, boxAroundBoxes } from "../geometry/box.ts";
+import { type Vector3, vectorFrom } from "../geometry/vector3.ts";
+import { cellCountOf, checkGridSize, forEachSampleNear, makeGridAround, type VoxelGrid } from "./voxelGrid.ts";
+import type { VoxelPiece } from "./voxelPiece.ts";
 
-/** A box with its sides along the axes, from `minimum` to `maximum` (in the piece's own frame). */
+/** A box with its sides along the axes. */
 export interface BoxShape {
   readonly shape: "box";
   readonly minimum: Vector3;
   readonly maximum: Vector3;
-  /** A material slot of the map's material preset, for example "Rock_Type_00". */
+  /** The place of its material in the palette of the map, such as "Rock_Type_00". */
   readonly material: string;
 }
 
-/**
- * A vertical cylinder: its axis at (centerX, centerZ), from baseY to baseY + height. With an inner radius above 0 it is
- * a tube (a hollow cylinder): only what is between `innerRadius` and `radius` from the axis is full.
- */
+/** An upright cylinder or tube. */
 export interface CylinderShape {
   readonly shape: "cylinder";
   readonly centerX: number;
@@ -30,113 +26,64 @@ export interface CylinderShape {
   readonly baseY: number;
   readonly height: number;
   readonly radius: number;
-  /** 0 for a solid cylinder. */
+  /** The radius of the hole of a tube. A cylinder without a hole has 0. */
   readonly innerRadius: number;
   readonly material: string;
 }
 
 export type Shape = BoxShape | CylinderShape;
 
-/** The box that holds a shape. */
-export function boundsOf(shape: Shape): { minimum: Vector3; maximum: Vector3 } {
+/** The box around a shape. */
+export function boundsOf(shape: Shape): Box {
   if (shape.shape === "box") {
-    return { minimum: shape.minimum, maximum: shape.maximum };
+    return { low: shape.minimum, high: shape.maximum };
   }
-  return {
-    minimum: [shape.centerX - shape.radius, shape.baseY, shape.centerZ - shape.radius],
-    maximum: [shape.centerX + shape.radius, shape.baseY + shape.height, shape.centerZ + shape.radius],
-  };
+  const { centerX, centerZ, baseY, height, radius } = shape;
+  return { low: [centerX - radius, baseY, centerZ - radius], high: [centerX + radius, baseY + height, centerZ + radius] };
 }
 
-/** Exact signed distance from a point to a box (negative inside). */
-function distanceToBox(point: Vector3, shape: BoxShape): number {
-  const outside: number[] = [];
-  let insideMost = Number.NEGATIVE_INFINITY;
-  for (let axis = 0; axis < 3; axis++) {
-    const center = ((shape.minimum[axis] ?? 0) + (shape.maximum[axis] ?? 0)) / 2;
-    const half = ((shape.maximum[axis] ?? 0) - (shape.minimum[axis] ?? 0)) / 2;
-    const offset = Math.abs((point[axis] ?? 0) - center) - half;
-    outside.push(Math.max(offset, 0));
-    insideMost = Math.max(insideMost, offset);
-  }
-  return Math.hypot(...outside) + Math.min(insideMost, 0);
-}
-
-/** Exact signed distance from a point to a vertical cylinder or tube (negative inside). */
-function distanceToCylinder(point: Vector3, shape: CylinderShape): number {
-  const fromAxis = Math.hypot(point[0] - shape.centerX, point[2] - shape.centerZ);
-  // A tube's wall is the band from innerRadius to radius: its distance is the distance to the middle of the band, less
-  // half its width. A solid cylinder keeps the plain formula (the band formula would put a surface on its axis).
-  const radial =
-    shape.innerRadius > 0
-      ? Math.abs(fromAxis - (shape.radius + shape.innerRadius) / 2) - (shape.radius - shape.innerRadius) / 2
-      : fromAxis - shape.radius;
-  const halfHeight = shape.height / 2;
-  const vertical = Math.abs(point[1] - (shape.baseY + halfHeight)) - halfHeight;
-  return Math.hypot(Math.max(radial, 0), Math.max(vertical, 0)) + Math.min(Math.max(radial, vertical), 0);
-}
-
+/** How far a point is from the surface of a shape. The distance is less than 0 inside the shape. */
 export function distanceToShape(point: Vector3, shape: Shape): number {
   return shape.shape === "box" ? distanceToBox(point, shape) : distanceToCylinder(point, shape);
 }
 
-export interface ShapedPiece {
-  readonly grid: VoxelGrid;
-  /** The cells of each material, by material slot name. */
-  readonly cellsByMaterial: ReadonlyMap<string, VoxelCells>;
+function distanceToBox(point: Vector3, { minimum, maximum }: BoxShape): number {
+  const [x, y, z] = vectorFrom((axis) => {
+    const middle = (minimum[axis] + maximum[axis]) / 2;
+    return Math.abs(point[axis] - middle) - (maximum[axis] - minimum[axis]) / 2;
+  });
+  return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(Math.max(x, y, z), 0);
 }
 
-/** The first and last sample index (on one axis) that can be closer than one cell to the range low..high. */
-export function sampleRange(grid: VoxelGrid, axis: 0 | 1 | 2, low: number, high: number): [number, number] {
-  const toIndex = (value: number): number => (value - grid.origin[axis]) / grid.cellSize;
-  const first = Math.max(0, Math.floor(toIndex(low - grid.cellSize)) - 1);
-  const last = Math.min(grid.size[axis] - 1, Math.ceil(toIndex(high + grid.cellSize)) + 1);
-  return [first, last];
+function distanceToCylinder([x, y, z]: Vector3, { centerX, centerZ, baseY, height, radius, innerRadius }: CylinderShape): number {
+  const fromAxis = Math.hypot(x - centerX, z - centerZ);
+  // The wall of a tube goes from the inner radius to the radius. A cylinder without a hole has no surface around its
+  // axis.
+  const across = innerRadius > 0 ? Math.abs(fromAxis - (radius + innerRadius) / 2) - (radius - innerRadius) / 2 : fromAxis - radius;
+  const halfHeight = height / 2;
+  const along = Math.abs(y - (baseY + halfHeight)) - halfHeight;
+  return Math.hypot(Math.max(across, 0), Math.max(along, 0)) + Math.min(Math.max(across, along), 0);
 }
 
-/**
- * Builds the cells of a piece made of shapes, on a grid of `cellSize` that holds all of them.
- *
- * Each shape is only measured near its own box: a sample more than one cell away from a shape's box is more than one
- * cell away from the shape, so that shape cannot change its cell (it would be empty anyway). Big pieces made of many
- * small shapes (a tube with rings) stay fast, and the result is the same as measuring every shape everywhere.
- */
-export function buildShapedPiece(shapes: readonly Shape[], cellSize: number): ShapedPiece {
+/** Makes a piece from shapes. The shapes that have the same material are joined. */
+export function buildShapedPiece(shapes: readonly Shape[], cellSize: number): VoxelPiece {
   if (shapes.length === 0) {
     throw new Error("A piece needs at least one shape.");
   }
-  const bounds = shapes.map(boundsOf);
-  const origin: Vector3 = [0, 0, 0];
-  const minimum = mapVector(origin, (_, axis) => Math.min(...bounds.map((box) => box.minimum[axis])));
-  const maximum = mapVector(origin, (_, axis) => Math.max(...bounds.map((box) => box.maximum[axis])));
-  const grid = makeGridAround(minimum, maximum, cellSize);
-  const materials = [...new Set(shapes.map((shape) => shape.material))].sort();
+  const grid = makeGridAround(boxAroundBoxes(shapes.map(boundsOf)), cellSize);
+  const materials = [...new Set(shapes.map(({ material }) => material))].sort();
   checkGridSize(grid, materials.length);
-  const cellsByMaterial = new Map<string, VoxelCells>();
-  for (const material of materials) {
-    const distances = new Float64Array(cellCountOf(grid)).fill(Number.POSITIVE_INFINITY);
-    const [sizeX, sizeY] = grid.size;
-    shapes.forEach((shape, shapeIndex) => {
-      const box = bounds[shapeIndex];
-      if (shape.material !== material || box === undefined) {
-        return;
-      }
-      const [firstX, lastX] = sampleRange(grid, 0, box.minimum[0], box.maximum[0]);
-      const [firstY, lastY] = sampleRange(grid, 1, box.minimum[1], box.maximum[1]);
-      const [firstZ, lastZ] = sampleRange(grid, 2, box.minimum[2], box.maximum[2]);
-      for (let z = firstZ; z <= lastZ; z++) {
-        for (let y = firstY; y <= lastY; y++) {
-          for (let x = firstX; x <= lastX; x++) {
-            const index = x + sizeX * (y + sizeY * z);
-            const distance = distanceToShape(samplePosition(grid, x, y, z), shape);
-            if (distance < (distances[index] ?? Number.POSITIVE_INFINITY)) {
-              distances[index] = distance;
-            }
-          }
-        }
-      }
+  const cellsOf = (material: string): VoxelCells => cellsOfShapes(shapes.filter((shape) => shape.material === material), grid);
+  return { grid, cellsByMaterial: new Map(materials.map((material) => [material, cellsOf(material)])) };
+}
+
+/** Each shape is only measured around its own box. Farther, all its cells are empty. */
+function cellsOfShapes(shapes: readonly Shape[], grid: VoxelGrid): VoxelCells {
+  const distances = new Float64Array(cellCountOf(grid)).fill(Infinity);
+  for (const shape of shapes) {
+    forEachSampleNear(grid, boundsOf(shape), (index, point) => {
+      distances[index] = Math.min(distances[index] ?? Infinity, distanceToShape(point, shape));
     });
-    cellsByMaterial.set(material, cellsFromSignedDistance(distances, cellSize));
   }
-  return { grid, cellsByMaterial };
+  return cellsFromSignedDistance(distances, grid.cellSize);
 }

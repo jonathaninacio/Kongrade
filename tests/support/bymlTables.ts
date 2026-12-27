@@ -1,10 +1,11 @@
 /**
- * Reads the key table and the string table of a BYML document directly from its bytes, so tests can check rules the
- * game depends on (for example: both tables are sorted, because the game searches them by bisection).
+ * Reads the table of the keys and the table of the texts from the bytes of a BYML document.
+ * The game needs some rules there, and the tests check them. For example, the two tables are sorted, because the game
+ * searches them by halves.
  */
 
 import { ByteReader } from "../../core/binary/ByteReader.ts";
-import { compareUtf8 } from "../../core/formats/byml/bymlWriter.ts";
+import { compareUtf8 } from "../../core/formats/byml/utf8Order.ts";
 
 function readTable(reader: ByteReader, tableOffset: number): string[] {
   if (tableOffset === 0) {
@@ -24,7 +25,7 @@ export function readBymlTables(bytes: Uint8Array): { keys: string[]; strings: st
   return { keys: readTable(reader, reader.readUint32(4)), strings: readTable(reader, reader.readUint32(8)) };
 }
 
-/** True when each string is strictly after the previous one in UTF-8 byte order. */
+/** True when each text is strictly after the one before it, in the order of the bytes of UTF-8. */
 export function isStrictlySorted(strings: readonly string[]): boolean {
   return strings.every((text, index) => index === 0 || compareUtf8(strings[index - 1] ?? "", text) < 0);
 }

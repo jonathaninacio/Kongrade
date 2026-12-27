@@ -1,8 +1,8 @@
-/** About's lines, shared by the editor and the patcher (core/about/about.ts). */
+/** The lines of About, which the editor and the patcher share (core/about/about.ts). */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { aboutRows, PROJECT_PAGE } from "../../core/about/about.ts";
 import { readSuiteVersion } from "../../core/about/suiteVersion.ts";
 import { readmeTitles, titlePath, titlePicture } from "../../tools/makeReadmeTitles.ts";
@@ -23,9 +23,10 @@ test("the apps' version is the project's package.json's, ? when it cannot be rea
 
 test("the project's page is the only address the apps open, and the window never gives one", () => {
   assert.match(PROJECT_PAGE, /^https:\/\/github\.com\/[\w-]+\/[\w-]+$/);
-  for (const [app, channel] of [["editor", "viewer"], ["patcher", "patcher"]] as const) {
-    const opened = readFileSync(`${app}/main.ts`, "utf-8").split("\n").filter((line) => line.includes("openExternal"));
-    assert.deepEqual(opened, [`onRequest("${channel}:openProjectPage", () => shell.openExternal(PROJECT_PAGE));`]);
+  for (const app of ["editor", "patcher"]) {
+    const lines = readFileSync(`${app}/main/settingsRequests.ts`, "utf-8").split("\n");
+    const opened = lines.filter((line) => line.includes("openExternal")).map((line) => line.trim());
+    assert.deepEqual(opened, ['onRequest("openProjectPage", () => shell.openExternal(PROJECT_PAGE));']);
   }
   for (const page of ["README.md", "docs/index.html"]) {
     const text = readFileSync(page, "utf-8");

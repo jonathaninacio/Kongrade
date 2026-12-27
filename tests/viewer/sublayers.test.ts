@@ -1,11 +1,9 @@
-/**
- * The sublayers of a map (editor/viewer/sublayers.ts): the heights of its FloorArea_Area boxes, by FloorIdx.
- */
+/** Checks the heights of the sublayers of a map. */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sublayersOf } from "../../editor/viewer/sublayers.ts";
-import type { SceneObject } from "../../editor/viewer/sceneData.ts";
+import { test } from "node:test";
+import type { SceneObject } from "../../editor/viewer/gameMap/mapTypes.ts";
+import { inHeights, reachesHeights, sublayersOf } from "../../editor/viewer/gameMap/sublayers.ts";
 
 function area(className: string, floor: number | null, y: number, scaleY: number, model = "AreaCubeCenter"): SceneObject {
   return {
@@ -35,7 +33,7 @@ test("each floor covers the heights of its boxes (10 units per unit of scale), i
   const objects = [
     area("FloorArea", 2, -221, 24.25),
     area("FloorArea", 1, 351, 90),
-    // A second box for floor 2, higher, and one that grows from its bottom.
+    // Floor 2 has a second box, which is higher. Another box grows from its bottom.
     area("FloorArea", 2, -100, 2),
     area("FloorArea", 3, -600, 10, "AreaCube"),
     area("MapCameraBorderArea", null, 58, 50),
@@ -49,11 +47,11 @@ test("each floor covers the heights of its boxes (10 units per unit of scale), i
 });
 
 test("an element belongs to a sublayer by its height; a field when its box reaches into it", async () => {
-  const { inHeights, reachesHeights } = await import("../../editor/viewer/sublayers.ts");
   const floor = { bottom: -100, top: 50 };
   assert.equal(inHeights(-100, floor), true);
   assert.equal(inHeights(51, floor), false);
-  // A field 300 m tall centred at 150 reaches down to 0: it is in; centred at 300, it starts at 150: it is out.
+  // A field that is 300 m high goes down to 0 when its middle is at 150, so it is in the sublayer. When its middle is
+  // at 300, it starts at 150, so it is not.
   assert.equal(reachesHeights(150, 300, floor), true);
   assert.equal(reachesHeights(300, 300, floor), false);
 });

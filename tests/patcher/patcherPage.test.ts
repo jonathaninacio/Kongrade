@@ -1,15 +1,12 @@
-/**
- * Kongrade Patcher's page (patcher/renderer/index.html): it runs only its own files, and it draws with the shared design
- * charter first, then its own sheet; its own sheet uses tokens only (docs/DESIGN.md).
- */
+/** The page of the patcher runs only its own files, and follows the design charter (docs/DESIGN.md). */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
 import { text } from "../../patcher/renderer/strings.ts";
 
 const page = readFileSync(new URL("../../patcher/renderer/index.html", import.meta.url), "utf-8");
-const sheet = readFileSync(new URL("../../patcher/renderer/style.css", import.meta.url), "utf-8");
+const STYLES = new URL("../../patcher/renderer/styles/", import.meta.url);
 
 test("the patcher's page runs only its own files", () => {
   assert.match(page, /script-src 'self';/);
@@ -17,14 +14,17 @@ test("the patcher's page runs only its own files", () => {
   assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(page), "no inline script");
 });
 
-test("the patcher's page links the shared charter (tokens, then components) before its own sheet", () => {
-  const sheets = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(sheets, ["../../ui/tokens.css", "../../ui/components.css", "style.css"]);
+test("the shared style sheets come before the ones of the patcher", () => {
+  const sheets = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(([, address]) => address ?? "");
+  assert.deepEqual(sheets.slice(0, 2), ["../../ui/tokens.css", "../../ui/components.css"]);
+  assert.ok(sheets.slice(2).every((sheet) => sheet.startsWith("styles/")));
 });
 
-test("the patcher's own sheet writes no colour by hand", () => {
-  const rules = sheet.replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.deepEqual(rules.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? [], []);
+test("the patcher's own style sheets write no colour by hand", () => {
+  for (const name of readdirSync(STYLES)) {
+    const rules = readFileSync(new URL(name, STYLES), "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.deepEqual(rules.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? [], [], name);
+  }
 });
 
 test("the patcher's page has the Disclaimer between the top bar and the chains", () => {

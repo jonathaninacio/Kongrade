@@ -1,15 +1,14 @@
 /*
- * The design charter's components (docs/DESIGN.md), shared by Kongrade Editor and Kongrade Patcher: the page,
- * buttons and fields, floating surfaces, menu lines, segmented controls, dialogs. Tokens only (ui/tokens.css).
+ * The components that the editor and the patcher share: the page, the buttons and the fields, the windows, the menus
+ * and the dialogs.
+ * They only use the tokens of ui/tokens.css. docs/DESIGN.md describes them.
  */
 
 * {
   box-sizing: border-box;
 }
 
-/* What the code hides (the `hidden` attribute) is always hidden, whatever display its own rules give it: a button's
-   inline-flex, a tab's, would show it again (the Dialogue tab, the Boxes and Generate buttons did). Checked by
-   tests/viewer/styleRules.test.ts. */
+/* What has the attribute `hidden` is always hidden. The display of a button or of a tab would else show it again. */
 [hidden] {
   display: none !important;
 }
@@ -27,8 +26,10 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  /* No text is selected by a drag (dragging a card, a handle, the view): each app names what can be selected (its
-     messages, its error messages `.error-text`, what is typed). */
+  /*
+   * Dragging a card or a handle must not select the text around it. So nothing can be selected, except the messages,
+   * the text typed in a field, and what each app adds.
+   */
   user-select: none;
 }
 
@@ -77,7 +78,7 @@ button.primary:hover:not(:disabled) {
   background: var(--accent-strong);
 }
 
-/* A button that removes or destroys (the catalogue's "Remove"). */
+/* A button that removes something, such as "Remove" in the catalogue. */
 button.danger {
   border-color: var(--danger);
   background: var(--danger);
@@ -88,9 +89,9 @@ button.danger:hover:not(:disabled) {
   background: var(--danger-text);
 }
 
-/* ---- Components (design charter, docs/DESIGN.md) ---- */
+/* ---- The components that docs/DESIGN.md describes ---- */
 
-/* Floating surfaces: menus and cards. */
+/* What is over the page: the menus and the cards. */
 .popover,
 .card {
   background: var(--panel-glass);
@@ -98,10 +99,12 @@ button.danger:hover:not(:disabled) {
   box-shadow: var(--shadow);
 }
 
-/* A line of a menu (environments, map, scenario, sublayer, the right-click menu): its name, and a lighter line under it
-   when it has one; the one in use outlined in the environment's colour. */
+/*
+ * A line of a menu: its name, and a lighter line under it when it has one. The one in use has an outline in the colour
+ * of the environment.
+ */
 .menu-item {
-  /* In a scrolling menu, a line keeps its height (it does not shrink to fit). */
+  /* In a menu that scrolls, the lines keep their height. */
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -124,7 +127,10 @@ button.danger:hover:not(:disabled) {
   background: var(--environment-soft);
 }
 
-/* A segmented control (the modes, the info window's tabs): a soft track, the choice raised on it. */
+/*
+ * A choice between a few buttons side by side, such as the modes or the tabs of the info window. The current one is
+ * raised.
+ */
 .segmented {
   display: flex;
   gap: var(--space-2);
@@ -145,7 +151,7 @@ button.danger:hover:not(:disabled) {
   color: var(--muted);
 }
 
-/* A tab of one kind of element only (Create's Dialogue: NPCs), hidden for the others. */
+/* A tab that only some elements have, such as Dialogue for the characters. It is hidden for the others. */
 .segmented > button[hidden] {
   display: none;
 }
@@ -161,8 +167,10 @@ button.danger:hover:not(:disabled) {
   box-shadow: var(--shadow-raised);
 }
 
-/* Buttons to choose one of (the Parameters, the Properties): dark on white with a clear edge, the one chosen in the
-   environment's colour, as a menu's line in use (grey on grey was not seen). */
+/*
+ * Buttons to choose one of several things: dark on white, with a clear edge. The one chosen has the colour of the
+ * environment.
+ */
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -181,7 +189,7 @@ button.danger:hover:not(:disabled) {
   font-weight: var(--weight-strong);
 }
 
-/* A square button with its icon alone, in grey (the Parameters' gear, the tools, a ×). */
+/* A square button with only a grey icon: the gear of the Parameters, a tool, or a ×. */
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -197,8 +205,10 @@ button.danger:hover:not(:disabled) {
   color: var(--muted);
 }
 
-/* A window in the middle of the screen (the editor's "New", a question): a scrim over everything, a surface with a
-   title and a ×. */
+/*
+ * A window in the middle of the screen, such as "New" or a question. It has a title and a ×, and all that is behind is
+ * darker.
+ */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -235,7 +245,7 @@ button.danger:hover:not(:disabled) {
   font-weight: var(--weight-strong);
 }
 
-/* A question in the middle of the screen (ui/confirmDialog.ts): its title, its message, Cancel and the action. */
+/* A question in the middle of the screen: its title, its message, "Cancel" and the action. */
 .confirm-dialog {
   max-width: 440px;
 }
@@ -244,7 +254,7 @@ button.danger:hover:not(:disabled) {
   margin: 0;
 }
 
-/* A part of a message set apart to be seen (ui/confirmDialog.ts, `note`): what an install left out, for example. */
+/* A part of a message that must be seen, such as what an installation left out. */
 .dialog-note {
   display: flex;
   flex-direction: column;
@@ -266,7 +276,7 @@ button.danger:hover:not(:disabled) {
   gap: var(--space-8);
 }
 
-/* About's table (ui/aboutTable.ts), the same in the editor and the patcher: names on the left, values on the right. */
+/* The table of "About": the names on the left, the values on the right. */
 .about-table {
   display: grid;
   grid-template-columns: max-content auto;
@@ -278,7 +288,7 @@ button.danger:hover:not(:disabled) {
   font-weight: var(--weight-strong);
 }
 
-/* A button that reads as a link inside a text or a table. */
+/* A button that looks like a link, in a text or in a table. */
 .link-button {
   justify-self: start;
   padding: 0;
@@ -295,7 +305,7 @@ button.danger:hover:not(:disabled) {
   color: var(--accent-strong);
 }
 
-/* A key of the keyboard, in a help. */
+/* A key of the keyboard, in a text of help. */
 kbd {
   padding: 1px var(--space-6);
   border: 1px solid var(--line-strong);

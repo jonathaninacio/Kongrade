@@ -1,21 +1,18 @@
 /**
- * Rules of the EventFlow (BFEVFL) reader and writer and of their name dictionaries, checked without game files on a
- * small invented flowchart that uses every kind of event and every type of parameter.
+ * Checks how the dialogue files (EventFlow) are written and read, on a small invented dialogue. It has every kind of
+ * event and every type of setting, and it needs no file of the game.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  NO_EVENT,
-  readBfevfl,
-  readRelocatedPointerOffsets,
-  writeBfevfl,
-  type EventFlowChart,
-  type EventFlowEvent,
-} from "../../core/formats/bfevfl.ts";
-import { buildDictionary, findInDictionary } from "../../core/formats/bfevflDictionary.ts";
+import { test } from "node:test";
+import { HEADER } from "../../core/formats/eventFlow/eventFlowLayout.ts";
+import { type EventFlowChart, type EventFlowEvent, NO_EVENT } from "../../core/formats/eventFlow/eventFlowTypes.ts";
+import { buildDictionary } from "../../core/formats/eventFlow/nameDictionary.ts";
+import { readBfevfl } from "../../core/formats/eventFlow/readBfevfl.ts";
+import { writeBfevfl } from "../../core/formats/eventFlow/writeBfevfl.ts";
+import { checkPointers, findInDictionary } from "../support/eventFlowFiles.ts";
 
-/** A dialogue: a line, a question with two answers, a fork with a subflow, and a second entry point. */
+/** A dialogue with a line, a question with two answers, a fork with another flow in it, and a second entry point. */
 function inventedChart(): EventFlowChart {
   return {
     name: "InventedDialogue",
@@ -47,12 +44,35 @@ function inventedChart(): EventFlowChart {
         entryPointIndex: NO_EVENT,
         cutNumber: 0,
       },
-      { name: "Player", secondaryName: "", argumentName: "", actions: ["PlayerActionOneTime"], queries: [], parameters: null, entryPointIndex: NO_EVENT, cutNumber: 0 },
+      {
+        name: "Player",
+        secondaryName: "",
+        argumentName: "",
+        actions: ["PlayerActionOneTime"],
+        queries: [],
+        parameters: null,
+        entryPointIndex: NO_EVENT,
+        cutNumber: 0,
+      },
     ],
     events: [
-      { kind: "action", name: "Event0", nextEvent: 1, actorIndex: 0, actionIndex: 0, parameters: { type: "container", entries: [{ name: "Label", value: { type: "string", value: "First" } }] } },
+      {
+        kind: "action",
+        name: "Event0",
+        nextEvent: 1,
+        actorIndex: 0,
+        actionIndex: 0,
+        parameters: { type: "container", entries: [{ name: "Label", value: { type: "string", value: "First" } }] },
+      },
       { kind: "switch", name: "Event1", actorIndex: 0, queryIndex: 0, parameters: null, cases: [{ value: 0, event: 2 }, { value: 1, event: 3 }] },
-      { kind: "action", name: "Event2", nextEvent: NO_EVENT, actorIndex: 0, actionIndex: 1, parameters: { type: "container", entries: [{ name: "WaitFrames", value: { type: "int", value: 15 } }] } },
+      {
+        kind: "action",
+        name: "Event2",
+        nextEvent: NO_EVENT,
+        actorIndex: 0,
+        actionIndex: 1,
+        parameters: { type: "container", entries: [{ name: "WaitFrames", value: { type: "int", value: 15 } }] },
+      },
       { kind: "fork", name: "Event3", joinEvent: 6, branches: [4, 5] },
       { kind: "action", name: "Event4", nextEvent: NO_EVENT, actorIndex: 1, actionIndex: 0, parameters: null },
       { kind: "subflow", name: "Event5", nextEvent: NO_EVENT, parameters: null, flowchartName: "", entryPointName: "Wait" },
@@ -65,7 +85,7 @@ function inventedChart(): EventFlowChart {
   };
 }
 
-/** The flowchart with its events changed. */
+/** The dialogue, with other events. */
 function withEvents(chart: EventFlowChart, events: readonly EventFlowEvent[]): EventFlowChart {
   return { ...chart, events };
 }
@@ -79,23 +99,28 @@ test("writing the same flowchart twice gives the same bytes", () => {
   assert.deepEqual(writeBfevfl(inventedChart()), writeBfevfl(inventedChart()));
 });
 
-test("every pointer of the relocation table points inside the file", () => {
+test("the file lists its pointers, and they all lead into the file", () => {
   const bytes = writeBfevfl(inventedChart());
+  checkPointers(bytes, "the invented dialogue");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const offsets = readRelocatedPointerOffsets(bytes);
-  assert.ok(offsets.length > 0);
-  assert.equal(new Set(offsets).size, offsets.length, "each pointer is listed once");
-  for (const offset of offsets) {
-    const target = Number(view.getBigUint64(offset, true));
-    assert.ok(target > 0 && target < bytes.length, `pointer at 0x${offset.toString(16)}`);
-  }
-  assert.equal(view.getUint32(0x1c, true), bytes.length, "the header gives the file size");
+  assert.equal(view.getUint32(HEADER.fileSize, true), bytes.length);
 });
 
 test("a true boolean is written as the game writes it (0x80000001)", () => {
   const chart: EventFlowChart = {
     ...inventedChart(),
-    actors: [{ name: "NpcCommon", secondaryName: "", argumentName: "", actions: ["Show"], queries: [], parameters: { type: "container", entries: [{ name: "IsShown", value: { type: "bool", value: true } }] }, entryPointIndex: NO_EVENT, cutNumber: 0 }],
+    actors: [
+      {
+        name: "NpcCommon",
+        secondaryName: "",
+        argumentName: "",
+        actions: ["Show"],
+        queries: [],
+        parameters: { type: "container", entries: [{ name: "IsShown", value: { type: "bool", value: true } }] },
+        entryPointIndex: NO_EVENT,
+        cutNumber: 0,
+      },
+    ],
     events: [{ kind: "action", name: "Event0", nextEvent: NO_EVENT, actorIndex: 0, actionIndex: 0, parameters: null }],
     entryPoints: [{ name: "Talk", mainEvent: 0, subflowEvents: [] }],
   };
@@ -124,7 +149,7 @@ test("a file that is not an EventFlow file is refused with a clear message", () 
 
 test("a cut scene (a file with timelines) is refused with a clear message", () => {
   const bytes = writeBfevfl(inventedChart());
-  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint16(0x22, 1, true);
+  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint16(HEADER.timelineCount, 1, true);
   assert.throws(() => readBfevfl(bytes), /cut scene/);
 });
 

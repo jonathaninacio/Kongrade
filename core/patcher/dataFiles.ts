@@ -1,99 +1,88 @@
 /**
- * The data files of the game that a patch changes (files that are not maps): settings, lists, camera files. A data
- * file is a BYML document, or a SARC archive of BYML documents (its "members").
+ * The files of the game that a patch changes and that are not maps, such as settings, lists and texts.
  *
- * A file is only changed when the patcher can write it back exactly as the game's own: before a changed file is written,
- * its original is rewritten and compared (only for the files a patch changes: reading a big document stays fast). A SARC archive must come back with the same bytes (this also finds its data alignment);
- * a BYML document must come back with the same bytes or, at least, the same content (the game's writer sometimes
- * shares nodes differently). Otherwise the patcher refuses to touch the file.
+ * Such a file is a document (BYML), or an archive (SARC) with documents in it. A document in an archive is called a
+ * member.
+ *
+ * ⚠️ A file is changed only when the patcher can write the one of the game back. Before it writes a changed file, it
+ * writes the original one again and compares. An archive must have the same bytes. A document must have the same bytes,
+ * or at least the same content.
  */
 
 import { isDeepStrictEqual } from "node:util";
+import { errorMessage } from "../errorMessage.ts";
 import { readByml } from "../formats/byml/bymlReader.ts";
-import { writeByml, type BymlWriteOptions } from "../formats/byml/bymlWriter.ts";
 import type { BymlArray, BymlHash } from "../formats/byml/bymlTypes.ts";
+import { type BymlWriteOptions, writeByml } from "../formats/byml/bymlWriter.ts";
 import { readSarc, writeSarc } from "../formats/sarc.ts";
 import type { GameFileSource } from "../maps/stageMapFile.ts";
 
 export type BymlRoot = BymlArray | BymlHash;
 
-/** The data alignments tried to rewrite a game archive exactly (the game uses 0x80 for most, 8 for actor packs). */
+/** The alignments that the archives of the game can have. The most usual ones come first. */
 const ARCHIVE_ALIGNMENTS = [0x80, 8, 4, 0x10, 0x20, 0x40, 0x100, 0x1000];
 
-interface LoadedDocument {
-  root: BymlRoot;
-  /** The document as the game has it, to find how to write it back. */
-  readonly original: { readonly data: Uint8Array; readonly root: BymlRoot; readonly version: number; readonly endianness: "little" | "big" };
-  readonly where: string;
-  changed: boolean;
+/** The document as the game has it. It says how to write the changed one. */
+interface OriginalDocument {
+  readonly data: Uint8Array;
+  readonly root: BymlRoot;
+  readonly version: number;
+  readonly endianness: "little" | "big";
 }
 
-interface LoadedArchive {
+interface OpenDocument {
+  readonly file: string;
+  readonly member: string | null;
+  readonly original: OriginalDocument;
+  /** Its content, with the changes made so far. */
+  root: BymlRoot;
+  isChanged: boolean;
+}
+
+interface OpenArchive {
+  /** Its members, with the changes made so far. */
   readonly files: Map<string, Uint8Array>;
   readonly hashMultiplier: number;
   readonly alignment: number;
 }
 
-/** The way to write a document back: the same bytes if possible, else the same content. */
-function findWriteOptions(data: Uint8Array, root: BymlRoot, version: number, endianness: "little" | "big"): BymlWriteOptions {
-  const candidates: BymlWriteOptions[] = [
-    { version, endianness, shareIdenticalNodes: false },
-    { version, endianness, shareIdenticalNodes: true },
-  ];
-  for (const options of candidates) {
-    if (Buffer.compare(writeByml(root, options), data) === 0) {
-      return options;
-    }
-  }
-  const shared = { version, endianness, shareIdenticalNodes: true };
-  if (isDeepStrictEqual(readByml(writeByml(root, shared)).root, root)) {
-    return shared;
-  }
-  throw new Error("it cannot be rewritten without changing its content.");
-}
-
-function key(file: string, member: string | null): string {
-  return member === null ? file : `${file}\n${member}`;
-}
-
 export class DataFileStore {
-  private readonly source: GameFileSource;
-  private readonly documents = new Map<string, LoadedDocument>();
-  private readonly archives = new Map<string, LoadedArchive>();
-  /** Archives whose members were replaced as raw bytes (files that are not BYML, such as message files). */
-  private readonly rawChangedArchives = new Set<string>();
+  readonly #source: GameFileSource;
+  readonly #documents = new Map<string, OpenDocument>();
+  readonly #archives = new Map<string, OpenArchive>();
+  /** The archives with a changed member that is not a document. */
+  readonly #changedArchives = new Set<string>();
 
   constructor(source: GameFileSource) {
-    this.source = source;
+    this.#source = source;
   }
 
-  /** The current content of a document (with the changes made so far). */
+  /** A document, with the changes made so far. `member` is null when the file itself is the document. */
   getDocument(file: string, member: string | null): BymlRoot {
-    return this.load(file, member).root;
+    return this.#document(file, member).root;
   }
 
   setDocument(file: string, member: string | null, root: BymlRoot): void {
-    const document = this.load(file, member);
+    const document = this.#document(file, member);
     document.root = root;
-    document.changed = true;
+    document.isChanged = true;
   }
 
-  /** True when the game has this file (and, for a member, when the archive holds it). */
   has(file: string, member: string | null): boolean {
-    if (!this.source.has(file)) {
-      return false;
-    }
-    return member === null || this.archive(file).files.has(member);
+    return this.#source.has(file) && (member === null || this.#archive(file).files.has(member));
   }
 
-  /** The member names of an archive of the game. */
+  /** The names of the members of an archive. */
   members(file: string): string[] {
-    return [...this.archive(file).files.keys()];
+    return [...this.#archive(file).files.keys()];
   }
 
-  /** The bytes of an archive member that is not a BYML document (with the changes made so far). */
+  /**
+   * The bytes of a member, with the changes made so far. It is for the members that are not documents, such as the
+   * texts.
+   */
   getRawMember(file: string, member: string): Uint8Array {
-    const data = this.archive(file).files.get(member);
+    const data = this.#archive(file).files.get(member);
     if (data === undefined) {
       throw new Error(`the archive "${file}" has no member "${member}".`);
     }
@@ -101,92 +90,106 @@ export class DataFileStore {
   }
 
   setRawMember(file: string, member: string, data: Uint8Array): void {
-    if (this.documents.has(key(file, member))) {
+    if (this.#documents.has(documentKey(file, member))) {
       throw new Error(`internal error: "${member}" in "${file}" is already open as a BYML document.`);
     }
-    this.archive(file).files.set(member, data);
-    this.rawChangedArchives.add(file);
+    this.#archive(file).files.set(member, data);
+    this.#changedArchives.add(file);
   }
 
-  /** Every changed file, by game path, not compressed. */
+  /** The changed files, by their path in the game. They are not compressed. */
   serializeChanged(): Map<string, Uint8Array> {
     const written = new Map<string, Uint8Array>();
-    const changedArchives = new Set<string>(this.rawChangedArchives);
-    for (const [documentKey, document] of this.documents) {
-      if (!document.changed) {
+    const changedArchives = new Set(this.#changedArchives);
+    for (const document of this.#documents.values()) {
+      if (!document.isChanged) {
         continue;
       }
-      const [file, member] = documentKey.split("\n");
-      if (file === undefined) {
-        continue;
-      }
-      let options: BymlWriteOptions;
-      const { original } = document;
-      try {
-        options = findWriteOptions(original.data, original.root, original.version, original.endianness);
-      } catch (error: unknown) {
-        throw new Error(`${document.where}: ${error instanceof Error ? error.message : String(error)} It is not patched.`);
-      }
-      const data = writeByml(document.root, options);
-      if (member === undefined) {
+      const { file, member, root } = document;
+      const data = writeByml(root, writeOptionsOf(document));
+      if (member === null) {
         written.set(file, data);
       } else {
-        this.archive(file).files.set(member, data);
+        this.#archive(file).files.set(member, data);
         changedArchives.add(file);
       }
     }
     for (const file of changedArchives) {
-      const archive = this.archive(file);
-      written.set(file, writeSarc(archive.files, archive.hashMultiplier, archive.alignment));
+      const { files, hashMultiplier, alignment } = this.#archive(file);
+      written.set(file, writeSarc(files, hashMultiplier, alignment));
     }
     return written;
   }
 
-  private archive(file: string): LoadedArchive {
-    let archive = this.archives.get(file);
-    if (archive === undefined) {
-      const data = this.source.readFile(file);
-      const read = readSarc(data);
-      const files = new Map(read.files);
-      const alignment = ARCHIVE_ALIGNMENTS.find(
-        (candidate) => Buffer.compare(writeSarc(files, read.hashMultiplier, candidate), data) === 0,
-      );
-      if (alignment === undefined) {
-        throw new Error(`the archive "${file}" cannot be rewritten exactly as the game's; it is not patched.`);
-      }
-      archive = { files, hashMultiplier: read.hashMultiplier, alignment };
-      this.archives.set(file, archive);
+  #archive(file: string): OpenArchive {
+    const open = this.#archives.get(file);
+    if (open !== undefined) {
+      return open;
     }
+    const archive = openArchive(file, this.#source.readFile(file));
+    this.#archives.set(file, archive);
     return archive;
   }
 
-  private load(file: string, member: string | null): LoadedDocument {
-    const documentKey = key(file, member);
-    let document = this.documents.get(documentKey);
-    if (document !== undefined) {
-      return document;
+  #document(file: string, member: string | null): OpenDocument {
+    const key = documentKey(file, member);
+    const open = this.#documents.get(key);
+    if (open !== undefined) {
+      return open;
     }
-    if (!this.source.has(file)) {
+    if (!this.#source.has(file)) {
       throw new Error(`the game has no file "${file}".`);
     }
-    let data: Uint8Array;
-    if (member === null) {
-      data = this.source.readFile(file);
-    } else {
-      const memberData = this.archive(file).files.get(member);
-      if (memberData === undefined) {
-        throw new Error(`the archive "${file}" has no member "${member}".`);
-      }
-      data = memberData;
+    const data = member === null ? this.#source.readFile(file) : this.getRawMember(file, member);
+    const { root, version, endianness } = readByml(data);
+    if (root === null) {
+      throw new Error(`${describeDocument(file, member)} is an empty document.`);
     }
-    const where = member === null ? `"${file}"` : `"${member}" in "${file}"`;
-    const read = readByml(data);
-    if (read.root === null) {
-      throw new Error(`${where} is an empty document.`);
-    }
-    const original = { data, root: read.root, version: read.version, endianness: read.endianness };
-    document = { root: read.root, original, where, changed: false };
-    this.documents.set(documentKey, document);
+    const document = { file, member, original: { data, root, version, endianness }, root, isChanged: false };
+    this.#documents.set(key, document);
     return document;
   }
+}
+
+function documentKey(file: string, member: string | null): string {
+  return member === null ? file : `${file}\n${member}`;
+}
+
+function describeDocument(file: string, member: string | null): string {
+  return member === null ? `"${file}"` : `"${member}" in "${file}"`;
+}
+
+/** Opens an archive, and finds the alignment that gives the same bytes when it is written again. */
+function openArchive(file: string, data: Uint8Array): OpenArchive {
+  const { files, hashMultiplier } = readSarc(data);
+  const alignment = ARCHIVE_ALIGNMENTS.find((candidate) => Buffer.compare(writeSarc(files, hashMultiplier, candidate), data) === 0);
+  if (alignment === undefined) {
+    throw new Error(`the archive "${file}" cannot be rewritten exactly as the game's; it is not patched.`);
+  }
+  return { files: new Map(files), hashMultiplier, alignment };
+}
+
+function writeOptionsOf({ file, member, original }: OpenDocument): BymlWriteOptions {
+  try {
+    return findWriteOptions(original);
+  } catch (error: unknown) {
+    throw new Error(`${describeDocument(file, member)}: ${errorMessage(error)} It is not patched.`);
+  }
+}
+
+/**
+ * Finds how to write a document back. When two values of a document are the same, the game sometimes writes them only
+ * once.
+ */
+function findWriteOptions({ data, root, version, endianness }: OriginalDocument): BymlWriteOptions {
+  const candidates = [false, true].map((shareIdenticalNodes): BymlWriteOptions => ({ version, endianness, shareIdenticalNodes }));
+  const exact = candidates.find((options) => Buffer.compare(writeByml(root, options), data) === 0);
+  if (exact !== undefined) {
+    return exact;
+  }
+  const shared = { version, endianness, shareIdenticalNodes: true };
+  if (!isDeepStrictEqual(readByml(writeByml(root, shared)).root, root)) {
+    throw new Error("it cannot be rewritten without changing its content.");
+  }
+  return shared;
 }

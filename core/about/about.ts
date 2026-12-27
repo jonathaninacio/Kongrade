@@ -1,20 +1,20 @@
 /**
- * What About shows, always the same in Kongrade Editor and Kongrade Patcher: the two apps' version (one project, one version: its package.json, read by
- * core/about/suiteVersion.ts), the recomp's and the game's, then the project's page. Each window draws these
- * rows with ui/aboutTable.ts. No DOM and no Node here: both the main processes and the windows read it.
+ * What "About" shows, the same in both apps: the version of the apps, of the recomp and of the game, then the page of
+ * the project.
+ * The main programs and the windows read this file, so it needs neither the page nor Node.
  */
 
-/** The project's page. About opens this address and no other, in the user's browser: the window never gives one. */
+/** The page of the project. About opens this address in the browser of the user, and it can open no other one. */
 export const PROJECT_PAGE = "https://github.com/jonathaninacio/Kongrade";
 
-/** The versions shown in About; null when not known (no recomp folder, or its record does not say). */
+/** Null: the version is not known. */
 export interface AboutInfo {
   readonly appVersion: string;
   readonly recompVersion: string | null;
   readonly gameVersion: string | null;
 }
 
-/** One line of About: its name, its value. */
+/** A line of About: a name and a value. */
 export interface AboutRow {
   readonly label: string;
   readonly value: string;
@@ -29,7 +29,7 @@ export const ABOUT_WORDS = {
   projectPage: "Project page",
 } as const;
 
-/** About's lines, in order. */
+/** The lines of About, in their order. */
 export function aboutRows(about: AboutInfo): readonly AboutRow[] {
   return [
     { label: ABOUT_WORDS.editor, value: about.appVersion },

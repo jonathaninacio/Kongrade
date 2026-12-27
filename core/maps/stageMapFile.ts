@@ -1,38 +1,35 @@
 /**
- * Opening and saving a stage map: the SARC archive "StageData/<name>.alsarc.zs" and the BYML document
- * "<name>.byml" inside it.
- *
- * A map document is either one hash or an array of hashes, one per scenario (the versions of a map for the steps of
- * the story; RaceLevelStage has three). The rest of the code always sees a list of scenarios.
+ * Opens and saves the map of a level. It is the document "<name>.byml" in the archive "StageData/<name>.alsarc.zs".
+ * A map has one or more scenarios, which are its versions for the steps of the story. The document is then a list of
+ * them. A map with one scenario can have it without a list. The rest of the code always gets a list.
  */
 
-import { readSarc, writeSarc } from "../formats/sarc.ts";
 import { readByml } from "../formats/byml/bymlReader.ts";
+import { type BymlHash, type BymlValue, isBymlHash } from "../formats/byml/bymlTypes.ts";
 import { writeByml } from "../formats/byml/bymlWriter.ts";
-import { compressZstd } from "../formats/zstd.ts";
-import { isBymlHash, type BymlHash } from "../formats/byml/bymlTypes.ts";
+import { readSarc, writeSarc } from "../formats/sarc.ts";
 
-/** The data alignment of the game's map archives. */
+/** The files in the archive of a map start at a multiple of this number. */
 const MAP_ARCHIVE_ALIGNMENT = 0x80;
 
-/** Anything that gives the content of a game file, decompressed (the RomFS reader does). */
+/** What gives the files of the game, already decompressed. `RomfsReader` is one. */
 export interface GameFileSource {
   readFile(gamePath: string): Uint8Array;
   /** True when the game has this file. */
   has(gamePath: string): boolean;
-  /** Every file path of the game, when the source can tell (the RomFS reader does; needed by "addVoxelNpcShape"). */
+  /** The path of every file of the game, when the source can say it. The operation "addVoxelNpcShape" needs it. */
   listPaths?(): string[];
 }
 
 export interface StageMap {
   readonly stageName: string;
   readonly gamePath: string;
-  /** False when the document's root is a single hash instead of a list of scenarios. */
+  /** False when the map has a single scenario, written without a list. */
   readonly hasScenarioList: boolean;
   readonly scenarios: readonly BymlHash[];
   readonly bymlVersion: number;
   readonly endianness: "little" | "big";
-  /** The other files of the archive, kept as they are. */
+  /** The other files of the archive. They do not change. */
   readonly archiveFiles: ReadonlyMap<string, Uint8Array>;
   readonly hashMultiplier: number;
 }
@@ -52,42 +49,30 @@ export function openStageMap(source: GameFileSource, stageName: string): StageMa
   if (data === undefined) {
     throw new Error(`"${gamePath}" has no "${documentName(stageName)}" inside.`);
   }
-  const document = readByml(data);
-  const root = document.root;
-  let scenarios: BymlHash[];
-  let hasScenarioList: boolean;
-  if (root !== null && root.kind === "array") {
-    scenarios = root.items.map((item, index) => {
-      if (!isBymlHash(item)) {
-        throw new Error(`Scenario ${index} of map "${stageName}" is not an object.`);
-      }
-      return item;
-    });
-    hasScenarioList = true;
-  } else if (root !== null) {
-    scenarios = [root];
-    hasScenarioList = false;
-  } else {
+  const { root, version, endianness } = readByml(data);
+  if (root === null) {
     throw new Error(`The map "${stageName}" is empty.`);
   }
   return {
     stageName,
     gamePath,
-    hasScenarioList,
-    scenarios,
-    bymlVersion: document.version,
-    endianness: document.endianness,
+    hasScenarioList: root.kind === "array",
+    scenarios: root.kind === "array" ? root.items.map((item, index) => requireScenario(item, index, stageName)) : [root],
+    bymlVersion: version,
+    endianness,
     archiveFiles: archive.files,
     hashMultiplier: archive.hashMultiplier,
   };
 }
 
-/** Returns the map file as the game stores it: archive, compressed with Zstandard. */
-export function saveStageMap(stageMap: StageMap): Uint8Array {
-  return compressZstd(serializeStageMap(stageMap));
+function requireScenario(item: BymlValue, index: number, stageName: string): BymlHash {
+  if (!isBymlHash(item)) {
+    throw new Error(`Scenario ${index} of map "${stageName}" is not an object.`);
+  }
+  return item;
 }
 
-/** Returns the map archive, not compressed yet. */
+/** The archive of the map, before it is compressed. */
 export function serializeStageMap(stageMap: StageMap): Uint8Array {
   const root = stageMap.hasScenarioList ? { kind: "array" as const, items: stageMap.scenarios } : stageMap.scenarios[0];
   if (root === undefined) {

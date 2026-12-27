@@ -1,9 +1,10 @@
-import { test } from "node:test";
+/** The sounds of the game (BWAV): 16-bit samples, and samples pressed as DSP ADPCM. */
+
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { decodeBwav } from "../../core/formats/decodeBwav.ts";
 
-import { decodeBwav } from "../../core/formats/bwav.ts";
-
-/** A one-channel BWAV of the given codec, its data right after the header. */
+/** A BWAV sound with one channel. Its data comes right after its header. */
 function bwav(codec: number, samples: number, data: number[], coefficients: number[] = []): Uint8Array {
   const bytes = new Uint8Array(0x10 + 0x4c + data.length);
   const view = new DataView(bytes.buffer);
@@ -25,7 +26,7 @@ test("a BWAV of 16-bit samples is read as it is", () => {
 });
 
 test("a DSP ADPCM frame is decoded with its scale and predictor", () => {
-  // Predictor 0 (coefficients 2048, 0: each sample adds to the previous one), scale 1: the nibbles 1, 2, -1.
+  // With the predictor 0 and the scale 1, each number is added to the sample before it. The numbers are 1, 2 and −1.
   const sound = decodeBwav(bwav(1, 3, [0x00, 0x12, 0xf0, 0, 0, 0, 0, 0], [2048, 0]));
   assert.deepEqual([...(sound.channels[0] ?? [])], [1, 3, 2]);
 });

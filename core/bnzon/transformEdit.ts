@@ -1,7 +1,7 @@
 /**
- * A move of the editor (move, turn, stretch) as the window sends it to be saved: one axis of an element's Translate,
- * Rotate or Scale. Plain data, without dependencies, shared by the window and the main process (transformEdits.ts
- * writes them into a creation).
+ * A change of the place, the turn or the size of an element, along one axis. The window of the editor sends these
+ * changes to the main process, and transformEdits.ts writes them into the text of the mod.
+ * The window reads this file, so it imports nothing.
  */
 
 export const TRANSFORM_FIELDS = ["Translate", "Rotate", "Scale"] as const;
@@ -9,7 +9,6 @@ export type TransformField = (typeof TRANSFORM_FIELDS)[number];
 export const AXES = ["X", "Y", "Z"] as const;
 export type Axis = (typeof AXES)[number];
 
-/** One axis of an element moved in the editor. */
 export interface TransformEdit {
   readonly map: string;
   readonly scenario: number;
@@ -17,7 +16,7 @@ export interface TransformEdit {
   readonly objectId: string;
   readonly field: TransformField;
   readonly axis: Axis;
-  /** The value in the scene the editor opened (the game's, or the creation's). */
+  /** The value when the editor opened the map: the one of the game, or the one of the mod. */
   readonly expected: number;
   readonly value: number;
 }

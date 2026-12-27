@@ -1,28 +1,30 @@
+/** The jobs of the terrain preview of Create: one for each copied piece, with the rains that paint it. */
+
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { CapturedElement } from "../../editor/viewer/assetCatalogue.ts";
-import {
-  newGameLayer,
-  readModDocument,
-  withPlacement,
-  withPlacementCellSize,
-  withPlacementMaterial,
-  withPlacementPriority,
-  DEFAULT_PIECE_CELL_SIZE,
-  withPlacementDigDepth,
-  withPlacementWaitAnim,
-  type ModDocument,
-  type ModPlacement,
-  newVoxelSolid,
-} from "../../editor/viewer/modDocument.ts";
-import { buildSolidPiece } from "../../core/voxel/solids.ts";
-import { orderRains, previewJobs, readPreviewJobs, type PreviewAsset } from "../../editor/viewer/terrainPreview.ts";
-import type { RainfallPaint } from "../../core/voxel/rainfallAreas.ts";
-import { buildShapedPieceMesh } from "../../editor/viewer/pieceMesh.ts";
+import type { JsonValue } from "../../core/formats/json.ts";
+import type { Vector3 } from "../../core/geometry/vector3.ts";
+import type { RainfallPaint } from "../../core/voxel/rain/rainfallAreas.ts";
 import { buildShapedPiece } from "../../core/voxel/shapes.ts";
+import { buildSolidPiece } from "../../core/voxel/solids/buildSolidPiece.ts";
+import { type PreviewAsset, type PreviewJob, previewJobs } from "../../editor/viewer/bake/previewJobs.ts";
+import { solidOfPreview } from "../../editor/viewer/bake/previewMeshes.ts";
+import { readPreviewJobs } from "../../editor/viewer/bake/readPreviewJobs.ts";
+import { DEFAULT_PIECE_CELL_SIZE } from "../../editor/viewer/blocks/pieceCells.ts";
+import { newVoxelSolid, voxelSolidOf } from "../../editor/viewer/blocks/voxelSolid.ts";
+import type { CapturedElement } from "../../editor/viewer/catalogue/capturedAsset.ts";
+import type { ModDocument, ModPlacement } from "../../editor/viewer/document/modDocument.ts";
+import { newGameLayer } from "../../editor/viewer/document/newMod.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { withPlacementCellSize, withPlacementDigDepth, withPlacementMaterialChoice } from "../../editor/viewer/document/placementSettings.ts";
+import { buildShapedPieceMesh } from "../../editor/viewer/gameModels/shapedPieceMesh.ts";
+import { orderedModRains } from "../../editor/viewer/rain/rainOrder.ts";
+import { asSaved } from "../support/asSaved.ts";
+import { withJsonAt } from "../support/jsonQuery.ts";
+import { present } from "../support/present.ts";
 
-/** A rain element as the catalogue keeps it (the fields of the rhinodrome's rains, cut down). */
-function rainElement(id: string, model: string, material: [string, number], target: [string, number], scale: [number, number, number]): CapturedElement {
+/** A rain, as the catalogue keeps it. It has a part of the fields of the rains of the Rhinodrome. */
+function rainElement(id: string, model: string, material: [string, number], target: [string, number], scale: Vector3): CapturedElement {
   return {
     id,
     list: "VoxelObjList",
@@ -65,7 +67,7 @@ const island: CapturedElement = {
   fields: {},
 };
 const grass = rainElement("grass", "AreaCubeCenter", ["Grass", 0], ["Rock", 0], [12, 2, 12]);
-// A group: soil on the grass, then bare soil on that soil (the second one digs).
+// A group of two rains. The first puts soil on the grass. The second puts bare soil on this soil, and digs.
 const soil = rainElement("soil", "AreaCylinderBase", ["Soil", 2], ["Grass", 0], [0.75, 3, 2]);
 const bare = rainElement("bare", "AreaCylinderBase", ["Soil", 0], ["Soil", 2], [0.5, 3.25, 1.5]);
 
@@ -75,13 +77,13 @@ const assets: Readonly<Record<string, PreviewAsset>> = {
   soil: { element: soil, parts: [bare], piece: null },
 };
 
-function placed(assetKey: string, position: [number, number, number], scale: [number, number, number]): Omit<ModPlacement, "id" | "pinned"> {
+function placed(assetKey: string, position: Vector3, scale: Vector3): Omit<ModPlacement, "id" | "pinned"> {
   return { assetKey, label: assetKey, position, rotation: [0, 0, 0], scale };
 }
 
 function documentWithAll() {
   let document: ModDocument = newGameLayer("RaceLevelStage", 3, null);
-  // The soil first: the order of painting must not follow the session's.
+  // The soil is the first in the session, but the order of the painting does not come from the session.
   document = withPlacement(document, placed("soil", [5, 18, 5], [1.5, 3, 4]));
   document = withPlacement(document, placed("island", [0, 0, 0], [0.7, 0.37, 0.7]));
   document = withPlacement(document, placed("grass", [0, 25, 0], [12, 2, 12]));
@@ -97,7 +99,7 @@ describe("Create's terrain preview", () => {
     assert.equal(job?.piece, "RaceLevelParts04");
     assert.equal(job?.cellSize, 0.75);
     assert.deepEqual(job?.placement.scale, [0.7, 0.37, 0.7]);
-    // Rock → grass → soil 2 → soil 0, whatever the session's order.
+    // Rock, then grass, then soil 2, then soil 0, whatever the order in the session is.
     assert.deepEqual(
       job?.rainfalls.map((rain) => `${rain.target}>${rain.material}`),
       ["Rock_Type_00>Grass_Type_00", "Grass_Type_00>Soil_Type_02", "Soil_Type_02>Soil_Type_00"],
@@ -107,7 +109,7 @@ describe("Create's terrain preview", () => {
     assert.equal(second?.seed, "p1/soil");
     assert.equal(second?.digDepth, undefined);
     assert.equal(third?.digDepth, 0.7);
-    // The group's second rain: stretched as the copy stretches the first one, at the same place.
+    // The second rain of the group is stretched as the copy stretches the first one, and is at the same place.
     assert.deepEqual(third?.center, [5, 18, 5]);
     assert.ok(Math.abs((third?.scale[0] ?? 0) - (1.5 * 0.5) / 0.75) < 1e-9);
     assert.ok(Math.abs((third?.scale[2] ?? 0) - (4 * 1.5) / 2) < 1e-9);
@@ -140,92 +142,36 @@ describe("Create's terrain preview", () => {
       intervalRandomRange: 0,
       seed: `${target}>${material}`,
     });
+    const inOrder = (rains: readonly RainfallPaint[]): RainfallPaint[] => orderedModRains(rains.map((each) => ({ rain: each, priority: 0 })));
     const a = rain("Grass_Type_00", "Rock_Type_00");
     const b = rain("Sand_Type_00", "Rock_Type_01");
-    assert.deepEqual(orderRains([b, a]), [b, a]);
+    assert.deepEqual(inOrder([b, a]), [b, a]);
     const loopA = rain("Soil_Type_00", "Grass_Type_00");
     const loopB = rain("Grass_Type_00", "Soil_Type_00");
-    assert.equal(orderRains([loopA, loopB]).length, 2);
+    assert.equal(inOrder([loopA, loopB]).length, 2);
   });
 
   it("checks the jobs the window sends: valid ones pass unchanged, others are refused", () => {
     const document = withPlacementDigDepth(documentWithAll(), "p1", "bare", 0.7);
     const jobs = previewJobs(document.placements, (placement) => assets[placement.assetKey]);
-    assert.deepEqual(readPreviewJobs(JSON.parse(JSON.stringify(jobs))), jobs);
-    const broken = (change: (job: Record<string, unknown>) => void): unknown => {
-      const copy = JSON.parse(JSON.stringify(jobs)) as Record<string, unknown>[];
-      change(copy[0]!);
-      return copy;
-    };
-    assert.throws(() => readPreviewJobs(broken((job) => (job["piece"] = "../secret"))), /not a valid name/);
-    assert.throws(() => readPreviewJobs(broken((job) => (job["cellSize"] = 0.01))), /cellSize/);
-    assert.throws(() => readPreviewJobs(broken((job) => ((job["rainfalls"] as Record<string, unknown>[])[0]!["interval"] = 0.001))), /interval/);
+    assert.deepEqual(readPreviewJobs(asSaved(jobs)), jobs);
+    const [first, ...others] = jobs;
+    const broken = (change: Partial<PreviewJob>): JsonValue => asSaved([{ ...first, ...change }, ...others]);
+    assert.throws(() => readPreviewJobs(broken({ piece: "../secret" })), /not a valid name/);
+    assert.throws(() => readPreviewJobs(broken({ cellSize: 0.01 })), /cellSize/);
+    assert.throws(() => readPreviewJobs(broken({ rainfalls: present(first).rainfalls.map((rainfall) => ({ ...rainfall, interval: 0.001 })) })), /interval/);
     assert.throws(() => readPreviewJobs("nope"), /list/);
   });
 
-  it("keeps a copy's cell size and dig depths in the session, and takes them out when set back", () => {
-    let document = withPlacementCellSize(withPlacementDigDepth(documentWithAll(), "p1", "bare", 0.7), "p2", 0.8);
-    const read = readModDocument(JSON.parse(JSON.stringify(document)), "document");
-    assert.equal(read.placements[1]?.cellSize, 0.8);
-    // Sizes once offered that no piece type draws are read as the next finer type's (what the game drew them on).
-    for (const [old, read] of [[0.25, 0.5], [0.75, 0.8]] as const) {
-      const saved = JSON.parse(JSON.stringify(document)) as { placements: Record<string, unknown>[] };
-      saved.placements[1]!["cellSize"] = old;
-      assert.equal(readModDocument(saved, "document").placements[1]?.cellSize, read);
-    }
-    assert.deepEqual(read.placements[0]?.digDepths, { bare: 0.7 });
-    document = withPlacementCellSize(withPlacementDigDepth(document, "p1", "bare", 0), "p2", null);
-    assert.equal("cellSize" in (document.placements[1] ?? {}), false);
-    assert.equal("digDepths" in (document.placements[0] ?? {}), false);
-    const bad = JSON.parse(JSON.stringify(document)) as { placements: Record<string, unknown>[] };
-    bad.placements[1]!["cellSize"] = 0.3;
-    assert.throws(() => readModDocument(bad, "document"), /cellSize/);
-    bad.placements[1]!["cellSize"] = 0.5;
-    bad.placements[0]!["digDepths"] = { bare: -1 };
-    assert.throws(() => readModDocument(bad, "document"), /digDepths/);
-  });
-
-  it("keeps a copy's wait (WaitAnim) in the session, takes it out when set back, refuses one that is not a place", () => {
-    let document = withPlacementWaitAnim(documentWithAll(), "p1", 7);
-    const read = readModDocument(JSON.parse(JSON.stringify(document)), "document");
-    assert.equal(read.placements[0]?.waitAnim, 7);
-    assert.equal("waitAnim" in (read.placements[1] ?? {}), false);
-    document = withPlacementWaitAnim(document, "p1", null);
-    assert.equal("waitAnim" in (document.placements[0] ?? {}), false);
-    for (const wrong of [-1, 2.5, 256, "7"]) {
-      const bad = JSON.parse(JSON.stringify(document)) as { placements: Record<string, unknown>[] };
-      bad.placements[0]!["waitAnim"] = wrong;
-      assert.throws(() => readModDocument(bad, "document"), /waitAnim/);
-    }
-  });
-
   it("gives a copied piece 1.2 m cells when none is chosen, and its materials", () => {
-    const document = withPlacementMaterial(documentWithAll(), "p2", "Rock_Type_00", "Grass_Type_01");
+    const document = withPlacementMaterialChoice(documentWithAll(), "p2", "Rock_Type_00", "Grass_Type_01", null);
     const [job] = previewJobs(document.placements, (placement) => assets[placement.assetKey]);
     assert.equal(DEFAULT_PIECE_CELL_SIZE, 1.2);
     assert.equal(job?.cellSize, 1.2);
     assert.deepEqual(job?.materials, { Rock_Type_00: "Grass_Type_01" });
-    assert.deepEqual(readPreviewJobs(JSON.parse(JSON.stringify([job])))[0]?.materials, { Rock_Type_00: "Grass_Type_01" });
-    const wrong = JSON.parse(JSON.stringify([job])) as Record<string, unknown>[];
-    wrong[0]!["materials"] = { Rock_Type_00: "../x" };
+    assert.deepEqual(readPreviewJobs(asSaved([job]))[0]?.materials, { Rock_Type_00: "Grass_Type_01" });
+    const wrong = withJsonAt(asSaved([job]), [0, "materials"], { Rock_Type_00: "../x" });
     assert.throws(() => readPreviewJobs(wrong), /materials/);
-  });
-
-  it("keeps a copy's materials and priority in the session, takes them out when set back, refuses wrong ones", () => {
-    let document = withPlacementPriority(withPlacementMaterial(documentWithAll(), "p2", "Rock_Type_00", "Grass_Type_01"), "p2", 7);
-    const read = readModDocument(JSON.parse(JSON.stringify(document)), "document");
-    assert.deepEqual(read.placements[1]?.materials, { Rock_Type_00: "Grass_Type_01" });
-    assert.equal(read.placements[1]?.priority, 7);
-    // Back to its own slot, or null: the change goes, and the field with it.
-    document = withPlacementMaterial(document, "p2", "Rock_Type_00", "Rock_Type_00");
-    document = withPlacementPriority(document, "p2", null);
-    assert.equal("materials" in (document.placements[1] ?? {}), false);
-    assert.equal("priority" in (document.placements[1] ?? {}), false);
-    for (const [key, wrong] of [["materials", { Rock_Type_00: "Rock" }], ["materials", { Rock: "Rock_Type_00" }], ["priority", 1.5], ["priority", 1e9]] as const) {
-      const bad = JSON.parse(JSON.stringify(document)) as { placements: Record<string, unknown>[] };
-      bad.placements[1]![key] = wrong;
-      assert.throws(() => readModDocument(bad, "document"), new RegExp(key));
-    }
   });
 
   it("meshes a piece made in memory as a game piece: each material, inside its box", () => {
@@ -242,8 +188,8 @@ describe("Create's terrain preview", () => {
     for (const material of mesh.materials) {
       assert.ok(material.indices.length > 0);
       for (let index = 0; index < material.positions.length; index += 3) {
-        assert.ok(material.positions[index]! > -0.6 && material.positions[index]! < 4.6);
-        assert.ok(material.positions[index + 1]! > -0.6 && material.positions[index + 1]! < 3.6);
+        assert.ok(present(material.positions[index]) > -0.6 && present(material.positions[index]) < 4.6);
+        assert.ok(present(material.positions[index + 1]) > -0.6 && present(material.positions[index + 1]) < 3.6);
       }
     }
   });
@@ -254,41 +200,39 @@ describe("Write blocks in the bake", () => {
     let document: ModDocument = newGameLayer("LakeLevelStage", 1, null);
     document = withPlacement(document, newVoxelSolid([100, 0, 0], { form: "cube", effect: "write" }));
     document = withPlacement(document, newVoxelSolid([102, 2, 0], { form: "sphere", effect: "erase" }));
-    // Far away: cuts nothing.
+    // A block that is far away cuts nothing.
     document = withPlacement(document, newVoxelSolid([500, 0, 0], { form: "cylinder", effect: "dig" }));
     const jobs = previewJobs(document.placements, () => undefined);
     assert.equal(jobs.length, 1);
-    const job = jobs[0]!;
-    // The piece's origin at the block's lowest corner, 1 cm under it (6 m across): built in its positive part.
-    const near = (actual: readonly number[], expected: readonly number[]): boolean => actual.every((value, axis) => Math.abs(value - (expected[axis] ?? 0)) < 1e-9);
+    const job = present(jobs[0]);
+    // The origin of the piece is at the lowest corner of the block, 1 cm under it. So all of the piece, which is 6
+    // m wide, has positive places.
+    const near = (actual: readonly number[], expected: readonly number[]): boolean => actual.every((value, axis) =>
+      Math.abs(value - (expected[axis] ?? 0)) < 1e-9);
     assert.ok(near(job.placement.position, [96.99, -3.01, -3.01]), String(job.placement.position));
     assert.deepEqual(job.solids?.map((solid) => [solid.form, solid.effect]), [["cube", "write"], ["sphere", "erase"]]);
-    assert.ok(near(job.solids![0]!.center, [3.01, 3.01, 3.01]));
-    assert.ok(near(job.solids![1]!.center, [5.01, 5.01, 3.01]));
-    assert.deepEqual(readPreviewJobs(JSON.parse(JSON.stringify(jobs))), jobs);
-    // Made as the patcher makes it: a piece with matter.
-    const piece = buildSolidPiece(job.solids!, job.cellSize!);
+    assert.ok(near(present(present(job.solids)[0]).center, [3.01, 3.01, 3.01]));
+    assert.ok(near(present(present(job.solids)[1]).center, [5.01, 5.01, 3.01]));
+    assert.deepEqual(readPreviewJobs(asSaved(jobs)), jobs);
+    // It is made as the patcher makes it, and it has ground.
+    const piece = buildSolidPiece(present(job.solids), present(job.cellSize));
     assert.ok([...piece.cellsByMaterial.values()].length === 1);
-    assert.throws(() => readPreviewJobs([{ ...JSON.parse(JSON.stringify(job)), solids: [{ form: "pyramid" }] }]));
+    assert.throws(() => readPreviewJobs([withJsonAt(asSaved(job), ["solids"], [{ form: "pyramid" }])]));
   });
 });
 
-
 it("Bake keeps a block's relief, sides and rounding through the job sent to the main process (it was lost: a smooth block)", async () => {
-  const { newVoxelSolid, voxelSolidOf } = await import("../../editor/viewer/modDocument.ts");
-  const { previewJobs, readPreviewJobs, solidOfPreview } = await import("../../editor/viewer/terrainPreview.ts");
-  const { buildSolidPiece } = await import("../../core/voxel/solids.ts");
   const block = { ...newVoxelSolid([0, 0, 0], { form: "cylinder", effect: "write" }), id: "b", pinned: false } as const;
   const relief = { noise: "worley", strength: 3, size: 5, seed: 7 } as const;
   const rough = { ...block, solid: { ...voxelSolidOf(block), sides: 6, rounding: 1, relief } };
-  const [job] = readPreviewJobs(JSON.parse(JSON.stringify(previewJobs([rough], () => undefined))));
+  const [job] = readPreviewJobs(asSaved(previewJobs([rough], () => undefined)));
   const solid = job?.solids?.[0];
   assert.ok(solid !== undefined);
   assert.equal(solid.sides, 6);
   assert.equal(solid.rounding, 1);
   assert.deepEqual(solid.relief, relief);
   // The baked piece differs from the smooth block's.
-  const [smoothJob] = readPreviewJobs(JSON.parse(JSON.stringify(previewJobs([block], () => undefined))));
+  const [smoothJob] = readPreviewJobs(asSaved(previewJobs([block], () => undefined)));
   const cells = (one: typeof job) => buildSolidPiece((one?.solids ?? []).map(solidOfPreview), 1).cellsByMaterial.get("Rock_Type_00");
   assert.notDeepEqual(cells(job), cells(smoothJob));
 });

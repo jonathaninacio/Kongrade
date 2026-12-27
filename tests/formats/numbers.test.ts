@@ -1,8 +1,11 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+/** The numbers of the data keep three decimals. The user reads two. */
 
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { dataNumber, shownNumber, shownNumbers } from "../../core/formats/numbers.ts";
-import { newGameLayer, withPlacement, withRoundedNumbers } from "../../editor/viewer/modDocument.ts";
+import { newGameLayer } from "../../editor/viewer/document/newMod.ts";
+import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { withRoundedNumbers } from "../../editor/viewer/document/roundedNumbers.ts";
 
 test("the data keeps 3 decimals, the user reads 2; no -0, no float noise", () => {
   assert.equal(dataNumber(-3.5999999999999996), -3.6);

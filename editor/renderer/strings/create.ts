@@ -1,0 +1,157 @@
+/** The texts of the Create environment: placing, copying, grouping and baking. */
+
+import { counted } from "./counted.ts";
+
+export const createTexts = {
+  risky: {
+    title: "Risky mod",
+    refused: (name: string): string =>
+      `“${name}” changes the game's base strata. To open it, turn on the risky mode in the Parameters, at About.`,
+    openParameters: "Open Parameters",
+    close: "Close",
+    riskIt: "Risk it",
+    riskItHelp: "Opens the layer shown here in Create, so you can change it. Risky: the mod then changes the game's own map.",
+    riskItDone: (map: string): string => `${map} is open in Create: what you add there goes into the game's own map.`,
+    loadInView: (map: string, scenario: number): string =>
+      `This layer belongs to ${map}, scenario ${scenario}. To see it here, load the same map, scenario and sublayer in View.`,
+  },
+  switchLinks: {
+    title: "Switches",
+    help: "A switch remembers that something happened. Choose what turns it on, and what reacts to it. The game keeps it in the save.",
+    none: "None",
+    appear: "Appears when",
+    appearHelp: "Hidden until the switch is on. A piece that breaks into fragments only follows a switch kept in the save.",
+    disappear: "Disappears when",
+    disappearHelp: "Taken away once the switch is on",
+    taken: "When taken, turns on",
+    takenHelp: "The banana turns the switch on when DK takes it",
+    input: (letter: string): string => `Input ${letter}`,
+    inputHelp: "Choose a switch for each input. When they are all on, the AND block turns its output on. An empty input does not count.",
+    output: "Output, turns on",
+    outputHelp: "Turned on once all the inputs are on",
+    turnsOn: (name: string): string => `${name} (turns on)`,
+    reads: (name: string): string => `${name} (reacts)`,
+    ownHelp: "In the game, this element already uses a switch. Choose a switch of the mod to use it instead.",
+    andHelp: "Turns a switch on when several others are on. Choose them in its Properties.",
+  },
+  createHelp:
+    "Create: click an asset of the catalogue, then click in the view to place it. You can also drag it into the view. Delete removes the selection. Ctrl+Z undoes. Ctrl+C and Ctrl+V copy and paste.",
+  createEmptyHelp: "Create: make a new sublayer (New) or open a session (Open).",
+  placeHelp: (label: string): string => `Click in the view to place “${label}” (Escape to stop).`,
+  placed: (label: string, count: number): string => `“${label}” placed (${counted(count, "copy", "copies")} in this mod).`,
+  deleteCopy: "Delete",
+  copyCopies: "Copy",
+  pasteCopies: "Paste",
+  copiesCopied: (count: number): string => counted(
+    count,
+    "copy copied: Ctrl+V pastes it under the mouse.",
+    "copies copied: Ctrl+V pastes them under the mouse.",
+  ),
+  copiesPasted: (count: number): string => counted(count, "copy pasted.", "copies pasted."),
+  nothingToPaste: "Nothing to paste: select copies and press Ctrl+C first.",
+  ungroupCopy: "Ungroup",
+  /**
+   * The menu of a right click in Create: the name of an element or of a group, and a group that takes more elements.
+   */
+  rename: {
+    menu: "Rename…",
+    element: "Rename the element",
+    group: "Rename the group",
+    action: "Rename",
+    elementName: "Name of the element",
+    groupName: "Name of the group",
+    taken: "Another group has this name",
+    /** The field of the name, at the top of the Properties. */
+    field: "Name",
+    fieldHelp: "This element's name in the editor: in the list, on its tag, in the scripts. The game never shows it.",
+    refused: (longest: number): string => `A name has 1 to ${longest} characters.`,
+    done: (from: string, to: string): string => `${from} is now named ${to}.`,
+  },
+  addToGroup: "Add to group…",
+  addedToGroup: (name: string, count: number): string => (count === 1 ? `Added to ${name}.` : `${count} elements added to ${name}.`),
+  /** Write blocks made one piece of the mod. */
+  bakeTogether: {
+    menu: "Bake together",
+    menuCount: (count: number): string => `Bake together (${count} blocks)`,
+    help: "Makes one piece of these blocks. The mod is lighter, no seam shows between them, and the scripts see one object. You can still change each block.",
+    apart: "Bake apart",
+    apartHelp: "Makes each block a piece of its own again. They stay a group.",
+    onePiece: "1 piece",
+    groupHelp: (name: string): string =>
+      `${name}: Write blocks baked together. They are one piece in the game. A click selects them all. A click on a line below selects that block alone.`,
+    done: (name: string, blocks: number): string => `${name}: ${blocks} blocks baked together, one piece in the game.`,
+    apartDone: (name: string, blocks: number): string => `${name}: ${blocks} blocks, each a piece of its own again.`,
+    apartScripts: (scripts: number, block: string): string =>
+      (scripts === 1 ? ` 1 script used it: it now uses only ${block}.` : ` ${scripts} scripts used it: they now use only ${block}.`),
+    ended: (name: string): string => `${name} is no longer baked together: one of its blocks is not a Write block any more.`,
+  },
+  groupCopies: (count: number): string => `Group (${count} copies)`,
+  ungroupCopies: (name: string): string => `Ungroup ${name}`,
+  copiesGrouped: (name: string, count: number): string => `${name}: ${count} copies grouped. A click on one selects them all.`,
+  copiesUngrouped: (name: string): string => `${name} ungrouped: each copy is on its own again.`,
+  groupHelp: (name: string): string =>
+    `${name}: a click selects the whole group, to move, turn or stretch it together. A click on a line below selects that copy alone. Drag an element here to add it to the group.`,
+  placementUngrouped: (count: number): string => `Group ungrouped: ${count} copies, each where it was.`,
+  bakeHelp: "Bake preview",
+  bakeStale: "Bake preview: the terrain shown is out of date, bake it again",
+  bakeSceneOnly: "Bake preview: works in the scene mode",
+  baking: "Baking the terrain, with the rains of the mod…",
+  baked: (pieces: number, seconds: number, problems: readonly string[]): string =>
+    `Terrain baked (${counted(pieces, "piece")}, ${seconds.toFixed(1)} s). It is only a preview: nothing is written into the mod.` +
+    (problems.length > 0 ? ` Not shown: ${problems.join(" ")}` : ""),
+  nothingToBake: "No copied voxel piece to bake.",
+  placementDeleted: (deleted: number, count: number): string =>
+    `${deleted === 1 ? "Copy" : `${deleted} copies`} deleted (${counted(count, "copy", "copies")} left).`,
+  undoEdit: "Undo (Ctrl+Z)",
+  redoEdit: "Redo (Ctrl+Y)",
+  editUndone: (left: number): string => `Undone (${left} more step${left === 1 ? "" : "s"} to undo).`,
+  editRedone: (left: number): string => `Redone (${left} more step${left === 1 ? "" : "s"} to redo).`,
+  createNeedsMod: "Make a new sublayer first (New): the copies go into the mod.",
+  newSublayerMade: "New sublayer: the arrival tunnel at the top, the exit tunnel at the bottom.",
+  newDialog: {
+    title: "New",
+    close: "Close",
+    kinds: { sublayer: "Sublayer" },
+    details: { sublayer: "A floor of its own: an arrival tunnel above, an exit tunnel below" },
+  },
+  materialPicker: {
+    title: (slot: string): string => `Material of ${slot}`,
+    close: "Close",
+    world: "World",
+    all: "All",
+    thisMap: "This map",
+    otherWorlds: "Other worlds",
+    nothingSelected: "Click a material to see its sheet.",
+    edible: "Edible",
+    edibleHelp: "DK eats its chunks when he breaks it",
+    notEdible: "Not edible",
+    about: (material: string): string => `About ${material}`,
+    notEdibleHelp: "DK does not eat its chunks",
+    cancel: "Cancel",
+    choose: "Choose",
+    apply: "Apply",
+    applyHelp: "Puts this material on the piece and keeps the window open, to try others. Cancel puts back the one it had.",
+    type: "Type",
+    texture: "Texture",
+    tint: "Tint",
+    slot: "Slot",
+    slotIn: (slot: string, palette: string): string => `${slot} of ${palette}`,
+    none: "none",
+    /** The sheet's rows. */
+    colour: "Colour",
+    whenDug: "When dug",
+    breaking: "Breaking",
+    dk: "DK",
+    feel: "Feel",
+    danger: "Danger",
+    other: "Other",
+    noDanger: "None",
+    more: "More",
+    inPalettes: (count: number): string => `In ${counted(count, "palette")}`,
+    tooManyPalettes: (count: number, limit: number): string =>
+      `With this palette, the scene would hold ${count} palettes. The game crashes past ${limit}, so the patcher refuses the mod.`,
+  },
+  /** The scenarios where the mod is, when it changes a level of the game. */
+  presentIn: "Present in",
+  presentInHelp: "The scenario the mod was opened from is always ticked.",
+};

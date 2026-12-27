@@ -1,6 +1,8 @@
+/** The depth that the camera turns around, chosen when a zoom starts. */
+
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_ORBIT, MINIMUM_ORBIT, orbitDepth } from "../../editor/viewer/orbitDepth.ts";
+import { DEFAULT_ORBIT, MINIMUM_ORBIT, orbitDepth } from "../../editor/viewer/screen/orbitDepth.ts";
 
 describe("the depth the camera turns around when a zoom starts", () => {
   it("is the depth of what is under the cursor", () => {
@@ -8,8 +10,9 @@ describe("the depth the camera turns around when a zoom starts", () => {
     assert.equal(orbitDepth(500, 12, null), 12);
   });
 
-  it("comes back from far away: outside the scene, at least as far as its middle (the stuck camera of 2026-12-04)", () => {
-    // A camera 11 km from the map, its point 0.1 mm in front of it (or 20 m after a flight in first person).
+  it("comes back from far away: outside the scene, at least as far as its middle", () => {
+    // A camera at 11 km from the map. The point that it turns around is 0.1 mm in front of it, or 20 m after a
+    // visit in first person.
     assert.equal(orbitDepth(0.0001, null, 11237), 11237);
     assert.equal(orbitDepth(20, null, 11237), 11237);
     assert.equal(orbitDepth(800, null, 300), 800);
