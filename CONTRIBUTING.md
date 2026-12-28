@@ -39,7 +39,7 @@ Recomp](https://github.com/Lucas-blip-png/dkb-pc-recomp) to try the apps. Most o
 
    ```
    git add <the files that you changed>
-   git commit -m "Open large maps faster"
+   git commit -m "[feature] faster map loading"
    git push -u origin faster-map-loading
    ```
 
@@ -49,8 +49,23 @@ Recomp](https://github.com/Lucas-blip-png/dkb-pc-recomp) to try the apps. Most o
 The author of the project reads your change, and goes through the list "Before we merge" of the pull request. They can ask you to
 change something: push new commits to the same branch, and the pull request follows. When all is good, the author merges it.
 
-All your commits then become one, with the title of the pull request. So they do not have to be tidy, but the title must say what
-changes.
+All your commits then become one, with the title of the pull request. So they do not have to be tidy, but the title must be right.
+
+## The title of a pull request
+
+It starts with its kind between brackets, then says what changes in a few plain words: `[fix] map loading`. The pull request only
+has changes of this kind.
+
+| Kind | What it changes |
+| --- | --- |
+| `[fix]` | It repairs a bug. |
+| `[feature]` | The user can do something new. |
+| `[design]` | The look or the order of the screen. The user can do nothing new. |
+| `[refacto]` | The code is written better. Nothing changes for the user. |
+| `[epic]` | A major change of the project. |
+| `[theme]` | A version that the author sees as finished. The title gives its name: `[theme] SnowFox`. |
+
+The author of the project chooses when a change is an `[epic]` or a `[theme]`, because these two raise the version more.
 
 ## What makes a change easy to accept
 
@@ -91,8 +106,8 @@ Never add a map, a model, a picture, a sound or a text of the game. The tests us
 
 ### Versions
 
-Do not change the version of the apps: it goes up by itself after each merge. If you change a mod that comes with the project,
-give this mod a higher version, in its details.
+Do not change the version of the apps: it goes up by itself after each merge, as the title says. If you change a mod that comes
+with the project, give this mod a higher version, in its details.
 
 ## The licence
 

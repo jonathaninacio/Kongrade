@@ -35,4 +35,5 @@
 - [ ] **Nothing else breaks.** Older sessions and older mods still work.
 - [ ] **Same look, same powers.** The screen follows the design charter, and an AI app can do every new action of the editor.
 - [ ] **Nothing private.** No file of the game, no password, no key, and no personal folder name.
+- [ ] **Right title.** It starts with its kind, such as `[fix]`. The kind says which number of the version goes up.
 - [ ] **Right versions.** The version of the apps was not changed by hand. A mod that changed has a higher version.

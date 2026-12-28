@@ -9,18 +9,39 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseJson } from "../../core/formats/json.ts";
-import { versionOf, versionToWrite, withVersion } from "../../packaging/projectVersion.ts";
+import { themeName, versionOf, versionToWrite, withVersion } from "../../packaging/projectVersion.ts";
 import { temporaryFolder } from "../support/temporaryFolder.ts";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (path: string): string => readFileSync(join(root, path), "utf-8");
 
 test("a merge raises the last number, unless the pull request chose the version", () => {
-  assert.equal(versionToWrite("0.1.2", "0.1.2", "0.1.2"), "0.1.3");
-  assert.equal(versionToWrite("0.1.9", "0.1.9", "0.1.9"), "0.1.10");
-  assert.equal(versionToWrite("0.1.2", "0.2.0", "0.2.0"), null);
+  assert.equal(versionToWrite({ before: "0.1.2", after: "0.1.2", now: "0.1.2" }, "[fix] a door"), "0.1.3");
+  assert.equal(versionToWrite({ before: "0.1.9", after: "0.1.9", now: "0.1.9" }, "[fix] a door"), "0.1.10");
+  assert.equal(versionToWrite({ before: "0.1.2", after: "0.2.0", now: "0.2.0" }, "[epic] a new map format"), null);
   // In the meantime, another pull request was merged, and the version went up.
-  assert.equal(versionToWrite("0.1.2", "0.1.2", "0.1.3"), "0.1.4");
+  assert.equal(versionToWrite({ before: "0.1.2", after: "0.1.2", now: "0.1.3" }, "[fix] a door"), "0.1.4");
+});
+
+test("the kind in the title says which number goes up, and the next ones start again from 0", () => {
+  const after = (now: string, title: string): string | null => versionToWrite({ before: now, after: now, now }, title);
+  for (const kind of ["fix", "feature", "design", "refacto"]) {
+    assert.equal(after("1.2.7", `[${kind}] a change (#4)`), "1.2.8", kind);
+  }
+  assert.equal(after("1.2.7", "[epic] a new map format (#4)"), "1.3.0");
+  assert.equal(after("1.2.7", "[Epic] a new map format (#4)"), "1.3.0");
+  assert.equal(after("1.2.7", "[theme] SnowFox (#4)"), "2.0.0");
+  // Only the start of the title counts.
+  for (const title of ["a change without a kind", "an epic change", 'Revert "[epic] a new map format" (#5)', "[fix] the [theme] title"]) {
+    assert.equal(after("1.2.7", title), "1.2.8", title);
+  }
+});
+
+test("only a theme gives a name to its version", () => {
+  assert.equal(themeName("[theme] SnowFox (#12)"), "SnowFox");
+  assert.equal(themeName("[theme] Snow Fox"), "Snow Fox");
+  assert.equal(themeName("[theme] (#12)"), "");
+  assert.equal(themeName("[epic] SnowFox (#12)"), "");
 });
 
 test("only three numbers are a version", () => {
@@ -77,6 +98,11 @@ test("after a merge the script writes both files and says the version; it leaves
   const chosen = commit("0.2.0", "a bigger step");
   assert.equal(raise(merged, chosen), "");
   assert.equal(git("status", "--short"), "");
+  const epic = commit("0.2.0", "[epic] a new map format (#4)");
+  assert.equal(raise(chosen, epic), "0.3.0");
+  git("checkout", "--quiet", ".");
+  const theme = commit("0.2.0", "[theme] SnowFox (#5)");
+  assert.equal(raise(epic, theme), "1.0.0 SnowFox");
 });
 
 test("GitHub raises the version on the main branch only, and installs nothing where it can write", () => {
