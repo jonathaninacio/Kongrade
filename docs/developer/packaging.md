@@ -37,8 +37,20 @@ takes no option from outside. `runAsNode` must stay on, because an AI app starts
 
 ## The version
 
-Both apps have the same version, in `package.json`. GitHub raises it when a pull request is merged: 0.1.2, then 0.1.3
-(`.github/workflows/version.yml`, `raiseVersion.ts`). So a pull request does not change it, unless it wants a bigger step.
+Both apps have the same version, in `package.json`. GitHub raises it when a pull request is merged
+(`.github/workflows/version.yml`, `raiseVersion.ts`). So a pull request does not change it.
+
+The kind at the start of the title says which number goes up. The numbers after it start again from 0:
+
+| Title of the pull request | After 0.2.7 |
+| --- | --- |
+| `[epic] new map format` | 0.3.0 |
+| `[theme] SnowFox` | 1.0.0 SnowFox |
+| Every other title, such as `[fix] map loading` | 0.2.8 |
+
+The name of a theme goes in the commit of the version and in the title of the release. The tag stays `v1.0.0`.
+
+⚠️ GitHub reads the title that you confirm in "Squash and merge". Check it there: a version that is out cannot change.
 
 Each version gets its tag at the same time: `v0.1.3` for 0.1.3. So every merge makes the packages and a draft of the release. Only
 the owners of the project see a draft. Publish the ones that players must get, and delete the others.
