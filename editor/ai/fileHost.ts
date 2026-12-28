@@ -96,7 +96,6 @@ class FileExporter implements AiExporter {
     const file = newFileNamedByAi(path, "bnzmap");
     const bytes = exportPackageBytes(this.#packageOf(made));
     writeWholeFile(file, bytes);
-    this.#session.freezeIdentity();
     return { exported: file, bytes: bytes.length };
   }
 

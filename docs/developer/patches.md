@@ -98,5 +98,12 @@ Any other file is refused. [Security](security.md) says what is checked.
 `core/bnzon/writtenPatch.ts` and `writtenOperations.ts` have the types of what Kongrade writes itself. The editor makes a patch in
 `editor/viewer/export/modPatch.ts`. Its text goes through `parseBnzon` as any other patch does.
 
-**A mod keeps its Ids.** The save of a player knows a banana by its Id. The Ids are computed from `idNamespace`, which is frozen at
-the first export. So an author can rename a mod, and the players keep what they have found.
+**A mod keeps its Ids.** The save of a player knows a banana by its Id. The Ids are computed from `idNamespace`, which only holds
+the identity of the mod. This identity is a UUID: a long random text that no other mod has. The editor gives it when the mod is
+made (`document/newMod.ts`), and the session keeps it (`ModDocument.id`). So:
+
+- an author can rename a mod, and the players keep what they have found;
+- two mods of one author with the same name are still two mods;
+- a copy of a session is the same mod as the first one.
+
+A session made before the UUIDs gets one when it is opened (`document/read/readModDocument.ts`), and keeps it once it is saved.

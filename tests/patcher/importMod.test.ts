@@ -61,6 +61,14 @@ test("before the import, the user reads what the mod changes", (context) => {
   assert.deepEqual(cardsOf(library), [], "nothing is imported yet");
 });
 
+test("two mods of one author with the same name are both in the list", (context) => {
+  const library = new ModLibrary(temporaryFolder(context));
+  importTo(library, modA());
+  const namesake = modA({ idNamespace: "test/namesake" });
+  assert.deepEqual([proposalOf(library, namesake).kind, importTo(library, namesake)], ["new", "test/namesake"]);
+  assert.deepEqual(cardsOf(library).map(({ name, author }) => [name, author]), [["Mod A", AUTHOR], ["Mod A", AUTHOR]]);
+});
+
 test("the user can keep the mod of another author, and add this one under it", (context) => {
   const library = new ModLibrary(temporaryFolder(context));
   importTo(library, modA());

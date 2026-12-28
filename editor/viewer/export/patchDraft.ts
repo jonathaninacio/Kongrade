@@ -7,7 +7,6 @@ import type { WrittenPoint } from "../../../core/bnzon/writtenValues.ts";
 import type { Vector3 } from "../../../core/geometry/vector3.ts";
 import type { RainfallPaint } from "../../../core/voxel/rain/rainfallAreas.ts";
 import type { ModDocument } from "../document/modDocument.ts";
-import { EMPTY_MOD_INFO } from "../document/modInfo.ts";
 import { modRains, orderedModRains } from "../rain/rainOrder.ts";
 import { modIdNamespace } from "./exportNames.ts";
 import type { AssetOfPlacement, PaletteOfAsset } from "./exportTypes.ts";
@@ -36,7 +35,7 @@ export class PatchDraft {
     this.document = document;
     this.paletteOf = paletteOf;
     this.placements = placementsByKind(document);
-    this.namespace = modIdNamespace(document.info ?? EMPTY_MOD_INFO);
+    this.namespace = modIdNamespace(document);
     this.rains = orderedModRains(modRains(document.placements, assetOf));
     if (document.kind === "sublayer") {
       this.isSublayer = true;

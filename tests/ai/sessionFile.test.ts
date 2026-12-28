@@ -46,6 +46,7 @@ test("undo, redo and save keep the session as the window does", () =>
     const path = join(folder, "mod.bnzsession");
     const ai = new AiOnFile();
     await ai.use("new_mod", { path });
+    const { id } = ai.host.session.mod();
     await ai.refuses("undo", {}, /Nothing to undo/);
     await ai.refuses("redo", {}, /Nothing to redo/);
     await ai.use("set_details", { name: "A mod", author: "Someone" });
@@ -56,8 +57,9 @@ test("undo, redo and save keep the session as the window does", () =>
     await ai.use("redo");
     await ai.use("save");
     const saved = readSession(readFileSync(path, "utf-8")).create.document;
-    assert.equal(saved?.info?.name, "A mod");
-    assert.equal(saved?.placements.length, COUNT_OF_NEW_MOD + 1);
+    assert.equal(saved?.id, id, "the mod is still the same one");
+    assert.equal(saved.info?.name, "A mod");
+    assert.equal(saved.placements.length, COUNT_OF_NEW_MOD + 1);
     const again = new AiOnFile();
     await again.use("open_mod", { path });
     assert.equal(again.view().elements.length, COUNT_OF_NEW_MOD + 1);

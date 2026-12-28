@@ -63,11 +63,6 @@ export function replaceModelsAndMod({ mine, document }: ModelsAndMod, how: ModCh
       statusText.textContent = text.bakeTogether.ended(ended);
     }
   }
-  // The first export gives the mod its identity for good. So undo and redo never change it.
-  const idKey = modState.modDocument?.info?.idKey;
-  if (how !== "load" && document !== null && document.info !== undefined && document.info.idKey === undefined && idKey !== undefined) {
-    document = { ...document, info: { ...document.info, idKey } };
-  }
   modState.modDocument = document;
   modState.myModels = mine;
   if (how === "load") {

@@ -25,8 +25,6 @@ export interface ExportPageParts {
   readonly changeModDetails: (next: ModDetails) => ModDraft | null;
   /** Called when "Export bnzmap" becomes possible, or impossible. */
   readonly changed: (canExport: boolean) => void;
-  /** Called once the mod of the session is written as a .bnzmap. */
-  readonly exported: () => void;
 }
 
 /** Writes an error of a request at the bottom of the window. */

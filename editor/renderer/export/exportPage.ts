@@ -65,7 +65,6 @@ async function exportPackage(page: ExportState): Promise<void> {
   const name = await page.api.exportBnzmap(page.view.patchText, page.view.assets);
   if (name !== null) {
     page.parts.status(text.exportPage.exported(name));
-    page.parts.exported();
   }
 }
 

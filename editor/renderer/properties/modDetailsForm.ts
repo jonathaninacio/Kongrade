@@ -7,7 +7,7 @@ import type { ModInfo } from "../../viewer/document/modInfo.ts";
 import { text } from "../strings.ts";
 
 /** The details that have one field each. */
-type DetailKey = Exclude<keyof ModInfo, "sublayerNames" | "idKey">;
+type DetailKey = Exclude<keyof ModInfo, "sublayerNames">;
 
 interface DetailField {
   readonly key: DetailKey;

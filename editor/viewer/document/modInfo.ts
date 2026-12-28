@@ -3,7 +3,6 @@
  * patch.
  */
 
-import { withoutUndefined } from "../../../core/objects.ts";
 import type { ModDocument } from "./modDocument.ts";
 
 export type ModInfo = {
@@ -18,12 +17,6 @@ export type ModInfo = {
   readonly website: string | null;
   /** What changes in this version. The patcher shows it when it updates the mod. */
   readonly releaseNotes: string | null;
-  /**
-   * The identity of the mod, which never changes after the first export. Everything that the mod adds to the game gets
-   * its Id from it. So the user can rename the mod: the player keeps the bananas that he has, and the patcher knows
-   * that it is the same mod.
-   */
-  readonly idKey?: string | undefined;
 };
 
 export const EMPTY_MOD_INFO: ModInfo = {
@@ -38,30 +31,18 @@ export const EMPTY_MOD_INFO: ModInfo = {
   releaseNotes: null,
 };
 
-/** The identity of a mod. A mod that was never exported gets it from its author and its name. */
-export function modIdKey({ idKey, author, name }: Pick<ModInfo, "name" | "author" | "idKey">): string {
-  return idKey ?? `${author.trim()}/${name.trim()}`;
-}
-
-/** The mod with an identity that does not change any more. Without its name or its author, the mod stays as it is. */
-export function withFrozenIdKey(document: ModDocument): ModDocument {
-  const { info } = document;
-  return info === undefined || info.idKey !== undefined || !isModInfoValid(info) ? document : { ...document, info: { ...info, idKey: modIdKey(info) } };
-}
-
-/** The mod with new details. It keeps its identity. */
+/** The mod with new details. */
 export function withModInfo(document: ModDocument, info: ModInfo): ModDocument {
   return {
     ...document,
-    info: withoutUndefined({
+    info: {
       ...info,
-      idKey: info.idKey ?? document.info?.idKey,
       version: filledOrNull(info.version),
       description: filledOrNull(info.description),
       contact: filledOrNull(info.contact),
       website: filledOrNull(info.website),
       releaseNotes: filledOrNull(info.releaseNotes),
-    }),
+    },
   };
 }
 

@@ -14,8 +14,7 @@ import type { WrittenName } from "../../../core/bnzon/writtenOperations.ts";
 import { withoutTextCodes } from "../../../core/formats/texts/textCodes.ts";
 import { withoutUnsafeNameCharacters } from "../../../core/formats/unsafeCharacters.ts";
 import type { ImportedModel } from "../document/importedModel.ts";
-import type { ModPlacement } from "../document/modDocument.ts";
-import { modIdKey, type ModInfo } from "../document/modInfo.ts";
+import type { ModDocument, ModPlacement } from "../document/modDocument.ts";
 import { filledTexts } from "../texts/languageTexts.ts";
 
 /** The longest name of a banana that the patcher accepts (core/bnzon/parseBnzon.ts). */
@@ -26,8 +25,8 @@ type Named = Pick<ModPlacement, "id">;
 /**
  * The text that every Id of a mod is made from. It only depends on the identity of the mod, so an update keeps the Ids.
  */
-export function modIdNamespace(info: Pick<ModInfo, "name" | "author" | "idKey">): string {
-  return `kongrade-editor/mods/${withoutUnsafeNameCharacters(modIdKey(info))}`;
+export function modIdNamespace({ id }: Pick<ModDocument, "id">): string {
+  return `kongrade-editor/mods/${id}`;
 }
 
 /** The seed of the copy of an object of the game. */
