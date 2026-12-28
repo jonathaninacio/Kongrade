@@ -9,7 +9,7 @@ npm run package
 ```
 
 This makes the package of your own system in `dist/`, with its SHA-256 beside it. GitHub makes both
-(`.github/workflows/package.yml`): by hand from its "Actions" page, or when a version tag such as `v0.1.0` is pushed. A tag also
+(`.github/workflows/package.yml`): by hand from its "Actions" page, or for the tag of a version, such as `v0.1.0`. A tag also
 prepares a release as a draft, which someone must read and publish.
 
 ## One program for two apps
@@ -40,8 +40,10 @@ takes no option from outside. `runAsNode` must stay on, because an AI app starts
 Both apps have the same version, in `package.json`. GitHub raises it when a pull request is merged: 0.1.2, then 0.1.3
 (`.github/workflows/version.yml`, `raiseVersion.ts`). So a pull request does not change it, unless it wants a bigger step.
 
-A tag must be the version of `package.json`. The mods that come with the apps have their own versions, raised by hand in the pull
-request that changes them.
+Each version gets its tag at the same time: `v0.1.3` for 0.1.3. So every merge makes the packages and a draft of the release. Only
+the owners of the project see a draft. Publish the ones that players must get, and delete the others.
+
+The mods that come with the apps have their own versions, raised by hand in the pull request that changes them.
 
 ## The protected main branch
 
@@ -58,7 +60,7 @@ nobody. To make this key, or to replace it:
 5. Delete both files.
 
 ⚠️ The private half can write to `main`. Never put it in the project, in a message or in an issue. Without the key, a merge still
-works, but the version does not go up.
+works, but the version does not go up and there is no tag.
 
 ## Before a release
 
