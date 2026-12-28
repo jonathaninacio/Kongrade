@@ -1,6 +1,6 @@
 {
   "name": "kongrade-editor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Kongrade Editor (map editor) and Kongrade Patcher (.bnzon patcher) for Donkey Kong Bananza (PC recomp). It reads the game files from the user's own installation.",
   "license": "CC-BY-NC-SA-4.0",
   "private": true,
