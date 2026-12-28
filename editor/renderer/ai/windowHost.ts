@@ -8,7 +8,6 @@
 import type { AiExporter, AiGame, AiHost, AiSession } from "../../viewer/aiTools/aiHost.ts";
 import type { PlacingCard } from "../../viewer/catalogue/placeCard.ts";
 import { sessionText } from "../../viewer/document/editorSession.ts";
-import { withFrozenIdKey } from "../../viewer/document/modInfo.ts";
 import { newSublayer } from "../../viewer/document/newMod.ts";
 import { BUILT_IN_ASSETS, SOLID_TOOL_ASSETS } from "../catalogue/builtInCards.ts";
 import { modelCards } from "../catalogue/catalogueCards.ts";
@@ -107,9 +106,6 @@ const exporter: AiExporter = {
     const name = await api.exportBnzmap(made.text, made.assets);
     if (name === null) {
       return { exported: null, note: "The user closed the Export dialog without choosing a file." };
-    }
-    if (modState.modDocument !== null) {
-      modState.modDocument = withFrozenIdKey(modState.modDocument);
     }
     statusText.textContent = text.exportPage.exported(name);
     return { exported: name };

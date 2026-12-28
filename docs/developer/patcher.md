@@ -8,7 +8,8 @@ editor: `patcher/main/` is the main process, and `patcher/renderer/` is the wind
 **The patcher has its own copy of each mod.** So a mod stays in the list when the user moves the file that they imported.
 
 **The versions of a mod have the same id**, which is its `idNamespace`. Importing another version replaces the one of the list, at
-the same place.
+the same place. The name of the mod, its author and the name of its file do not count. See
+[what the editor writes](patches.md#what-the-editor-writes).
 
 **Two authors can use the same id**, when one mod was made from the other. The user can then keep both. The second one gets an id
 of its own, and all the names made from it change too (`modCopy.ts`).

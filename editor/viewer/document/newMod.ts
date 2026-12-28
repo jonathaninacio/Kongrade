@@ -12,12 +12,13 @@ import type { GameLayerDocument, SublayerDocument } from "./modDocument.ts";
 
 /** A mod that changes a part of a map of the game. Nothing is changed yet. */
 export function newGameLayer(stage: string, scenario: number, sublayer: number | null): GameLayerDocument {
-  return { kind: "gameLayer", stage, scenario, sublayer, placements: [], switches: [] };
+  return { id: crypto.randomUUID(), kind: "gameLayer", stage, scenario, sublayer, placements: [], switches: [] };
 }
 
 /** A new sublayer: two tunnels, and between them a cannon to go back up and the block of the mood. */
 export function newSublayer(): SublayerDocument {
   return withNeededParts({
+    id: crypto.randomUUID(),
     kind: "sublayer",
     arrival: { position: [NEW_SUBLAYER_HALF_WIDTH, NEW_SUBLAYER_HALF_HEIGHT, 0], radius: TUNNEL_RADIUS, direction: NEW_SUBLAYER_DIRECTION },
     exit: { position: [-NEW_SUBLAYER_HALF_WIDTH, -NEW_SUBLAYER_HALF_HEIGHT, 0], radius: TUNNEL_RADIUS, direction: NEW_SUBLAYER_DIRECTION },

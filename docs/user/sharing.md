@@ -42,6 +42,11 @@ way: do not add a picture, a model or a sound that comes from the game's files.
 
 Keep your `.bnzsession` file too. It is the one that you open to go on with your work.
 
+Your mod keeps its identity in this file. You can change the name of your mod, and the players who update it keep their bananas.
+
+To make another map, make a new mod with **New**. Do not start from a copy of your `.bnzsession` file: for the patcher, the copy is
+the same mod, even with another name. A player then has one or the other, but not both.
+
 ## Start from the map of someone else
 
 To change the map of someone else, you need its `.bnzsession` file. Ask its author for it, then open it in the editor.

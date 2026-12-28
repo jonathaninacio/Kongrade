@@ -11,33 +11,47 @@ import { withRegionTaskAdded } from "../../../editor/viewer/blocks/region/region
 import type { CatalogueAsset } from "../../../editor/viewer/catalogue/capturedAsset.ts";
 import { gameLayerScenarios, withOtherScenarios } from "../../../editor/viewer/document/gameLayer.ts";
 import type { ModDocument } from "../../../editor/viewer/document/modDocument.ts";
-import { withFrozenIdKey, withModInfo } from "../../../editor/viewer/document/modInfo.ts";
+import { withModInfo } from "../../../editor/viewer/document/modInfo.ts";
 import { withSwitch } from "../../../editor/viewer/document/modSwitches.ts";
 import { newGameLayer } from "../../../editor/viewer/document/newMod.ts";
 import { withPlacement } from "../../../editor/viewer/document/placementList.ts";
 import { readModDocument } from "../../../editor/viewer/document/read/readModDocument.ts";
-import { modIdNamespace } from "../../../editor/viewer/export/exportNames.ts";
 import { modPatch } from "../../../editor/viewer/export/modPatch.ts";
 import { asSaved } from "../../support/asSaved.ts";
 import { asset, assetOf, bareSublayer, elementAt, INFO, VERSIONS } from "../../support/exportedMods.ts";
 import { jsonAt, objectAt, withJsonAt } from "../../support/jsonQuery.ts";
 import { asSublayer } from "../../support/modElements.ts";
 
-test("a mod's identity, frozen at its first export, keeps its Id namespace when it is renamed", () => {
-  const exported = withFrozenIdKey(withModInfo(bareSublayer(), INFO));
-  const namespace = jsonAt(parseJson(modPatch(exported, assetOf, VERSIONS).text), "idNamespace");
-  assert.equal(namespace, modIdNamespace({ name: "Cave", author: "Me" }), "frozen as it was");
-  // The form of the details changes the name, and does not know the identity. The namespace stays the same, so the
-  // Ids do too.
-  const renamed = withModInfo(exported, { ...INFO, name: "Deep cave", author: "Someone" });
-  assert.equal(jsonAt(parseJson(modPatch(renamed, assetOf, VERSIONS).text), "idNamespace"), namespace);
-  // The choice is still there after a save. Taken twice, it does not change.
-  const reread = readModDocument(asSaved(renamed), "mod");
-  assert.equal(reread.info?.idKey, "Me/Cave");
-  assert.equal(withFrozenIdKey(reread).info?.idKey, "Me/Cave");
-  // A mod that was never exported has no identity. Its author and its name take its place, so the mods made before
-  // this identity keep their Ids.
-  assert.equal(withModInfo(bareSublayer(), INFO).info?.idKey, undefined);
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/** The text that the exported patch makes its Ids from. */
+const namespaceOf = (mod: ModDocument): unknown => jsonAt(parseJson(modPatch(mod, assetOf, VERSIONS).text), "idNamespace");
+
+test("a mod keeps its identity when it is renamed, changed, saved and read again", () => {
+  for (const mod of [bareSublayer(), newGameLayer("RaceLevelStage", 3, null)]) {
+    assert.match(mod.id, UUID);
+    const exported = withModInfo(mod, INFO);
+    assert.equal(namespaceOf(exported), `kongrade-editor/mods/${mod.id}`);
+    const renamed = withModInfo(exported, { ...INFO, name: "Deep cave", author: "Someone" });
+    assert.equal(namespaceOf(renamed), namespaceOf(exported));
+    assert.equal(namespaceOf(readModDocument(asSaved(renamed), "mod")), namespaceOf(exported));
+  }
+});
+
+test("two mods of one author with the same name are two mods", () => {
+  assert.notEqual(namespaceOf(withModInfo(bareSublayer(), INFO)), namespaceOf(withModInfo(bareSublayer(), INFO)));
+});
+
+test("a session made before the UUIDs gets one, and keeps it once it is saved", () => {
+  const { id: _id, ...older } = withModInfo(bareSublayer(), INFO);
+  const opened = readModDocument(asSaved({ ...older, info: { ...older.info, idKey: "Me/Cave" } }), "mod");
+  assert.match(opened.id, UUID);
+  assert.deepEqual(opened.info, older.info, "the old identity is gone");
+  assert.equal(readModDocument(asSaved(opened), "mod").id, opened.id);
+});
+
+test("an identity that is not a UUID is refused", () => {
+  assert.throws(() => readModDocument(asSaved({ ...bareSublayer(), id: "Me/Cave" }), "mod"), /mod\.id must be the UUID of a mod/);
 });
 
 test("the header holds the mod's details (an empty one left out), the app's versions and the mod's Id namespace", () => {
@@ -46,7 +60,7 @@ test("the header holds the mod's details (an empty one left out), the app's vers
   assert.equal(header["name"], "Cave");
   assert.equal(header["layerCount"], 2);
   assert.equal(header["recompVersion"], "0.5.1+44ba6b1");
-  assert.equal(header["idNamespace"], modIdNamespace({ name: "Cave", author: "Me" }));
+  assert.equal(header["idNamespace"], `kongrade-editor/mods/${mod.id}`);
   assert.equal("contact" in header, false);
   assert.equal("risky" in header, false, "a sublayer changes no game map");
   assert.deepEqual(modPatch(mod, assetOf, VERSIONS).blocker, null);
@@ -157,7 +171,7 @@ test("no name or dialogue typed in the editor reaches the patch as anything but 
     { assetKey: "banana", label: 'Gold[[999.7:ffff]]\u202e "}],"x":1', ...placed },
   ));
   const patch = parseBnzon(named.text);
-  assert.deepEqual([patch.name, patch.author, patch.idNamespace], ["Cave", "Me", "kongrade-editor/mods/Me/Cave"]);
+  assert.deepEqual([patch.name, patch.author], ["Cave", "Me"]);
   const added = patch.operations.find((operation) => operation.operation === "addBanana");
   assert.ok(added?.operation === "addBanana");
   assert.equal(added.name, 'Gold "}],"x":1', "quotes and brackets stay a text");

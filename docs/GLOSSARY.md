@@ -48,7 +48,7 @@ a flowchart.
 place of the name.
 
 **Id namespace** — the text of a patch that the Ids of its new objects are computed from (`idNamespace`). Two mods with two texts
-never have the same Ids.
+never have the same Ids. The editor writes the identity of the mod in it.
 
 **Install folder** — the folder where the recomp has installed the game. Its place depends on each computer.
 

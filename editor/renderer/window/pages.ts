@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { Vector3 } from "../../../core/geometry/vector3.ts";
 import { myModelKey } from "../../viewer/catalogue/models/modelsInMod.ts";
 import { scriptChecks } from "../../viewer/checks/scriptChecks.ts";
-import { withFrozenIdKey, withModInfo } from "../../viewer/document/modInfo.ts";
+import { withModInfo } from "../../viewer/document/modInfo.ts";
 import { withPlacement } from "../../viewer/document/placementList.ts";
 import { bananasOf, scriptTargetOf } from "../../viewer/export/scriptedMod.ts";
 import type { ModDraft } from "../../viewer/package/shownPackage.ts";
@@ -56,12 +56,6 @@ export const exportPage = setUpExportPage(api, {
   },
   changed: (canExport) => {
     exportBnzmapButton.disabled = !canExport;
-  },
-  // From now on, another name does not change the identity of the mod. The saves of the players depend on it.
-  exported: () => {
-    if (modState.modDocument !== null) {
-      modState.modDocument = withFrozenIdKey(modState.modDocument);
-    }
   },
 });
 

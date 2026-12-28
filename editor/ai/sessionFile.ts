@@ -13,7 +13,6 @@ import { type EditHistory, recorded, redone, startHistory, undone } from "../vie
 import { type EditorSession, SESSION_EXTENSION, sessionText } from "../viewer/document/editorSession.ts";
 import { withUsedAssetsOnly } from "../viewer/document/modAssets.ts";
 import type { ModDocument } from "../viewer/document/modDocument.ts";
-import { withFrozenIdKey } from "../viewer/document/modInfo.ts";
 import { withTidiedPlacements } from "../viewer/document/movePlacements.ts";
 import { newSublayer } from "../viewer/document/newMod.ts";
 import { readSession } from "../viewer/document/read/readSession.ts";
@@ -82,14 +81,7 @@ export class SessionFile implements AiSession {
 
   change(next: ModDocument): void {
     const { history } = this.#requireOpen();
-    const tidied = withBakedKept(withTidiedPlacements(next), history.present);
-    this.#moveTo(recorded(history, withKeptIdentity(tidied, history.present), this.#historySteps));
-  }
-
-  /** Keeps the identity of the mod once it is exported. It is not a step of the history. */
-  freezeIdentity(): void {
-    const { history } = this.#requireOpen();
-    this.#moveTo({ ...history, present: withFrozenIdKey(history.present) });
+    this.#moveTo(recorded(history, withBakedKept(withTidiedPlacements(next), history.present), this.#historySteps));
   }
 
   history(): { readonly canUndo: boolean; readonly canRedo: boolean } {
@@ -117,12 +109,4 @@ export class SessionFile implements AiSession {
     }
     return this.#opened;
   }
-}
-
-/** The key that the Ids of the mod are made from never changes, even when a change was made from an older document. */
-function withKeptIdentity(document: ModDocument, before: ModDocument): ModDocument {
-  const idKey = before.info?.idKey;
-  return document.info === undefined || document.info.idKey !== undefined || idKey === undefined
-    ? document
-    : { ...document, info: { ...document.info, idKey } };
 }

@@ -35,6 +35,7 @@ const DOCUMENT_KINDS = ["sublayer", "gameLayer"] as const;
 const MAP_NAME = /^[A-Za-z0-9_]{1,64}$/;
 /** The highest number of a scenario or of a sublayer. */
 const NUMBER_MAX = 99;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** The largest radius of a tunnel, in metres. */
 const TUNNEL_RADIUS_MAX = 500;
 
@@ -62,11 +63,12 @@ function readGameLayer(fields: JsonFields): GameLayerDocument {
   return withOtherScenarios(document, readIfGiven("alsoIn", listOf(readScenario)) ?? []);
 }
 
-type ModParts = Pick<ModDocument, "info" | "placements" | "switches" | "models" | "assets">;
+type ModParts = Pick<ModDocument, "id" | "info" | "placements" | "switches" | "models" | "assets">;
 
 /** What the two kinds of mods have. */
 function readParts({ read, readIfGiven }: JsonFields): ModParts {
   return withoutUndefined({
+    id: readIfGiven("id", textLike(UUID, "the UUID of a mod")) ?? crypto.randomUUID(),
     info: readIfGiven("info", readModInfo),
     placements: read("placements", listOf(readPlacement)),
     switches: readIfGiven("switches", listOf(readSwitch)) ?? [],

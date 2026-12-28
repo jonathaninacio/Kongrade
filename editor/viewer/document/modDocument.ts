@@ -47,6 +47,12 @@ export interface GameLayerDocument extends ModParts {
 
 /** What the two kinds of mods have. */
 interface ModParts {
+  /**
+   * The identity of the mod: a UUID that it gets when it is made, and that never changes. Everything that the mod adds to
+   * the game gets its Id from it. So two mods with the same name stay two mods, and the user can rename a mod: the player
+   * keeps the bananas that he has.
+   */
+  readonly id: string;
   /** The name, the author and the other details. Undefined: the user did not write any yet. */
   readonly info?: ModInfo | undefined;
   readonly placements: readonly ModPlacement[];
