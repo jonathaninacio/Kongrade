@@ -1,5 +1,6 @@
 /**
- * Answers the requests of the catalogue: its assets, the user's own builds, and the characters read from the game.
+ * Answers the requests of the catalogue: its assets, the user's own builds and 3D models, and the characters read from
+ * the game.
  *
  * All of it is kept in the user's own folder, never in the project, because the pictures are drawn from the game's
  * models.
@@ -20,6 +21,9 @@ export function answerCatalogueRequests(): void {
 
   onRequest("builds", () => files.readBuilds());
   onRequest("saveBuilds", (_request, builds = []) => files.writeBuilds(builds));
+
+  onRequest("myModels", () => files.readMyModels());
+  onRequest("saveMyModels", (_request, models) => files.writeMyModels(models));
 
   onRequest("keptGameNpcs", () => [...files.readGameNpcs(gameVersion())]);
   onRequest("keepGameNpcs", (_request, assets) => files.writeGameNpcs(assets, gameVersion()));

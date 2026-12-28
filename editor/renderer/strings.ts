@@ -11,10 +11,10 @@ import { dialogueTexts } from "./strings/dialogue.ts";
 import { elementFactsTexts } from "./strings/elementFacts.ts";
 import { elementListTexts } from "./strings/elementList.ts";
 import { exportTexts } from "./strings/exportPage.ts";
-import { importTexts } from "./strings/importPage.ts";
 import { mapTexts } from "./strings/map.ts";
 import { scriptTexts } from "./strings/script.ts";
 import { settingsTexts } from "./strings/settings.ts";
+import { voxelizeTexts } from "./strings/voxelizePage.ts";
 import { windowTexts } from "./strings/window.ts";
 
 export const text = {
@@ -26,7 +26,7 @@ export const text = {
   ...elementFactsTexts,
   ...elementListTexts,
   ...exportTexts,
-  ...importTexts,
+  ...voxelizeTexts,
   ...mapTexts,
   ...scriptTexts,
   ...settingsTexts,

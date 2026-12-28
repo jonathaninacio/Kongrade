@@ -12,6 +12,7 @@ import { MODATORY_FOLDER_NAME } from "../patcher/library/modatoryMod.ts";
 import { LIBRARY_FOLDER_NAME } from "../patcher/library/modLibrary.ts";
 import { TEXTURE_CACHE_FOLDER } from "./textureCache.ts";
 import { BUILDS_FILE_NAME } from "./viewer/catalogue/builds/readBuilds.ts";
+import { MODELS_FILE_NAME } from "./viewer/catalogue/models/readMyModels.ts";
 import type { ClearablePart, StorageView } from "./viewer/settings/storageTypes.ts";
 
 /** The folders where Chromium keeps what makes the 3D view start faster, in the folder of an app. */
@@ -20,7 +21,7 @@ const VIEW_CACHE_FOLDERS = ["Cache", "Code Cache", "DawnGraphiteCache", "DawnWeb
 /** With this file in the folder of the editor, the cache of the 3D view is cleared before the next start. */
 const CLEAR_VIEW_MARK = "clear-view-cache";
 
-/** What the user made or chose, in the folder of each app. */
+/** What the user made or chose, in the folder of each app. Their 3D models are a part of their own. */
 const YOURS_IN_EDITOR = ["asset-catalogue.json", BUILDS_FILE_NAME, "game-npcs.json", LOCAL_SETTINGS_FILE_NAME];
 const YOURS_IN_PATCHER = [LIBRARY_FOLDER_NAME, MODATORY_FOLDER_NAME, STATE_FILE_NAME, "settings.json"];
 
@@ -36,17 +37,18 @@ export interface StoragePlaces {
 
 export async function measureStorage({ editorFolder, patcherFolder, settingsFile, programs }: StoragePlaces): Promise<StorageView> {
   const ofUser = new Set([...(await namedIn(editorFolder, YOURS_IN_EDITOR)), ...(await namedIn(patcherFolder, YOURS_IN_PATCHER)), settingsFile]);
-  const [textures, view, yours, inFolders, program, settings] = await Promise.all([
+  const [textures, view, models, yours, inFolders, program, settings] = await Promise.all([
     bytesOf(join(editorFolder, TEXTURE_CACHE_FOLDER)),
     bytesOfAll(VIEW_CACHE_FOLDERS.map((name) => join(editorFolder, name))),
+    bytesOfAll(await namedIn(editorFolder, [MODELS_FILE_NAME])),
     bytesOfAll([...ofUser]),
     bytesOfAll([editorFolder, patcherFolder]),
     bytesOfAll(programs),
     settingsFile.startsWith(editorFolder) ? 0 : bytesOf(settingsFile),
   ]);
   // The rest of the two folders is what the apps need to run.
-  const rest = Math.max(0, inFolders + settings - textures - view - yours);
-  return { textures, view, apps: program + rest, yours, viewAtNextStart: existsSync(join(editorFolder, CLEAR_VIEW_MARK)) };
+  const rest = Math.max(0, inFolders + settings - textures - view - models - yours);
+  return { textures, view, apps: program + rest, models, yours, viewAtNextStart: existsSync(join(editorFolder, CLEAR_VIEW_MARK)) };
 }
 
 /** Clears a cache. The editor is using the one of the 3D view, so that one is only cleared before the next start. */

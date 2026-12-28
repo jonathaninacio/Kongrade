@@ -10,6 +10,8 @@ import type { AiApp, AiAppsView } from "../aiLink/aiAppTypes.ts";
 import type { AiLinkAnswer, AiLinkCommand } from "../aiLink/aiLinkTypes.ts";
 import type { AssetCatalogue } from "../catalogue/assetCatalogue.ts";
 import type { Build } from "../catalogue/builds/build.ts";
+import type { MyModels } from "../catalogue/models/myModels.ts";
+import type { MyModelsFile } from "../catalogue/models/readMyModels.ts";
 import type { InterfaceSettings, SettingsView } from "../settings/appSettings.ts";
 import type { ClearablePart, StorageView } from "../settings/storageTypes.ts";
 import type { ExportApi } from "./exportApi.ts";
@@ -61,12 +63,14 @@ interface FileApi {
   importTexts(): Promise<string | null>;
 }
 
-/** The catalogue and the builds of the user. Each save gives back what was kept. */
+/** The catalogue, the builds and the 3D models of the user. A save of the first two gives back what was kept. */
 interface CatalogueApi {
   catalogue(): Promise<AssetCatalogue>;
   saveCatalogue(catalogue: AssetCatalogue): Promise<AssetCatalogue>;
   builds(): Promise<readonly Build[]>;
   saveBuilds(builds: readonly Build[]): Promise<readonly Build[]>;
+  myModels(): Promise<MyModels>;
+  saveMyModels(models: MyModelsFile): Promise<void>;
 }
 
 /** The AI that works in the window. */

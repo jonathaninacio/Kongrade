@@ -21,17 +21,20 @@ import { DEATH_ZONE_KEY, SURVIVE_ZONE_KEY } from "../../viewer/blocks/dangerZone
 import { REGION_KEY } from "../../viewer/blocks/region/regionBlock.ts";
 import { TRIGGER_AREA_KEY } from "../../viewer/blocks/triggerArea.ts";
 import { voxelSolidCardKey } from "../../viewer/blocks/voxelSolid.ts";
-import { BUILT_IN_CARDS, type BuiltInCard, SOLID_CARDS } from "../../viewer/catalogue/blockCards.ts";
+import { BUILT_IN_CARDS, type BuiltInCard, type ModelCard, SOLID_CARDS } from "../../viewer/catalogue/blockCards.ts";
 import type { Build } from "../../viewer/catalogue/builds/build.ts";
 import type { CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
 import { SCRIPT_KEY } from "../../viewer/scripts/scriptBlock.ts";
 import { text } from "../strings.ts";
 
-/** A card that is not captured from a map: a block of the editor, or a model that the user imported. */
+/** A card that is not captured from a map: a block of the editor, or a 3D model of the user. */
 export interface BuiltInAsset extends BuiltInCard, CardLook {
   /** The line under its name. Without it, the card says "Built in". */
   readonly origin?: string;
 }
+
+/** The card of a 3D model of the user. */
+export type ModelAsset = ModelCard & BuiltInAsset;
 
 interface CardLook {
   /** What the block does. */

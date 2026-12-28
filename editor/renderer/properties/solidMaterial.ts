@@ -67,7 +67,7 @@ function partMaterialLines(placement: ModPlacement, solid: VoxelSolid): HTMLElem
   const box = makeElement("div");
   const model = modState.modDocument === null ? null : modelOfBlock(modState.modDocument, solid);
   if (model === null) {
-    box.append(mutedText(text.importPage.missingModel));
+    box.append(mutedText(text.voxelizePage.missingModel));
     return box;
   }
   const own = solid.partMaterials ?? [];

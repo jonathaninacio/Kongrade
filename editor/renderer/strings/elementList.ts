@@ -32,7 +32,7 @@ export const elementListTexts = {
     outside: "Outside regions",
     foldHelp: (name: string): string => `${name}: click to select the region and to open or close its list`,
   },
-  importedKind: "Imported",
+  modelKind: "My model",
   floorKind: "Floor",
   cameraKind: "Camera",
   groupMember: (number: number, position: string): string => `#${number} · ${position}`,

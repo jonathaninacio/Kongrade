@@ -22,6 +22,7 @@ import {
   withVoxelSolid,
   withVoxelSolidLabel,
 } from "../blocks/voxelSolid.ts";
+import type { OfferedModel } from "../catalogue/models/modelsInMod.ts";
 import { modelsOf } from "../document/importedModel.ts";
 import type { ModDocument } from "../document/modDocument.ts";
 import { withPlacementCellSize } from "../document/placementSettings.ts";
@@ -29,7 +30,7 @@ import { elementOfKind } from "./elements.ts";
 import { numberBySteps } from "./numberBySteps.ts";
 
 /** One change of a block: `solid` is the block as the changes before this one left it. */
-type SolidChange = (document: ModDocument, id: string, solid: VoxelSolid, given: JsonFields) => ModDocument;
+type SolidChange = (document: ModDocument, id: string, solid: VoxelSolid, given: JsonFields, offered: readonly OfferedModel[]) => ModDocument;
 
 /** The other changes depend on the form and on the effect, so these two come first. */
 const CHANGES: readonly SolidChange[] = [
@@ -44,29 +45,30 @@ const CHANGES: readonly SolidChange[] = [
   withNameRead,
 ];
 
-export function withSolidChanged(document: ModDocument, id: JsonValue | undefined, given: JsonObject): ModDocument {
+/** `offered` are the 3D models of the catalogue. A block can take its form from them, and from the models of the mod. */
+export function withSolidChanged(document: ModDocument, id: JsonValue | undefined, given: JsonObject, offered: readonly OfferedModel[] = []): ModDocument {
   const block = elementOfKind(document, id, isVoxelSolid, "a Write / Erase / Dig block");
   const fields = ownFieldsOf(given);
-  return CHANGES.reduce((mod, change) => change(mod, block.id, voxelSolidOf(elementOfKind(mod, block.id, isVoxelSolid, "a block")), fields), document);
+  return CHANGES.reduce((mod, change) => change(mod, block.id, voxelSolidOf(elementOfKind(mod, block.id, isVoxelSolid, "a block")), fields, offered), document);
 }
 
 // ---------- Its form ----------
 
-function withFormRead(document: ModDocument, id: string, solid: VoxelSolid, { readIfGiven }: JsonFields): ModDocument {
+function withFormRead(document: ModDocument, id: string, solid: VoxelSolid, { readIfGiven }: JsonFields, offered: readonly OfferedModel[]): ModDocument {
   const form = readIfGiven("form", oneOf(SOLID_FORMS));
-  const models = modelsOf(document).map((model) => model.id);
+  const models = [...modelsOf(document).map((model) => ({ key: model.id, model })), ...offered];
   if (form === "model" && models.length === 0) {
-    throw new Error("The mod has no imported model.");
+    throw new Error("There is no 3D model. The user makes one in Voxelize.");
   }
-  const model = readIfGiven("model", oneOf(models));
+  const wanted = readIfGiven("model", oneOf(models.map(({ key }) => key)));
   if (form !== undefined && form !== "model") {
     return withSimpleForm(document, id, form);
   }
-  if (model !== undefined && form === undefined && solid.form !== "model") {
+  if (wanted !== undefined && form === undefined && solid.form !== "model") {
     throw new Error("model is only for a block of form model.");
   }
-  const chosen = model ?? (form === undefined ? undefined : models[0]);
-  return chosen === undefined ? document : withModelForm(document, id, chosen);
+  const chosen = wanted === undefined && form !== undefined ? models[0] : models.find(({ key }) => key === wanted);
+  return chosen === undefined ? document : withModelForm(document, id, chosen.model);
 }
 
 function withSidesRead(document: ModDocument, id: string, solid: VoxelSolid, { readIfGiven }: JsonFields): ModDocument {

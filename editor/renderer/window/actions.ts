@@ -6,6 +6,7 @@
  * The file that does the action gives it to `provideWindowActions` when the window opens (editor/renderer/viewer.ts).
  */
 
+import type { ModelsAndMod } from "../../viewer/catalogue/models/modelsInMod.ts";
 import type { SessionCamera } from "../../viewer/document/editorSession.ts";
 import type { ModDocument } from "../../viewer/document/modDocument.ts";
 import type { EditMode } from "../../viewer/gameMap/editModes.ts";
@@ -24,6 +25,8 @@ export interface PagePoint {
 export interface WindowActions {
   /** Shows another mod in Create: its drawings, its list and its properties follow. */
   readonly setModDocument: (document: ModDocument | null, change?: ModChange) => void;
+  /** The same, with other 3D models of the user in the catalogue. */
+  readonly setModelsAndMod: (state: ModelsAndMod, change?: ModChange) => void;
   /** Draws the mod again, for a drawing that was still loading. */
   readonly showCreatorScene: () => void;
   /** Fills the list of the mod's elements again. */
@@ -42,7 +45,9 @@ export interface WindowActions {
   readonly showDetails: (element: SceneObject | null) => void;
   /** Updates the buttons that choose the map, its scenario and its sublayer. */
   readonly showViewButtons: () => void;
-  /** Goes to another environment: View, Create, Export, Import or Script. */
+  /** Shows the Voxelize page again when it is open: the mod changed, or a button of the menu. */
+  readonly showVoxelizePage: () => void;
+  /** Goes to another environment: View, Create, Export, Voxelize or Script. */
   readonly setEnvironment: (environment: Environment) => void;
   /** Goes to another mode: Scene, Source, Area or Action. */
   readonly setMode: (mode: EditMode) => void;
@@ -67,6 +72,7 @@ function actions(): WindowActions {
 }
 
 export const setModDocument: WindowActions["setModDocument"] = (document, change) => actions().setModDocument(document, change);
+export const setModelsAndMod: WindowActions["setModelsAndMod"] = (state, change) => actions().setModelsAndMod(state, change);
 export const showCreatorScene: WindowActions["showCreatorScene"] = () => actions().showCreatorScene();
 export const showModItems: WindowActions["showModItems"] = () => actions().showModItems();
 export const showCopyDetails: WindowActions["showCopyDetails"] = () => actions().showCopyDetails();
@@ -76,6 +82,7 @@ export const openScene: WindowActions["openScene"] = (stage, scenario, keepCamer
 export const selectAll: WindowActions["selectAll"] = (elements, focus, showProperties) => actions().selectAll(elements, focus, showProperties);
 export const showDetails: WindowActions["showDetails"] = (element) => actions().showDetails(element);
 export const showViewButtons: WindowActions["showViewButtons"] = () => actions().showViewButtons();
+export const showVoxelizePage: WindowActions["showVoxelizePage"] = () => actions().showVoxelizePage();
 export const setEnvironment: WindowActions["setEnvironment"] = (environment) => actions().setEnvironment(environment);
 export const setMode: WindowActions["setMode"] = (mode) => actions().setMode(mode);
 export const updateTools: WindowActions["updateTools"] = () => actions().updateTools();

@@ -8,7 +8,7 @@ import { type Build, isBakedBuild } from "../../viewer/catalogue/builds/build.ts
 import type { AssetPicture, CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
 import { cardName } from "../../viewer/catalogue/placeCard.ts";
 import { text } from "../strings.ts";
-import type { BuiltInAsset, Placeable } from "./builtInCards.ts";
+import type { BuiltInAsset, ModelAsset, Placeable } from "./builtInCards.ts";
 import { turningPicture } from "./turningPicture.ts";
 
 /** The kind of data that a dragged card carries: its key. */
@@ -29,6 +29,14 @@ export function builtInCard(item: BuiltInAsset, use: CardUse): HTMLElement {
   const lines = [cardLine("asset-unit", item.origin ?? text.builtIns.madeHere), cardLine("asset-from", item.detail)];
   const card = cardOf(item, use, { image: null, iconName: item.iconName, lines });
   card.dataset["builtIn"] = item.key;
+  return card;
+}
+
+/** The card of a 3D model of the user. Its copies in the maps stay when the card is removed. */
+export function modelCard(item: ModelAsset, use: CardUse): HTMLElement {
+  const card = builtInCard(item, use);
+  card.title = item.name;
+  card.append(removeButton(card, text.confirmRemoveModel, () => use.remove(item.key)));
   return card;
 }
 

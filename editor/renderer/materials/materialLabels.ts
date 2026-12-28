@@ -3,8 +3,6 @@
  */
 
 import { makeElement } from "../../../ui/makeElement.ts";
-import { materialOfSlot } from "../../viewer/materials/paletteSlots.ts";
-import { showWithPalettes } from "../create/modPalettes.ts";
 import { materialColor } from "../scene/materialColors.ts";
 import { text } from "../strings.ts";
 import { windowState } from "../window/windowState.ts";
@@ -67,22 +65,4 @@ export function materialFold(isOpen = true): MaterialFold {
 function factsOf(material: string, slot: string, palette: string | null): HTMLElement[] {
   const { element } = materialFacts(gameMaterials, material, palette === null ? null : { slot, palette });
   return [makeElement("summary", text.materialPicker.about(material)), element];
-}
-
-/** The facts of the material that a slot has in a palette, once the palettes of the game are read. */
-export function slotFacts(slot: string, palette: string | null): HTMLElement {
-  const fold = materialFold();
-  showWithPalettes((palettes) => {
-    fold.show(palettes === null || palette === null ? null : materialOfSlot(palettes, palette, slot), slot, palette);
-  });
-  return fold.element;
-}
-
-/** Whether DK eats the material that a slot has in a palette, once the palettes of the game are read. */
-export function slotEdibleMark(slot: string, palette: string | null): HTMLElement {
-  const holder = makeElement("span", "", "edible-holder");
-  showWithPalettes((palettes) => {
-    holder.replaceChildren(edibleMark(gameMaterials, palettes === null || palette === null ? null : materialOfSlot(palettes, palette, slot), true));
-  });
-  return holder;
 }

@@ -6,6 +6,8 @@ import type { VoxelMaterialPresets } from "../../../core/voxel/materials/materia
 
 /** The game takes from this palette the types that another one does not have. */
 export const FALLBACK_PALETTE = "Default";
+/** What a palette writes in a slot that it leaves empty. */
+const EMPTY_SLOT = "Dummy000";
 
 export interface PaletteSlot {
   readonly slot: string;
@@ -23,4 +25,10 @@ export function paletteSlots(palettes: VoxelMaterialPresets, palette: string): P
 /** The material that a palette has in a slot. Null when it has none. */
 export function materialOfSlot(palettes: VoxelMaterialPresets, palette: string, slot: string): string | null {
   return paletteSlots(palettes, palette).find((entry) => entry.slot === slot)?.material ?? null;
+}
+
+/** Whether a palette has a real material in a slot. */
+export function hasMaterialIn(palettes: VoxelMaterialPresets, palette: string, slot: string): boolean {
+  const material = materialOfSlot(palettes, palette, slot);
+  return material !== null && material !== EMPTY_SLOT;
 }

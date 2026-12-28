@@ -12,6 +12,8 @@ import type { RecycleBoxName } from "../../viewer/blocks/recycleVoxel.ts";
 import { type AssetCatalogue, EMPTY_CATALOGUE } from "../../viewer/catalogue/assetCatalogue.ts";
 import type { Build } from "../../viewer/catalogue/builds/build.ts";
 import type { CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
+import type { ModelsAndMod } from "../../viewer/catalogue/models/modelsInMod.ts";
+import { type MyModels, NO_MODELS } from "../../viewer/catalogue/models/myModels.ts";
 import { type EditHistory, startHistory } from "../../viewer/document/editHistory.ts";
 import type { ModDocument, ModPlacement } from "../../viewer/document/modDocument.ts";
 import type { Placeable } from "../catalogue/builtInCards.ts";
@@ -43,6 +45,8 @@ export interface ModState {
   gameNpcsState: "unread" | "reading" | "read";
   /** The builds that the user keeps in the catalogue. */
   builds: readonly Build[];
+  /** The 3D models that the user keeps in the catalogue. Only `changeMyModels.ts` and the history change them. */
+  myModels: MyModels;
   /** The elements that Copy took, as they were then. They can be pasted in any mod. */
   copyClipboard: ModPlacement[];
   /** The assets of the elements in the clipboard. Another mod needs them too. */
@@ -77,7 +81,7 @@ export interface ModState {
   barrelAimShown: { readonly id: string; readonly kind: "barrel" | "element" } | null;
   /** The moods of the levels. They are read once, when they are first needed. */
   environmentMoodsRead: Promise<readonly { readonly environment: string; readonly profiles: readonly string[] }[]> | null;
-  editHistory: EditHistory<ModDocument | null>;
+  editHistory: EditHistory<ModelsAndMod>;
   /** The material window is open. Its button "Apply" only tries a material, so it makes no step in the history. */
   tryingMaterial: boolean;
 }
@@ -89,6 +93,7 @@ export const modState: ModState = {
   gameNpcs: [],
   gameNpcsState: "unread",
   builds: [],
+  myModels: NO_MODELS,
   copyClipboard: [],
   copyClipboardAssets: [],
   viewPointer: null,
@@ -106,6 +111,6 @@ export const modState: ModState = {
   createInfoTab: "list",
   barrelAimShown: null,
   environmentMoodsRead: null,
-  editHistory: startHistory(null),
+  editHistory: startHistory({ mine: NO_MODELS, document: null }),
   tryingMaterial: false,
 };

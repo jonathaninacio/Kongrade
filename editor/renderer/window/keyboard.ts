@@ -2,6 +2,7 @@
  * The keys of the keyboard: the shortcuts that the user can change in the Parameters, then the fixed ones.
  */
 
+import type { Environment } from "../../viewer/screen/environments.ts";
 import { actionOfHotkey, type HotkeyAction, hotkeyOf } from "../../viewer/settings/hotkeys.ts";
 import { copyCopies, pasteCopies } from "../create/clipboard.ts";
 import { deleteCopies } from "../create/copyActions.ts";
@@ -78,11 +79,14 @@ function stepBack(isInField: boolean): void {
 
 // ---------- The keys that change the mod ----------
 
-/** Delete, copy and paste are for Create. Undo and redo are for Create and Script. */
+/** The environments that change the mod. */
+const HAS_UNDO: readonly Environment[] = ["create", "script", "voxelize"];
+
+/** Delete, copy and paste are for Create. */
 function useEditKey(event: KeyboardEvent): void {
   const { environment } = windowState;
   const isCreate = environment === "create" && modState.modDocument !== null;
-  const act = (isCreate ? copyKeyAction(event) : null) ?? (environment === "create" || environment === "script" ? undoKeyAction(event) : null);
+  const act = (isCreate ? copyKeyAction(event) : null) ?? (HAS_UNDO.includes(environment) ? undoKeyAction(event) : null);
   if (act !== null) {
     event.preventDefault();
     act();
@@ -129,6 +133,9 @@ const HOTKEY_ACTIONS: Readonly<Record<HotkeyAction, () => void>> = {
   "mode-action": () => setMode("action"),
 };
 
+/** The environments whose view has no mode, no tags and no info window: only the shortcut of the textures is for them. */
+const ONLY_RENDER: readonly Environment[] = ["voxelize"];
+
 /** The shortcuts do nothing in first person, where the keys move the camera, and in the pages without a 3D view. */
 function useHotkey(event: KeyboardEvent): void {
   if (hasControl(event) || event.altKey || firstPerson.isActive || !settingsPageElement.hidden) {
@@ -142,7 +149,7 @@ function useHotkey(event: KeyboardEvent): void {
   }
   const key = hotkeyOf(event.key);
   const action = key === null || windowState.environment === "export" ? null : actionOfHotkey(userSettings.hotkeys, key);
-  if (action !== null) {
+  if (action !== null && (action === "render" || !ONLY_RENDER.includes(windowState.environment))) {
     event.preventDefault();
     HOTKEY_ACTIONS[action]();
   }

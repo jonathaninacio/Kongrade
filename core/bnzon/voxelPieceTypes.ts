@@ -57,7 +57,7 @@ export interface DerivedSource extends TurnedPiece {
 }
 
 /**
- * 3D models of the author, made into voxels on a grid of `cellSize` metres. The editor's Import environment writes
+ * 3D models of the author, made into voxels on a grid of `cellSize` metres. The editor's Voxelize environment writes
  * them.
  */
 export interface ModelSource extends TurnedPiece {

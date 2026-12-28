@@ -11,7 +11,7 @@ import { readPreviewJobs } from "../../../editor/viewer/bake/readPreviewJobs.ts"
 import { PIECE_CELL_SIZES, PIECE_TYPES } from "../../../editor/viewer/blocks/pieceCells.ts";
 import { newVoxelSolid, voxelSolidOf, withVoxelSolid } from "../../../editor/viewer/blocks/voxelSolid.ts";
 import { newWaterBlock, withWater } from "../../../editor/viewer/blocks/waterBlock.ts";
-import { modelKey, withModel, withoutModel } from "../../../editor/viewer/document/importedModel.ts";
+import { modelKey, withModel } from "../../../editor/viewer/document/importedModel.ts";
 import { encodeTriangles } from "../../../editor/viewer/document/modelTriangles.ts";
 import { withModInfo } from "../../../editor/viewer/document/modInfo.ts";
 import { newSublayer } from "../../../editor/viewer/document/newMod.ts";
@@ -22,7 +22,6 @@ import { WATER_SURFACES, WATER_ZONES } from "../../../editor/viewer/export/water
 import { asSaved } from "../../support/asSaved.ts";
 import { assetOf, bareSublayer, INFO, VERSIONS } from "../../support/exportedMods.ts";
 import { jsonNumberAt, operationsOf, preloadEntriesOf, savedWith, withJsonAt } from "../../support/jsonQuery.ts";
-import { lastElement } from "../../support/modElements.ts";
 import { present } from "../../support/present.ts";
 
 test("a copy of an imported model is a piece of the patcher's own voxels, its elements STL files of the package; read back", () => {
@@ -64,11 +63,10 @@ test("a copy of an imported model is a piece of the patcher's own voxels, its el
     assert.equal(PIECE_TYPES.get(metres), piece.partsType);
   }
   // A copy whose model is missing is counted.
-  assert.deepEqual(modPatch(withoutModel(mod, made.id), assetOf, VERSIONS).pending, []);
-  assert.equal(withoutModel(mod, made.id).placements.some((placement) => placement.assetKey === modelKey(made.id)), false);
+  assert.equal(modPatch({ ...mod, models: [] }, assetOf, VERSIONS).pending.length, 1);
 });
 
-test("a Write / Erase / Dig block in the form of an imported model: its STL files in the package, read back; gone with its model", () => {
+test("a Write / Erase / Dig block in the form of an imported model: its STL files in the package, read back", () => {
   const corner = (i: number): number[] => [i & 1 ? 2 : -2, i & 2 ? 4 : 0, i & 4 ? 2 : -2];
   const faces = [[0, 2, 6, 4], [1, 5, 7, 3], [0, 4, 5, 1], [2, 3, 7, 6], [0, 1, 3, 2], [4, 6, 7, 5]] as const;
   const cube = new Float32Array(faces.flatMap(([a, b, c, d]) => [...corner(a), ...corner(b), ...corner(c), ...corner(a), ...corner(c), ...corner(d)]));
@@ -78,7 +76,6 @@ test("a Write / Erase / Dig block in the form of an imported model: its STL file
     elements: [{ name: "cube", material: "Soil_Type_00", palette: null, triangles: encodeTriangles(cube) }],
   });
   let mod = withPlacement(made.document, newVoxelSolid([0, 0, 0], { form: "cube", effect: "write" }));
-  const writeId = lastElement(mod).id;
   mod = withPlacement(mod, {
     ...newVoxelSolid([1, 1, 0], { form: "model", effect: "erase" }),
     solid: { form: "model", effect: "erase", material: "Rock_Type_00", model: made.id },
@@ -92,10 +89,6 @@ test("a Write / Erase / Dig block in the form of an imported model: its STL file
   const [, cut] = piece.source.solids;
   assert.deepEqual(cut?.model, [{ file: "models/m1/element1.stl", material: "Soil_Type_00" }]);
   assert.deepEqual(cut?.size, [1, 2, 1], "a model's size is its stretch");
-  // A block becomes a cube when its model is deleted.
-  const without = withoutModel(mod, made.id);
-  assert.equal(without.placements.find((placement) => placement.solid !== undefined && placement.id !== writeId)?.solid?.form, "cube");
-  assert.equal(without.placements.find((placement) => placement.solid !== undefined && placement.id !== writeId)?.solid?.model, undefined);
 });
 
 test("a block's sides, round edges and relief go to the patch's solids, read back the same, and are saved", async () => {

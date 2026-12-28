@@ -48,6 +48,7 @@ In **Properties**, each block has these settings:
 - **Relief**: bumps on its surface. **Perlin** gives soft hills, **Worley** gives broken stone, and **Value** gives round bumps.
 - **Material**: what it is made of. The window of the materials says if DK can eat it, and if it is dangerous.
 - **Cell size**: small cells show more detail, but they make a heavier file. Relief smaller than a cell does not show.
+  Blocks of all the sizes show on the map that the player opens in the game.
 
 In the mode **Scene**, **Bake preview** at the top shows the ground as the game will make it. **Bake block** does it for one block
 only. Do it again after a change.

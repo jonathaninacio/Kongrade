@@ -51,6 +51,8 @@ export const sliceToggle = element("slice-toggle", HTMLButtonElement);
 // "Render" shows the ground with the look of the game, as near as the editor can. Without it, the ground is in blocks
 // of colour.
 export const renderToggle = element("render-toggle", HTMLButtonElement);
+/** Donkey Kong beside a 3D model of the user, in Voxelize. */
+export const donkeyKongToggle = element("donkey-kong-toggle", HTMLButtonElement);
 export const toolsBar = element("tools", HTMLElement);
 export const catalogueElement = element("catalogue", HTMLElement);
 export const contextMenu = element("context-menu", HTMLDivElement);

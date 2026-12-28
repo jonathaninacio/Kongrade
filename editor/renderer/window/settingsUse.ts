@@ -3,12 +3,14 @@
  */
 
 import type { GameLanguage } from "../../../core/bnzon/gameLanguages.ts";
+import { workedModels } from "../../viewer/catalogue/models/myModels.ts";
 import { trimmed } from "../../viewer/document/editHistory.ts";
 import { sessionText } from "../../viewer/document/editorSession.ts";
 import type { InterfaceSettings, SettingsView } from "../../viewer/settings/appSettings.ts";
 import type { TerrainDetail } from "../../viewer/settings/terrainDetail.ts";
 import { isBuiltIn } from "../catalogue/builtInCards.ts";
 import { cataloguePanel } from "../catalogue/catalogueCards.ts";
+import { removeAllModels } from "../create/changeMyModels.ts";
 import { modState } from "../create/modState.ts";
 import { showHistoryButtons } from "../create/undoRedo.ts";
 import { updateLabels } from "../labels/showLabels.ts";
@@ -49,6 +51,8 @@ export const settingsPage = new SettingsPage(settingsTopics, settingsBody, {
   copyAiSettings: () => api.copyAiSettings(),
   storage: () => api.storage(),
   clearStorage: (part) => api.clearStorage(part),
+  modelCount: () => workedModels(modState.myModels).length,
+  deleteModels: () => removeAllModels().then(() => api.storage()),
   openProjectPage: () => void api.openProjectPage(),
 });
 

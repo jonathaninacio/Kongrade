@@ -11,7 +11,7 @@ import { putCamera } from "./actions.ts";
 import { windowState } from "./windowState.ts";
 
 /** The camera of each environment: where it is, and the point that it turns around. */
-export const cameras: Record<Environment, SessionCamera | null> = { view: null, create: null, script: null, export: null, import: null };
+export const cameras: Record<Environment, SessionCamera | null> = { view: null, create: null, script: null, export: null, voxelize: null };
 
 export function cameraNow(): SessionCamera {
   if (windowState.seenThrough !== null) {

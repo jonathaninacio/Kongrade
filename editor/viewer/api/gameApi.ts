@@ -74,6 +74,8 @@ export interface ShapeApi {
   pieceFileSize(piece: string, cellSize: number): Promise<number>;
   /** `level` is the level of detail. 0 has the most details. */
   objectModel(name: string, level: number): Promise<ObjectModelData>;
+  /** Donkey Kong as he waits, to show how large something is beside him. */
+  donkeyKong(): Promise<ObjectModelData>;
   /** A character made of voxels, as it looks in a map. */
   voxelNpcModel(actor: string, stage: string): Promise<ObjectModelData>;
   assetShapes(stage: string, scenario: number, elements: readonly ShapeRequest[]): Promise<AssetShapes>;

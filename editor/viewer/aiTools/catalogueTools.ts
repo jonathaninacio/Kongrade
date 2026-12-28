@@ -14,8 +14,8 @@ export const CATALOGUE_TOOLS: readonly AiTool[] = [
     name: "list_catalogue",
     description: sentences(
       "Lists the cards that you can place with add_element. Each card has a key.",
-      "It has the blocks of the editor, the imported models of the mod and the characters of the game.",
-      "It also has what the user keeps: elements captured from the maps of the game, and groups of their own, named My builds.",
+      "It has the blocks of the editor, and the characters of the game.",
+      "It also has what the user keeps: elements captured from the maps of the game, groups of their own, named My builds, and 3D models made in Voxelize, named My models.",
       "A build marked baked is one piece.",
     ),
     inputSchema: inputs({ search: described(TEXT, "Part of the name of a card. Optional.") }),

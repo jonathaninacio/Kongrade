@@ -26,6 +26,7 @@ export const windowTexts = {
     mod: { show: "Activate mod highlight", hide: "Deactivate mod highlight" },
     slice: { show: "Activate slice", hide: "Deactivate slice" },
     render: { show: "Show the game's render", hide: "Show blocks of colour" },
+    donkeyKong: { show: "Show DK, to compare the size", hide: "Hide DK" },
     sky: {
       show: "Show the sky and the far scenery",
       hide: "Fade the sky and the far scenery. They cannot be clicked then.",
@@ -80,8 +81,8 @@ export const windowTexts = {
   remove: "Remove",
   cancel: "Cancel",
   cannotMove: (element: string, field: string): string => `${element} has no ${field} value in the map: this move cannot be saved.`,
-  environments: { view: "View", create: "Create", script: "Script", export: "Export", import: "Import" },
-  environmentHelp: "Choose what you want to do: look at the game's maps, build your mod, write its scripts, export it, or import 3D models.",
+  environments: { view: "View", create: "Create", script: "Script", export: "Export", voxelize: "Voxelize" },
+  environmentHelp: "Choose what you want to do: look at the game's maps, build your mod, write its scripts, export it, or turn 3D models into voxels.",
   newSessionHelp: "New: start a new mod (a sublayer)",
   openSession: "Open a session",
   saveSession: "Save the session",

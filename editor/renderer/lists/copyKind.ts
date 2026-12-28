@@ -46,7 +46,7 @@ const COPY_KINDS: readonly CopyKind[] = [
   { isKind: isSurviveZone, name: text.surviveZoneKind },
   { isKind: (placement) => floorBoxOf(placement) === "worldWall", name: text.worldWallKind },
   { isKind: isSwitchAnd, name: text.andKind },
-  { isKind: isModelPlacement, name: text.importedKind },
+  { isKind: isModelPlacement, name: text.modelKind },
   { isKind: (placement) => floorBoxOf(placement) !== null, name: text.floorKind },
   { isKind: hasCameras, name: text.cameraKind },
 ];

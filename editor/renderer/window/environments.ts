@@ -1,5 +1,5 @@
 /**
- * Goes from one environment to another: View, Create, Script, Export, Import. Each one has its own camera.
+ * Goes from one environment to another: View, Create, Script, Export, Voxelize. Each one has its own camera.
  */
 
 import type { Environment } from "../../viewer/screen/environments.ts";
@@ -23,7 +23,7 @@ import { updateTitles } from "./buttonTitles.ts";
 import { armAsset, setTool } from "./chosenTool.ts";
 import { cameraNow, cameras, frameMod } from "./environmentCameras.ts";
 import { activeInfoPanel, infoToggle, showEnvironment } from "./pageElements.ts";
-import { exportPage, importPage, scriptPage } from "./pages.ts";
+import { exportPage, voxelizePage, scriptPage } from "./pages.ts";
 import { closeViewPopovers } from "./popovers.ts";
 import { remember } from "./remembered.ts";
 import { showCatalogueButton } from "./toolbar.ts";
@@ -35,7 +35,7 @@ const REFRESH: Readonly<Record<Environment, () => void>> = {
   create: () => showModItems(),
   script: () => scriptPage.refresh(),
   export: () => exportPage.refresh(),
-  import: () => importPage.refresh(),
+  voxelize: () => voxelizePage.refresh(),
 };
 
 export function enterEnvironment(chosen: Environment): void {

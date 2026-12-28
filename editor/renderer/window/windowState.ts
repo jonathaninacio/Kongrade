@@ -43,6 +43,8 @@ export interface WindowState {
   /** The textures of the game, or plain colours. */
   gameRenderShown: boolean;
   labelsShown: boolean;
+  /** Donkey Kong beside a 3D model of the user, in Voxelize. He tells its size. */
+  donkeyKongShown: boolean;
 
   // The place of the view.
 
@@ -91,6 +93,7 @@ export const windowState: WindowState = {
   modShown: false,
   gameRenderShown: false,
   labelsShown: true,
+  donkeyKongShown: recall("donkeyKong") !== "hidden",
   viewShift: 0,
   viewFreeWidth: 0,
   renderUntil: 0,

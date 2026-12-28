@@ -1,7 +1,7 @@
 /**
  * The panel of the catalogue: its cards, in categories that open and close.
  *
- * First the blocks of the editor, then the builds of the user, the characters of the game, the imported models, and
+ * First the blocks of the editor, then the builds of the user, the characters of the game, the user's 3D models, and
  * last what the user captured from the maps.
  */
 
@@ -11,8 +11,8 @@ import type { Build } from "../../viewer/catalogue/builds/build.ts";
 import type { CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
 import { closeMenu, openMenu } from "../menus/contextMenu.ts";
 import { text } from "../strings.ts";
-import { buildCard, builtInCard, capturedCard, type CardUse, characterCard } from "./assetCard.ts";
-import { BUILT_IN_ASSETS, type BuiltInAsset, type Placeable } from "./builtInCards.ts";
+import { buildCard, builtInCard, capturedCard, type CardUse, characterCard, modelCard } from "./assetCard.ts";
+import { BUILT_IN_ASSETS, type ModelAsset, type Placeable } from "./builtInCards.ts";
 import { capturedCardMenu, categoryMenu } from "./catalogueMenus.ts";
 
 /** What the window does when the user acts on the catalogue. */
@@ -41,7 +41,7 @@ type FixedCategory = "essentials" | "builds" | "characters" | "models" | "uncate
 interface CatalogueContents {
   readonly catalogue: AssetCatalogue;
   readonly used: ReadonlySet<string>;
-  readonly models: readonly BuiltInAsset[];
+  readonly models: readonly ModelAsset[];
   readonly builds: readonly Build[];
 }
 
@@ -94,6 +94,18 @@ export class CataloguePanel {
     this.#fill();
   }
 
+  /** Opens the panel on the card of a model of the user. */
+  showModelCard(key: string): void {
+    this.#closed.delete("models");
+    if (!this.isOpen) {
+      this.setOpen(true);
+      this.#events.toggled();
+    }
+    this.#fill();
+    const cards = [...this.#grid.querySelectorAll<HTMLElement>(".asset-card")];
+    cards.find((card) => card.dataset["builtIn"] === key)?.scrollIntoView({ block: "center" });
+  }
+
   /** `count` is how many characters there will be once they are all read. */
   setCharacters(assets: readonly CatalogueAsset[], count: number): void {
     this.#characters = { assets, count };
@@ -127,7 +139,7 @@ export class CataloguePanel {
       ...this.#section("characters", text.gameNpcs.category, this.#characters.count, () => this.#characters.assets.map((asset) => characterCard(asset, use))),
       ...(models.length === 0
         ? []
-        : this.#section("models", text.builtIns.importedCategory, models.length, () => models.map((item) => builtInCard(item, use)))),
+        : this.#section("models", text.builtIns.modelsCategory, models.length, () => models.map((item) => modelCard(item, use)))),
       ...this.#capturedSections(catalogue, use),
     );
   }

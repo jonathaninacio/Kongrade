@@ -1,7 +1,7 @@
 /**
  * What the game says of a material, in words: its colour, how it breaks, what DK can do on it, what hurts him.
  *
- * The window of the materials, the Properties and the Import page show these facts. The AI reads the same words.
+ * The window of the materials, the Properties and the Voxelize page show these facts. The AI reads the same words.
  */
 
 import type { VoxelMaterialLook, VoxelMaterialSheet } from "../../../core/voxel/materials/materialTypes.ts";

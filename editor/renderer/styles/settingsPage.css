@@ -112,7 +112,7 @@ body.settings-open #install {
 
 /*
  * The storage. One bar shows all the space that is used. Under it, each part has a row with its colour, its size and
- * its share. A cache also has the button "Clear".
+ * its share. A cache also has the button "Clear", and the 3D models have "Delete all".
  */
 #settings-body .storage {
   max-width: 760px;
@@ -142,7 +142,7 @@ body.settings-open #install {
 
 .storage-row {
   display: grid;
-  grid-template-columns: var(--space-16) minmax(0, 1fr) 70px 50px 74px;
+  grid-template-columns: var(--space-16) minmax(0, 1fr) 70px 50px 84px;
   align-items: center;
   gap: var(--space-10);
   min-height: 52px;
@@ -180,7 +180,9 @@ body.settings-open #install {
 
 :is(.storage-bar, .storage-row) > .storage-view { background: var(--success); }
 
-:is(.storage-bar, .storage-row) > .storage-yours { background: var(--environment-import); }
+:is(.storage-bar, .storage-row) > .storage-models { background: var(--mod); }
+
+:is(.storage-bar, .storage-row) > .storage-yours { background: var(--environment-voxelize); }
 
 /* The transparency. The settings are on the left, and the picture that shows them is on the right. */
 #settings-body .transparency-line {

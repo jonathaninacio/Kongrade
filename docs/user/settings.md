@@ -30,7 +30,7 @@ speed of the zoom. If your mouse has no good middle button, tick **Hold Space to
   another name.
 - **History**: how many steps you can undo.
 - **Storage**: what the editor keeps on your computer. It keeps the textures of the game to open the maps faster. You can clear
-  them.
+  them. You can also delete all your 3D models at once.
 
 ## If the editor is slow
 

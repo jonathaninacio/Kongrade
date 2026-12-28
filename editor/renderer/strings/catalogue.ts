@@ -7,6 +7,7 @@ export const catalogueTexts = {
   removeAsset: "Remove from the catalogue",
   confirmRemoveAsset: "Remove this asset from the catalogue?",
   confirmRemoveUsedAsset: "This asset is used in the Create environment. Remove it from the catalogue anyway?",
+  confirmRemoveModel: "Delete this model? Its copies in your maps stay.",
   assetUsed: "Used in the Create environment",
   /** The categories of the catalogue, in the menu of a right click on a card. */
   categories: {
@@ -24,9 +25,9 @@ export const catalogueTexts = {
   },
   builtIns: {
     category: "Essentials",
-    importedCategory: "Imported models",
-    imported: (elements: number, cellSize: number): string => `Your model: ${counted(elements, "element")}, cells of ${cellSize} m`,
-    importedHere: "Imported",
+    modelsCategory: "My models",
+    model: (elements: number, cellSize: number): string => `Your model: ${counted(elements, "element")}, cells of ${cellSize} m`,
+    modelOrigin: "My model",
     madeHere: "Built in",
     recycleVoxel: "Box A's matter moves to box B",
     tunnelIn: "Arrival: where the player falls from above",

@@ -90,12 +90,12 @@ export const THEME_3D = {
   /** The teapot of the Parameters, which shows the detail of the ground. */
   previewTeapot: token("--preview-teapot"),
 
-  /** The view of the Import page. */
-  importView: {
-    background: token("--import-background"),
-    groundLight: token("--import-ground-light"),
-    floor: token("--import-floor"),
-    floorMiddle: token("--import-floor-middle"),
+  /** The view of the Voxelize page. */
+  voxelizeView: {
+    background: token("--voxelize-background"),
+    groundLight: token("--voxelize-ground-light"),
+    floor: token("--voxelize-floor"),
+    floorMiddle: token("--voxelize-floor-middle"),
   },
 
   /** The red of the slice. */

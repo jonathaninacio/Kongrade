@@ -1,9 +1,10 @@
 /**
- * The three pages that take the place of the scene: Export, Import and Script.
+ * The three pages that take the place of the scene: Export, Voxelize and Script.
  */
 
 import * as THREE from "three";
 import type { Vector3 } from "../../../core/geometry/vector3.ts";
+import { myModelKey } from "../../viewer/catalogue/models/modelsInMod.ts";
 import { scriptChecks } from "../../viewer/checks/scriptChecks.ts";
 import { withFrozenIdKey, withModInfo } from "../../viewer/document/modInfo.ts";
 import { withPlacement } from "../../viewer/document/placementList.ts";
@@ -12,24 +13,24 @@ import type { ModDraft } from "../../viewer/package/shownPackage.ts";
 import { newLaneScript } from "../../viewer/scripts/newScript.ts";
 import { isScriptBlock } from "../../viewer/scripts/scriptBlock.ts";
 import { elementChoices, otherScriptChoices } from "../../viewer/scripts/scriptChoices.ts";
+import { cataloguePanel, modelCards } from "../catalogue/catalogueCards.ts";
+import { changeMyModels } from "../create/changeMyModels.ts";
 import { assetOfPlacement } from "../create/modElements.ts";
-import { modPiecePalette, modScenePalettes } from "../create/modPalettes.ts";
 import { modState } from "../create/modState.ts";
 import { selectCopy } from "../create/selectElement.ts";
 import { setUpExportPage } from "../export/exportPage.ts";
 import { modDraftOf } from "../export/modDraft.ts";
-import { setUpImportPage } from "../import/importPage.ts";
-import { openMaterialWindow } from "../materials/gameMaterials.ts";
-import { slotEdibleMark, slotFacts } from "../materials/materialLabels.ts";
 import { modDetailsForm } from "../properties/modDetailsForm.ts";
 import { setFirstPerson } from "../scene/firstPerson.ts";
-import { materialColor } from "../scene/materialColors.ts";
 import { creatorScene } from "../scene/scene3d.ts";
 import { setUpScriptPage } from "../script/scriptPage.ts";
 import { text } from "../strings.ts";
-import { setEnvironment, setModDocument, setMode } from "./actions.ts";
+import { setUpVoxelizePage } from "../voxelize/voxelizePage.ts";
+import { setEnvironment, setModDocument, setModelsAndMod, setMode } from "./actions.ts";
+import { armAsset } from "./chosenTool.ts";
 import { element, exportBnzmapButton, firstPersonButton, orbitButton, statusText } from "./pageElements.ts";
 import { api } from "./viewerApi.ts";
+import { windowState } from "./windowState.ts";
 
 /** The mod of the session, ready to be a package. Null when the session has no mod. */
 function currentDraft(): ModDraft | null {
@@ -96,30 +97,40 @@ export const scriptPage = setUpScriptPage({
   },
 });
 
-export const importPage = setUpImportPage({
-  side: element("import-side", HTMLDivElement),
-  view: element("import-view", HTMLDivElement),
-  document: () => modState.modDocument,
-  changeDocument: (next) => setModDocument(next),
-  chooseMaterial: async (slot, palette) => {
-    const scene = modState.modDocument === null ? [] : await modScenePalettes(modState.modDocument);
-    return openMaterialWindow({
-      slot,
-      chosenSlot: slot,
-      palette: palette ?? scene[0] ?? null,
-      scenePalettes: scene,
-      paletteCountWith: () => scene.length,
-      // The model is drawn again when it is chosen.
-      apply: () => undefined,
-    });
+export const voxelizePage = setUpVoxelizePage({
+  page: element("voxelize-page", HTMLElement),
+  view: element("voxelize-view", HTMLDivElement),
+  welcome: element("voxelize-welcome", HTMLDivElement),
+  models: element("voxelize-models", HTMLElement),
+  model: element("voxelize-model", HTMLElement),
+  mine: () => modState.myModels,
+  changeModels: changeMyModels,
+  tryModels: (next) => setModelsAndMod({ mine: next, document: modState.modDocument }, "history"),
+  placeInMap: (id) => {
+    const card = modelCards().find(({ key }) => key === myModelKey(id));
+    if (card === undefined) {
+      return;
+    }
+    // Create opens with no card in hand, so the card is taken after.
+    setEnvironment("create");
+    if (modState.modDocument === null) {
+      statusText.textContent = text.voxelizePage.needsMod;
+    } else {
+      armAsset(card);
+    }
+    cataloguePanel.showModelCard(card.key);
   },
-  materialColor: (slot) => materialColor(slot),
-  edibleMark: (slot, palette) => slotEdibleMark(slot, palette ?? modPiecePalette()),
-  materialInfo: (slot, palette) => slotFacts(slot, palette ?? modPiecePalette()),
   status: (message) => {
     statusText.textContent = message;
   },
 });
+
+/** The other environments hide the page, and it is shown again when the user comes back to it. */
+export function refreshVoxelizePage(): void {
+  if (windowState.environment === "voxelize") {
+    voxelizePage.refresh();
+  }
+}
 
 /** Runs once, when the window opens. */
 export function setUpPages(): void {

@@ -44,11 +44,11 @@ function statusOf({ installFolder, gameProblem, versions, riskyMode, catalogue }
 }
 
 /** The same cards as the catalogue of the window. */
-function cardsOf({ riskyMode, builds, catalogue }: Workspace, session: SessionFile, gameNpcs: readonly CatalogueAsset[]): readonly PlacingCard[] {
+function cardsOf({ riskyMode, models, builds, catalogue }: Workspace, session: SessionFile, gameNpcs: readonly CatalogueAsset[]): readonly PlacingCard[] {
   return [
     ...BUILT_IN_CARDS.filter((card) => riskyMode || card.riskyOnly !== true),
     ...SOLID_CARDS,
-    ...modelCardsOf(session.isOpen() ? session.mod() : null),
+    ...modelCardsOf(models, session.isOpen() ? session.mod() : null),
     ...builds,
     ...gameNpcs,
     ...catalogue.assets,

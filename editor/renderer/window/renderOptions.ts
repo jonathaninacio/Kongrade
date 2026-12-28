@@ -1,5 +1,5 @@
 /**
- * The buttons of the Render menu. Each one shows or hides a kind of drawing, and is remembered.
+ * The buttons that show or hide a kind of drawing. The window remembers each choice.
  */
 
 import { icon } from "../../../ui/icons.ts";
@@ -14,8 +14,9 @@ import { requestRender } from "../scene/renderLoop.ts";
 import { creatorScene, modeGroups } from "../scene/scene3d.ts";
 import { setVolumeVeilsShown } from "../scene/unitShapes.ts";
 import { text } from "../strings.ts";
+import { showVoxelizePage } from "./actions.ts";
 import { updateTitles } from "./buttonTitles.ts";
-import { element, labelsToggle, modToggle, renderToggle } from "./pageElements.ts";
+import { donkeyKongToggle, element, labelsToggle, modToggle, renderToggle } from "./pageElements.ts";
 import { recall, remember } from "./remembered.ts";
 import { windowState } from "./windowState.ts";
 
@@ -26,12 +27,15 @@ const boxesToggle = element("boxes-toggle", HTMLButtonElement);
 export function setUpRenderOptions(): void {
   skyToggle.append(icon("sky", 19));
   boxesToggle.append(icon("boxes", 19));
+  donkeyKongToggle.append(icon("donkeyKong", 19));
   labelsToggle.addEventListener("click", () => setLabelsShown(!windowState.labelsShown));
   skyToggle.addEventListener("click", () => setSkyShown(!windowState.skyShown));
   boxesToggle.addEventListener("click", () => setBoxesShown(!windowState.boxesShown));
   modToggle.addEventListener("click", () => setModShown(!windowState.modShown));
   renderToggle.addEventListener("click", () => setGameRenderShown(!windowState.gameRenderShown));
+  donkeyKongToggle.addEventListener("click", () => setDonkeyKongShown(!windowState.donkeyKongShown));
   setSkyShown(recall("sky") === "shown");
+  setDonkeyKongShown(windowState.donkeyKongShown);
 }
 
 export function setLabelsShown(isShown: boolean): void {
@@ -80,6 +84,15 @@ export function setGameRenderShown(isShown: boolean): void {
   pieceMeshes.forEach(refreshPiece);
   modelMeshes.forEach(refreshModel);
   refreshModDrawings();
+  showVoxelizePage();
+}
+
+/** Donkey Kong beside a 3D model of the user, in Voxelize. */
+function setDonkeyKongShown(isShown: boolean): void {
+  windowState.donkeyKongShown = isShown;
+  keepChoice(donkeyKongToggle, "donkeyKong", isShown);
+  donkeyKongToggle.title = isShown ? text.toggles.donkeyKong.hide : text.toggles.donkeyKong.show;
+  showVoxelizePage();
 }
 
 function keepChoice(button: HTMLButtonElement, name: string, isShown: boolean): void {

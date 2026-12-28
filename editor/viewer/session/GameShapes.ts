@@ -11,6 +11,7 @@ import type { CarvedPiece } from "../gameMap/carving.ts";
 import { ActorLooks } from "../gameModels/ActorLooks.ts";
 import { buildObjectModel } from "../gameModels/buildObjectModel.ts";
 import { buildVoxelNpcModel } from "../gameModels/buildVoxelNpcModel.ts";
+import { buildDonkeyKong } from "../gameModels/donkeyKong.ts";
 import type { ObjectModelData, PieceMeshData } from "../gameModels/modelTypes.ts";
 import { pieceBox } from "../gameModels/pieceDescription.ts";
 import { buildCarvedPieceMesh, buildPieceMesh, readPieceDensities } from "../gameModels/pieceMesh.ts";
@@ -34,6 +35,7 @@ export class GameShapes {
   readonly #boxes = new Map<string, Box | null>();
   readonly #models = new Map<string, ObjectModelData>();
   readonly #characters = new Map<string, ObjectModelData>();
+  #donkeyKong: ObjectModelData | null = null;
 
   constructor(source: GameFileSource) {
     this.#source = source;
@@ -66,6 +68,11 @@ export class GameShapes {
 
   objectModel(name: string, level: number): ObjectModelData {
     return remember(this.#models, `${name}|${level}`, () => buildObjectModel(this.#source, name, level));
+  }
+
+  donkeyKong(): ObjectModelData {
+    this.#donkeyKong ??= buildDonkeyKong(this.#source);
+    return this.#donkeyKong;
   }
 
   /** A character made of voxels. It looks the same in all the maps, but on DK Island. */
