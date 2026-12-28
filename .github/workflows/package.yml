@@ -1,11 +1,14 @@
-# Makes the packages of both systems on GitHub's own machines: by hand (Actions, "Packages", "Run workflow"), or for a
-# version's tag ("v0.1.0"), which also prepares its release as a draft: nothing is public before someone publishes it.
+# Makes the packages of both systems on GitHub's own machines, and prepares the release of a version: a draft with the
+# files to download. Nothing is public before someone publishes it.
+# It starts by itself for the tag of an epic ("v0.3.0") or of a theme ("v1.0.0"). For another version, start it by hand:
+# Actions, "Packages", "Run workflow", then choose the tag. On a branch, it only makes the packages.
 name: Packages
 
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    # Only an epic and a theme put the last number back to 0 (packaging/projectVersion.ts).
+    tags: ["v*.0"]
 
 permissions:
   contents: read
@@ -58,9 +61,12 @@ jobs:
           path: packages
           merge-multiple: true
       # The commit of a theme's version has its name: "Kongrade 1.0.0 SnowFox".
+      # GitHub adds the titles of the pull requests to the notes, from the last release that is public.
       - run: |
           theme=$(git log -1 --format=%s | sed -n 's/^Kongrade [0-9.]* //p')
-          gh release create "$TAG" packages/* maps/*.bnzmap --draft --verify-tag --title "Kongrade $TAG${theme:+ $theme}" --notes-file packaging/release-notes.md
+          last=$(gh release view --json tagName --jq .tagName)
+          gh release create "$TAG" packages/* maps/*.bnzmap --draft --verify-tag --title "Kongrade $TAG${theme:+ $theme}" \
+            --notes-file packaging/release-notes.md --generate-notes --notes-start-tag "$last"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

@@ -37,6 +37,22 @@ test("the kind in the title says which number goes up, and the next ones start a
   }
 });
 
+test("only the version of an epic or of a theme prepares a release by itself", () => {
+  const [, pattern = ""] = /\n {4}tags: \["(.+)"\]\n/.exec(read(".github/workflows/package.yml")) ?? [];
+  assert.equal(pattern, "v*.0");
+  const preparesRelease = (now: string, title: string): boolean => {
+    const version = versionToWrite({ before: now, after: now, now }, title);
+    // In a filter of GitHub, "*" is any text without "/".
+    return new RegExp(`^${pattern.replaceAll(".", "\\.").replaceAll("*", "[^/]*")}$`).test(`v${version}`);
+  };
+  assert.equal(preparesRelease("0.2.9", "[epic] a new map format"), true);
+  assert.equal(preparesRelease("0.9.3", "[epic] a new map format"), true);
+  assert.equal(preparesRelease("0.2.9", "[theme] SnowFox"), true);
+  // 0.2.10 and 0.3.1 are not the first of their line.
+  assert.equal(preparesRelease("0.2.9", "[fix] a door"), false);
+  assert.equal(preparesRelease("0.3.0", "[feature] a card"), false);
+});
+
 test("only a theme gives a name to its version", () => {
   assert.equal(themeName("[theme] SnowFox (#12)"), "SnowFox");
   assert.equal(themeName("[theme] Snow Fox"), "Snow Fox");
@@ -113,4 +129,10 @@ test("GitHub raises the version on the main branch only, and installs nothing wh
   // The main branch is protected. Only the key of this workflow can write to it.
   assert.match(recipe, /ssh-key: \$\{\{ secrets\.VERSION_KEY \}\}/);
   assert.doesNotMatch(recipe, /contents: write/);
+});
+
+test("a release is never public before someone publishes it", () => {
+  const commands = read(".github/workflows/package.yml").match(/gh release (?:create|edit)(?:.*\\\n)*.*/g) ?? [];
+  assert.equal(commands.length, 1);
+  assert.match(commands[0] ?? "", / --draft /);
 });

@@ -9,8 +9,7 @@ npm run package
 ```
 
 This makes the package of your own system in `dist/`, with its SHA-256 beside it. GitHub makes both
-(`.github/workflows/package.yml`): by hand from its "Actions" page, or for the tag of a version, such as `v0.1.0`. A tag also
-prepares a release as a draft, which someone must read and publish.
+(`.github/workflows/package.yml`), and "Make a release" below says when.
 
 ## One program for two apps
 
@@ -52,8 +51,7 @@ The name of a theme goes in the commit of the version and in the title of the re
 
 ⚠️ GitHub reads the title that you confirm in "Squash and merge". Check it there: a version that is out cannot change.
 
-Each version gets its tag at the same time: `v0.1.3` for 0.1.3. So every merge makes the packages and a draft of the release. Only
-the owners of the project see a draft. Publish the ones that players must get, and delete the others.
+Each version gets its tag at the same time: `v0.1.3` for 0.1.3.
 
 The mods that come with the apps have their own versions, raised by hand in the pull request that changes them.
 
@@ -80,6 +78,17 @@ works, but the version does not go up and there is no tag.
 2. Run `npm run check` on a computer that has the game. GitHub has no game, so it skips the tests that read it.
 3. Try the package by hand: a first installation, one over the last version, then the removal.
 4. Keep the lock files. They have the exact version and the fingerprint of every package.
+
+## Make a release
+
+1. GitHub prepares it: the packages of both systems, the maps to try, and the titles of the pull requests since the last release.
+   - After an `[epic]` or a `[theme]`, it starts by itself.
+   - For another version, such as a repair that players need now, start it by hand. In the "Actions" page, click **Packages**,
+     then **Run workflow**, and choose the tag of the version.
+2. The release waits as a draft. Only the owners of the project see it. Download its package and try it.
+3. Read the notes, then click **Publish release**. Players can now download it.
+
+⚠️ In "Run workflow", choose a tag. With a branch, GitHub makes the packages but no release.
 
 ## The page of the project (`docs/index.html`)
 
