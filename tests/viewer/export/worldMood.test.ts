@@ -5,8 +5,9 @@ import { test } from "node:test";
 import { parseBnzon } from "../../../core/bnzon/parseBnzon.ts";
 import type { JsonObject, JsonValue } from "../../../core/formats/json.ts";
 import { WORLD_RESET_KEY } from "../../../editor/viewer/blocks/blockKeys.ts";
-import { withSublayerBlock } from "../../../editor/viewer/blocks/sublayer/sublayerParts.ts";
+import { BUILT_IN_CARDS } from "../../../editor/viewer/catalogue/blockCards.ts";
 import type { CatalogueAsset } from "../../../editor/viewer/catalogue/capturedAsset.ts";
+import { placedCard } from "../../../editor/viewer/catalogue/placeCard.ts";
 import type { ModDocument, ModPlacement } from "../../../editor/viewer/document/modDocument.ts";
 import { withModInfo } from "../../../editor/viewer/document/modInfo.ts";
 import { newGameLayer, newSublayer } from "../../../editor/viewer/document/newMod.ts";
@@ -179,11 +180,12 @@ test("a new sublayer's World mood is neutral: no fog, glow nor confetti of the R
   assert.deepEqual(mod.placements.find(isWorldResetBlock)?.worldReset, { fog: true, actorDecor: false, glow: true, envEffect: "none" });
   const patch = parseBnzon(modPatch(mod, () => undefined, VERSIONS).text);
   assert.deepEqual([givenFields(patch.environment), patch.envEffect], [{ from: "RaceLevel", profile: "Default", noGlow: true }, "none"]);
+  const card = present(BUILT_IN_CARDS.find(({ key }) => key === WORLD_RESET_KEY));
   // A second block of the catalogue gives the same patch. In a layer of the game, only the fog can be chosen.
-  const more = withSublayerBlock(mod, WORLD_RESET_KEY, [0, 0, 0]);
+  const more = placedCard(mod, card, card.name, [0, 0, 0]);
   assert.ok(typeof more !== "string");
   assert.deepEqual(more.placements.at(-1)?.worldReset, NEUTRAL_WORLD_RESET);
-  const layer = withSublayerBlock(newGameLayer("RaceLevelStage", 1, null), WORLD_RESET_KEY, [0, 0, 0]);
+  const layer = placedCard(newGameLayer("RaceLevelStage", 1, null), card, card.name, [0, 0, 0]);
   assert.ok(typeof layer !== "string");
   assert.equal(layer.placements.at(-1)?.worldReset, undefined);
   // A session of before has a block without these choices. The glow and the confetti stay.

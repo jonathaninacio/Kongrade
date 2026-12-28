@@ -1,72 +1,70 @@
-/** The blocks that a sublayer has at first can be put back from the catalogue. */
+/** What a sublayer has from the start has no card in the catalogue, and what a mod has only once cannot come twice. */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Vector3 } from "../../core/geometry/vector3.ts";
-import {
-  FLOOR_BOX_KEYS,
-  INTRO_CAMERA_KEY,
-  RETURN_CAMERA_KEY,
-  RETURN_CANNON_KEY,
-  SUBLAYER_BLOCK_KEYS,
-  WORLD_RESET_KEY,
-} from "../../editor/viewer/blocks/blockKeys.ts";
-import { withSublayerBlock } from "../../editor/viewer/blocks/sublayer/sublayerParts.ts";
+import { RETURN_CANNON_KEY, RETURN_CANNON_NAME, TUNNEL_OUT_KEY, TUNNEL_OUT_NAME, WORLD_RESET_KEY } from "../../editor/viewer/blocks/blockKeys.ts";
+import { isFixedPlacement } from "../../editor/viewer/blocks/sublayer/sublayerParts.ts";
+import { BUILT_IN_CARDS, type BuiltInCard, offeredCards } from "../../editor/viewer/catalogue/blockCards.ts";
+import { placedCard } from "../../editor/viewer/catalogue/placeCard.ts";
 import type { ModDocument } from "../../editor/viewer/document/modDocument.ts";
 import { newGameLayer, newSublayer } from "../../editor/viewer/document/newMod.ts";
+import { withPastedPlacements } from "../../editor/viewer/document/pastePlacements.ts";
+import { withoutPlacements } from "../../editor/viewer/document/removePlacements.ts";
 import { accepted } from "../support/modElements.ts";
 
 const AT: Vector3 = [12, -3, 7];
+const CANNON: BuiltInCard = { builtIn: true, key: RETURN_CANNON_KEY, name: RETURN_CANNON_NAME };
+const TUNNEL_OUT: BuiltInCard = { builtIn: true, key: TUNNEL_OUT_KEY, name: TUNNEL_OUT_NAME };
 
-/**
- * The document without the blocks of `key`, as in an older file. The editor itself never deletes a block that must be
- * there.
- */
-function lacking(document: ModDocument, key: string): ModDocument {
-  return { ...document, placements: document.placements.filter((placement) => placement.assetKey !== key) };
-}
+const offered = (document: ModDocument | null, isRiskyMode = true): string[] => offeredCards(BUILT_IN_CARDS, document, isRiskyMode).map(({ key }) => key);
+const cannonsOf = ({ placements }: ModDocument): string[] => placements.filter(({ assetKey }) => assetKey === RETURN_CANNON_KEY).map(({ id }) => id);
 
-test("the catalogue offers the blocks of a new sublayer, but its invisible wall and its death zone, always there", () => {
-  const keys = new Set(newSublayer().placements.map((placement) => placement.assetKey).filter((key) =>
-    key !== FLOOR_BOX_KEYS.worldWall && key !== FLOOR_BOX_KEYS.deathZone));
-  assert.deepEqual(new Set(SUBLAYER_BLOCK_KEYS), keys);
+test("the elements that a sublayer always has are in no card", () => {
+  const keys = BUILT_IN_CARDS.map(({ key }) => key);
+  const fixed = newSublayer().placements.filter(isFixedPlacement);
+  assert.ok(fixed.length > 0);
+  assert.deepEqual(fixed.filter(({ assetKey }) => keys.includes(assetKey)), []);
 });
 
-test("a missing floor box comes back once, pinned, where it is dropped, with a new sublayer's size", () => {
+test("a sublayer has its tunnel OUT and its cannon, so the catalogue does not offer them", () => {
+  assert.ok(!offered(newSublayer()).includes(TUNNEL_OUT_KEY));
+  assert.ok(!offered(newSublayer()).includes(RETURN_CANNON_KEY));
+  assert.ok(offered(newSublayer()).includes(WORLD_RESET_KEY));
+});
+
+test("the card of the cannon is back once the user deleted the cannon, and goes away when it is placed", () => {
   const fresh = newSublayer();
-  const size = fresh.placements.find((placement) => placement.assetKey === FLOOR_BOX_KEYS.mapBorder)?.scale;
-  const without = lacking(fresh, FLOOR_BOX_KEYS.mapBorder);
-  const back = accepted(withSublayerBlock(without, FLOOR_BOX_KEYS.mapBorder, AT));
-  const border = back.placements.filter((placement) => placement.assetKey === FLOOR_BOX_KEYS.mapBorder);
-  assert.equal(border.length, 1);
-  assert.deepEqual(border[0]?.position, AT);
-  assert.deepEqual(border[0]?.scale, size);
-  assert.equal(border[0]?.pinned, true);
-  assert.equal(withSublayerBlock(back, FLOOR_BOX_KEYS.mapBorder, AT), "alreadyThere");
+  const without = withoutPlacements(fresh, cannonsOf(fresh));
+  assert.ok(offered(without).includes(RETURN_CANNON_KEY));
+  const back = accepted(placedCard(without, CANNON, CANNON.name, AT));
+  const cannon = back.placements.find(({ assetKey }) => assetKey === RETURN_CANNON_KEY);
+  assert.deepEqual([cannon?.position, cannon?.pinned], [AT, true]);
+  assert.ok(!offered(back).includes(RETURN_CANNON_KEY));
+  assert.equal(placedCard(back, CANNON, CANNON.name, AT), "alreadyThere");
 });
 
-test("a second intro or return camera is refused; a missing one comes back", () => {
-  const fresh = newSublayer();
-  for (const key of [INTRO_CAMERA_KEY, RETURN_CAMERA_KEY]) {
-    assert.equal(withSublayerBlock(fresh, key, AT), "alreadyThere");
-    const back = accepted(withSublayerBlock(lacking(fresh, key), key, AT));
-    assert.deepEqual(back.placements.find((placement) => placement.assetKey === key)?.position, AT);
-  }
-});
-
-test("return cannons and environment blocks can be added again and again", () => {
-  let document: ModDocument = newSublayer();
-  document = accepted(withSublayerBlock(document, RETURN_CANNON_KEY, AT));
-  document = accepted(withSublayerBlock(document, WORLD_RESET_KEY, AT));
-  assert.equal(document.placements.filter((placement) => placement.assetKey === RETURN_CANNON_KEY).length, 2);
-  assert.equal(document.placements.filter((placement) => placement.assetKey === WORLD_RESET_KEY).length, 2);
-  assert.ok(document.placements.every((placement) => placement.pinned));
-});
-
-test("in a game layer only the World mood goes in", () => {
+test("a change of a map of the game has no cannon, and gets one tunnel OUT, in the risky mode only", () => {
   const layer = newGameLayer("RaceLevelStage", 1, null);
-  assert.equal(withSublayerBlock(layer, RETURN_CANNON_KEY, AT), "sublayerOnly");
-  assert.equal(withSublayerBlock(layer, FLOOR_BOX_KEYS.landing, AT), "sublayerOnly");
-  assert.equal(withSublayerBlock(layer, INTRO_CAMERA_KEY, AT), "sublayerOnly");
-  assert.equal(accepted(withSublayerBlock(layer, WORLD_RESET_KEY, AT)).placements.length, layer.placements.length + 1);
+  assert.ok(!offered(layer).includes(RETURN_CANNON_KEY));
+  assert.equal(placedCard(layer, CANNON, CANNON.name, AT), "sublayerOnly");
+  assert.ok(offered(layer).includes(TUNNEL_OUT_KEY));
+  assert.ok(!offered(layer, false).includes(TUNNEL_OUT_KEY));
+  const withTunnel = accepted(placedCard(layer, TUNNEL_OUT, TUNNEL_OUT.name, AT));
+  assert.ok(offered(withTunnel).includes(TUNNEL_OUT_KEY), "its card stays, but it is refused");
+  assert.equal(placedCard(withTunnel, TUNNEL_OUT, TUNNEL_OUT.name, AT), "exitThere");
+});
+
+test("without a mod, the catalogue has no cannon, and the tunnel OUT in the risky mode only", () => {
+  assert.ok(!offered(null).includes(RETURN_CANNON_KEY));
+  assert.ok(offered(null).includes(TUNNEL_OUT_KEY));
+  assert.ok(!offered(null, false).includes(TUNNEL_OUT_KEY));
+});
+
+test("a pasted cannon only comes in a sublayer that has none", () => {
+  const fresh = newSublayer();
+  const copied = fresh.placements.filter(({ id }) => cannonsOf(fresh).includes(id));
+  assert.equal(cannonsOf(withPastedPlacements(fresh, copied, AT).document).length, 1);
+  const without = withoutPlacements(fresh, cannonsOf(fresh));
+  assert.equal(cannonsOf(withPastedPlacements(without, copied, AT).document).length, 1);
 });

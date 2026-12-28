@@ -11,6 +11,9 @@ into the view. You can also click a card, then click in the view as many times a
 | **My builds** | The groups that you kept. |
 | Your categories | What you took from the maps of the game. |
 
+A new map already has its tunnels, its landing, its two cameras and its return cannon. A map has only one of each, so they are not in
+the catalogue. If you delete the **Return cannon**, its card comes back in **Essentials**.
+
 ## Take an object from the game
 
 1. Choose **View** in the menu at the top left.

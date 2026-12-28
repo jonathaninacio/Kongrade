@@ -6,6 +6,7 @@ import type { ModDetails } from "../../viewer/api/modFileTypes.ts";
 import type { ViewerApi } from "../../viewer/api/viewerApi.ts";
 import type { ExportCheck, InGameTestState, TestInstallProgress, TestInstallResult } from "../../viewer/checks/exportCheckTypes.ts";
 import { type ModDraft, type Shown, shownOf } from "../../viewer/package/shownPackage.ts";
+import type { LongText } from "../longText.ts";
 import { requestErrorText } from "../window/requestError.ts";
 
 export interface ExportPageParts {
@@ -45,7 +46,7 @@ export interface RunningInstall {
 
 /** The parts of the page that are drawn alone when they change. Null when the page does not show them. */
 export interface DrawnParts {
-  readonly patchText: HTMLElement | null;
+  readonly patchText: LongText | null;
   readonly blocker: HTMLElement | null;
   readonly checks: HTMLElement | null;
   readonly tests: HTMLElement | null;

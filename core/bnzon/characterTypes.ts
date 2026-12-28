@@ -114,6 +114,11 @@ export interface AddTalkingNpcOperation extends NpcLine {
 export interface NpcScene {
   /** How long the camera waits, in frames: 60 a second. */
   readonly waitFrames: number;
+  /**
+   * Whether the scene stops playing once the link `NewSwitchEventChange2` of the character is on. The switch of its
+   * second line must then be in the link `NewSwitchEventChange`.
+   */
+  readonly playsOnce: boolean;
   readonly camera: SceneCamera;
 }
 

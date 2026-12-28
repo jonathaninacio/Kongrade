@@ -5,13 +5,13 @@
 
 import type { Vector3 } from "../../../core/geometry/vector3.ts";
 import { BARREL_KEY, newBarrel, nextBarrelName } from "../blocks/barrel/barrelBlock.ts";
-import { CUSTOM_RAIN_KEY, RECYCLE_VOXEL_KEY, SUBLAYER_BLOCK_KEYS, TUNNEL_OUT_KEY, WATER_KEY } from "../blocks/blockKeys.ts";
+import { CUSTOM_RAIN_KEY, RECYCLE_VOXEL_KEY, RETURN_CANNON_KEY, TUNNEL_OUT_KEY, WATER_KEY, WORLD_RESET_KEY } from "../blocks/blockKeys.ts";
 import { CAMERA_KEY, newCamera } from "../blocks/cameras/cameraBlock.ts";
 import { newCustomRain } from "../blocks/customRain.ts";
 import { DEATH_ZONE_KEY, newDangerZone, SURVIVE_ZONE_KEY } from "../blocks/dangerZone.ts";
 import { newRecyclePair } from "../blocks/recycleVoxel.ts";
 import { newRegionPlacement, REGION_KEY } from "../blocks/region/regionBlock.ts";
-import { type BlockRefusal, withSublayerBlock } from "../blocks/sublayer/sublayerParts.ts";
+import { type CannonRefusal, withReturnCannon } from "../blocks/sublayer/sublayerParts.ts";
 import { hasExitTunnel, newTunnelPlacement } from "../blocks/sublayer/tunnels.ts";
 import { newTriggerArea, TRIGGER_AREA_KEY } from "../blocks/triggerArea.ts";
 import { newVoxelSolid, voxelSolidOfCard } from "../blocks/voxelSolid.ts";
@@ -19,7 +19,8 @@ import { newWaterBlock } from "../blocks/waterBlock.ts";
 import { modelKey, withModelOnce } from "../document/importedModel.ts";
 import { withModAsset } from "../document/modAssets.ts";
 import type { ModDocument, NewPlacement } from "../document/modDocument.ts";
-import { withPlacement } from "../document/placementList.ts";
+import { withPinnedPlacement, withPlacement } from "../document/placementList.ts";
+import { newWorldResetBlock } from "../mood/worldMood.ts";
 import { newScriptBlock, SCRIPT_KEY } from "../scripts/scriptBlock.ts";
 import type { BuiltInCard } from "./blockCards.ts";
 import type { Build } from "./builds/build.ts";
@@ -30,7 +31,7 @@ import type { AssetPicture, CatalogueAsset } from "./capturedAsset.ts";
 export type PlacingCard = BuiltInCard | Build | CatalogueAsset;
 
 /** Why a card was not placed. "exitThere": the map has its tunnel to the sublayers already. */
-export type CardRefusal = BlockRefusal | "exitThere";
+export type CardRefusal = CannonRefusal | "exitThere";
 
 export function isBuiltInCard(card: PlacingCard): card is BuiltInCard {
   return "builtIn" in card;
@@ -62,8 +63,11 @@ export function placedCard(document: ModDocument, card: PlacingCard, name: strin
   if (!isBuiltInCard(card)) {
     return withAssetPlaced(document, card, name, at);
   }
-  if (SUBLAYER_BLOCK_KEYS.includes(card.key)) {
-    return withSublayerBlock(document, card.key, at);
+  if (card.key === WORLD_RESET_KEY) {
+    return withPinnedPlacement(document, newWorldResetBlock(at, document.kind));
+  }
+  if (card.key === RETURN_CANNON_KEY) {
+    return withReturnCannon(document, at);
   }
   if (card.key === TUNNEL_OUT_KEY && hasExitTunnel(document)) {
     return "exitThere";

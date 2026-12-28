@@ -5,7 +5,7 @@
 import { makeElement } from "../../../ui/makeElement.ts";
 import type { ModDetails } from "../../viewer/api/modFileTypes.ts";
 import type { Shown } from "../../viewer/package/shownPackage.ts";
-import { showLongText } from "../longText.ts";
+import { LongText } from "../longText.ts";
 import { text } from "../strings.ts";
 import { runChecks, showChecks } from "./exportChecks.ts";
 import { detailsValid, type ExportState, readModAgain, tellIfExportable } from "./exportState.ts";
@@ -19,7 +19,7 @@ const CHECKS_WAIT = 600;
 export function showPatch(page: ExportState, open: Shown): void {
   const words = text.exportPage;
   const drawn = {
-    patchText: makeElement("div", "", "export-text"),
+    patchText: new LongText("export-text"),
     blocker: makeElement("p", "", "setting-warning export-blocker"),
     checks: makeElement("div", "", "export-checks-block"),
     tests: makeElement("div", "", "export-test-block"),
@@ -35,12 +35,12 @@ export function showPatch(page: ExportState, open: Shown): void {
     drawn.tests,
     ...leftOutSection(open.pending),
     sectionTitle(words.patchText),
-    drawn.patchText,
+    drawn.patchText.element,
   );
   showBlocker(page);
   showChecks(page);
   showTests(page);
-  showLongText(drawn.patchText, open.patchText);
+  drawn.patchText.show(open.patchText);
 }
 
 function sectionTitle(name: string): HTMLHeadingElement {
@@ -76,8 +76,8 @@ function changeDetails(page: ExportState, next: ModDetails): void {
 /** Shows everything again except the form, because the user is typing in it. */
 function showChangedPatch(page: ExportState): void {
   showBlocker(page);
-  if (page.drawn.patchText !== null && page.view !== null) {
-    showLongText(page.drawn.patchText, page.view.patchText);
+  if (page.view !== null) {
+    page.drawn.patchText?.show(page.view.patchText);
   }
   showFiles(page);
   tellIfExportable(page);

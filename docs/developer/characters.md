@@ -23,7 +23,8 @@ the texts under them (`editor/viewer/texts/textsFile/`).
 
 `dialogueKinds.ts` lists the ways to talk that an author can choose:
 
-- one, two or three balloons, which show when DK passes by. Two of them can follow a switch;
+- one, two or three balloons, which show when DK passes by. Two of them can follow a switch. ⚠️ `SwitchHigh` then follows the link
+  `NewSwitchEventChange`, and `SwitchLow` the link `NewSwitchEventChange2`. When both are on, the game says `SwitchHigh`;
 - a conversation, in pages, when DK talks to the character;
 - a conversation that shows a scene, or that gives a banana.
 
@@ -52,6 +53,17 @@ The banana itself is an `addBanana` with `givenBy`. As in the game, it is not in
 2. A second camera goes to the scene.
 3. The switch of the character turns on, and a script of the mod plays.
 4. The camera stays as long as the author said, then comes back.
+
+The second line of the character shows the scene too, because DK may never have heard the first one.
+
+**A scene plays once**, as the script that plays with it. The patch then has `playsOnce`, and the character has two switches, as some
+characters of the game do: `NewSwitchEventChange` for its second line, and `NewSwitchEventChange2` for the scene that has played. The
+dialogue asks for each one apart: `IsOnStageSwitch` with the name of the link for the scene, and `IsOnNpcEventChangeSwitch` for the
+line. Once the scene has played, the line ends the conversation without the camera. The save keeps this switch when it keeps the
+script. A scene without a script plays each time.
+
+⚠️ `IsOnNpcEventChangeSwitch3Way` cannot replace them. It answers 0 as soon as `NewSwitchEventChange` is on, 1 when only
+`NewSwitchEventChange2` is on, and 2 when both are off. It never says that both are on.
 
 ### The actor
 

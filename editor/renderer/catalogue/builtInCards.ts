@@ -7,10 +7,7 @@ import type { IconName } from "../../../ui/icons.ts";
 import { BARREL_KEY } from "../../viewer/blocks/barrel/barrelBlock.ts";
 import {
   CUSTOM_RAIN_KEY,
-  FLOOR_BOX_KEYS,
-  INTRO_CAMERA_KEY,
   RECYCLE_VOXEL_KEY,
-  RETURN_CAMERA_KEY,
   RETURN_CANNON_KEY,
   TUNNEL_OUT_KEY,
   WATER_KEY,
@@ -61,11 +58,6 @@ const LOOKS: Readonly<Record<string, CardLook>> = {
   [BARREL_KEY]: { detail: words.barrel, iconName: "barrel" },
   [CAMERA_KEY]: { detail: words.camera, iconName: "camera" },
   [WORLD_RESET_KEY]: { detail: words.worldReset, iconName: "sky" },
-  [FLOOR_BOX_KEYS.floorArea]: { detail: words.floorArea, iconName: "sublayers" },
-  [FLOOR_BOX_KEYS.mapBorder]: { detail: words.mapBorder, iconName: "area" },
-  [FLOOR_BOX_KEYS.landing]: { detail: words.landing, iconName: "boxes" },
-  [INTRO_CAMERA_KEY]: { detail: words.introCamera, iconName: "camera" },
-  [RETURN_CAMERA_KEY]: { detail: words.returnCamera, iconName: "camera" },
 };
 
 const SOLID_ICONS: Readonly<Record<SolidEffect, IconName>> = { write: "add", erase: "trash", dig: "dig" };

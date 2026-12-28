@@ -47,7 +47,7 @@ export interface WindowActions {
   readonly showViewButtons: () => void;
   /** Shows the Voxelize page again when it is open: the mod changed, or a button of the menu. */
   readonly showVoxelizePage: () => void;
-  /** Goes to another environment: View, Create, Export, Voxelize or Script. */
+  /** Goes to another environment: View, Create, Script, Voxelize or Export. */
   readonly setEnvironment: (environment: Environment) => void;
   /** Goes to another mode: Scene, Source, Area or Action. */
   readonly setMode: (mode: EditMode) => void;

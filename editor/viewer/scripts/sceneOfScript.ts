@@ -127,6 +127,14 @@ export function talkSeconds(document: ModDocument, characterId: string): number 
   return Math.max(0, ...scriptsOfTalk(document, characterId).map((placement) => scriptSeconds(scriptOf(placement))));
 }
 
+/**
+ * Whether the scene of a character plays only once, as the scripts of its conversation do. A scene without a script only
+ * shows something to the player, so it plays each time.
+ */
+export function playsSceneOnce(document: ModDocument, { id, dialogue }: Pick<ModPlacement, "id" | "dialogue">): boolean {
+  return dialogue?.kind === "scene" && cameraOfShot(document, dialogue.scene) !== undefined && scriptsOfTalk(document, id).length > 0;
+}
+
 /** How many seconds the player sees the scene of a script. Null when the script has no scene. */
 export function shownSecondsOfScript(document: ModDocument, id: string): number | null {
   const placement = scriptBlockOf(document, id);

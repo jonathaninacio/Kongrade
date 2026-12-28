@@ -17,6 +17,7 @@ import type { ModDocument, ModPlacement } from "../../editor/viewer/document/mod
 import { type ModInfo, withModInfo } from "../../editor/viewer/document/modInfo.ts";
 import { newGameLayer } from "../../editor/viewer/document/newMod.ts";
 import { withPlacement } from "../../editor/viewer/document/placementList.ts";
+import { withScript } from "../../editor/viewer/document/placementSettings.ts";
 import { readModDocument } from "../../editor/viewer/document/read/readModDocument.ts";
 import { withoutPlacements } from "../../editor/viewer/document/removePlacements.ts";
 import { modPatch } from "../../editor/viewer/export/modPatch.ts";
@@ -191,6 +192,49 @@ test("exported from a talk: the conversation shows it; without a camera, an ordi
   assert.deepEqual(gone.pending, [{ part: "cameras", count: 1 }]);
   const plain = parseBnzon(gone.text).operations.find((operation) => operation.operation === "addTalkingNpc");
   assert.ok(plain?.operation === "addTalkingNpc" && (plain.scene ?? null) === null && eventFileOf(plain));
+});
+
+test("exported from a talk: the scene plays once, for good when its scripts are remembered, whatever brings the second line", () => {
+  const { document, first, second, camera, show, script } = mod();
+  const exported = (changed: ModDocument) => {
+    const operations = parseBnzon(patchOf(changed).text).operations;
+    const miner = operations.find((operation) => operation.operation === "addTalkingNpc");
+    assert.ok(miner?.operation === "addTalkingNpc");
+    const links = miner.set.map(({ field }) => field.join(".")).filter((field) => /Switch/.test(field));
+    return { playsOnce: miner.scene?.playsOnce, links: links.sort() };
+  };
+  const shown = withShotOfScript(document, show, shotOn(camera));
+  const withScripts = (remembered: boolean): ModDocument => {
+    // The other character brings the second line: DK may not have heard the first one yet.
+    const other: Script = { ...DEFAULT_SCRIPT, remembered, start: { kind: "talked", target: second }, steps: [{ wait: 0, then: [{ kind: "nextLine", target: first }] }] };
+    return withPlacement(withScript(shown, show, { ...script, remembered }), { ...elementWithId(shown, show), label: "Cook talks", script: other });
+  };
+  assert.deepEqual(exported(withScripts(true)), {
+    playsOnce: true,
+    links: ["Links.NewSwitchEventChange2Save", "Links.NewSwitchEventChangeSave", "Links.SwitchEventEndOn"],
+  });
+  assert.deepEqual(exported(withScripts(false)), {
+    playsOnce: true,
+    links: ["Links.NewSwitchEventChange", "Links.NewSwitchEventChange2", "Links.SwitchEventEndOn"],
+  });
+  // Without a script, the scene only shows something: it plays each time.
+  assert.deepEqual(exported(withoutPlacements(shown, [show])), { playsOnce: false, links: [] });
+});
+
+test("the switch that the author chose for the second line of a scene goes in the link that the game reads with the other one", () => {
+  const { document, first, camera, show } = mod();
+  const shown = withShotOfScript(document, show, shotOn(camera));
+  const door = { id: "s1", name: "Door", saved: true };
+  const dialogue = present(elementWithId(shown, first).dialogue);
+  const lines = dialogue.lines.map((line) => (line.key === "TalkMessage_SwitchOn" ? { ...line, texts: { USen: "Done." }, switch: { kind: "mod", id: door.id } as const } : line));
+  const linksOf = (changed: ModDocument, kind: "scene" | "conversation"): string[] => {
+    const placements = changed.placements.map((each) => (each.id === first ? { ...each, dialogue: { ...dialogue, kind, lines } } : each));
+    const miner = parseBnzon(patchOf({ ...changed, placements, switches: [door] }).text).operations.find(({ operation }) => operation === "addTalkingNpc");
+    assert.ok(miner?.operation === "addTalkingNpc");
+    return miner.set.map(({ field }) => field.join(".")).filter((field) => /EventChange/.test(field)).sort();
+  };
+  assert.deepEqual(linksOf(shown, "scene"), ["Links.NewSwitchEventChange2Save", "Links.NewSwitchEventChangeSave"]);
+  assert.deepEqual(linksOf(shown, "conversation"), ["Links.SwitchEventChangeSave"]);
 });
 
 test("exported from anything else: a camera zone as large as the mod, there from the start for its time", () => {

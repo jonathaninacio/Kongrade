@@ -1,5 +1,5 @@
 /**
- * Cuts a long text into blocks of lines. The window only draws the blocks that are on the screen.
+ * Cuts a long text into blocks of lines. The window adds the blocks one by one, while the user scrolls down.
  */
 
 /** How many lines a block has. The style sheet gives the same height to a block that is not drawn yet. */

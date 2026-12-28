@@ -84,8 +84,8 @@ describe("the lines of a dialogue", () => {
     const { lines } = newDialogue("balloon2", { USen: english, EUfr: { TalkBalloon: "Un gros tas" } }, [FIRST_LINK, SECOND_LINK, otherLink]);
     assert.deepEqual(lines, [
       { key: "TalkBalloon", texts: { USen: "A big, flying dirt pile", EUfr: "Un gros tas" }, switch: null },
-      { key: "TalkBalloon_SwitchLow", texts: { USen: "Welcome back!" }, switch: { kind: "game", id: "451b348f" } },
-      { key: "TalkBalloon_SwitchHigh", texts: { USen: "Welcome back!" }, switch: { kind: "game", id: "1605a17c" } },
+      { key: "TalkBalloon_SwitchLow", texts: { USen: "Welcome back!" }, switch: { kind: "game", id: "1605a17c" } },
+      { key: "TalkBalloon_SwitchHigh", texts: { USen: "Welcome back!" }, switch: { kind: "game", id: "451b348f" } },
     ]);
   });
 

@@ -13,15 +13,19 @@ import type { DialogueLine } from "../texts/dialogue/npcDialogue.ts";
 import type { GameCopy } from "./copiesOfMod.ts";
 import { andBlockSeed, copySeed, solidSeed } from "./exportNames.ts";
 import type { PatchDraft } from "./patchDraft.ts";
+import { secondLineLink } from "./scripts/playedScenes.ts";
 import type { CompiledScripts } from "./scripts/scriptDraft.ts";
 import { modSwitchLink } from "./switchOperations.ts";
 
-/** The link that makes a character say a line once a switch is on. */
-const LINE_LINKS: Readonly<Partial<Record<DialogueLine["key"], string>>> = {
-  TalkBalloon_SwitchOn: "SwitchEventChange",
-  TalkMessage_SwitchOn: "SwitchEventChange",
-  TalkBalloon_SwitchLow: "NewSwitchEventChange",
-  TalkBalloon_SwitchHigh: "NewSwitchEventChange2",
+/**
+ * The link that makes a character say a line once a switch is on. With two switches, the "high" line has the link without
+ * a number: the game says this line as soon as that link is on, whatever the other one is.
+ */
+const LINE_LINKS: Readonly<Partial<Record<DialogueLine["key"], (isSaved: boolean, hasSceneOnce: boolean) => string>>> = {
+  TalkBalloon_SwitchOn: secondLineLink,
+  TalkMessage_SwitchOn: secondLineLink,
+  TalkBalloon_SwitchLow: (isSaved) => (isSaved ? "NewSwitchEventChange2Save" : "NewSwitchEventChange2"),
+  TalkBalloon_SwitchHigh: (isSaved) => (isSaved ? "NewSwitchEventChangeSave" : "NewSwitchEventChange"),
 };
 
 /** The lines that a script can choose too. */
@@ -108,7 +112,7 @@ export class AddedLinks {
       if (entry === undefined) {
         this.missingSwitches++;
       } else {
-        this.#add(seed, entry.saved ? `${link}Save` : link, entry, "read");
+        this.#add(seed, link(entry.saved, this.#scripted.scenesOnce.has(seed)), entry, "read");
       }
     }
   }

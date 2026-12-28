@@ -6,6 +6,7 @@ import { readsSwitch, writesSwitch } from "../../../../core/bnzon/writtenValues.
 import type { Vector3 } from "../../../../core/geometry/vector3.ts";
 import type { ScriptActionKind } from "../../scripts/scriptTypes.ts";
 import { gate, keptSwitch } from "./gates.ts";
+import { secondLineLink } from "./playedScenes.ts";
 import { presenceSwitch } from "./playerZones.ts";
 import { ruleSwitch } from "./ruleSwitches.ts";
 import type { ScriptDraft, SwitchRef } from "./scriptDraft.ts";
@@ -14,11 +15,11 @@ import { canDo, type ScriptTarget } from "./scriptTarget.ts";
 import { addBattle, wakeWith } from "./watchers.ts";
 
 /** The link of each action. A switch that the save keeps has its own links. */
-const ACTION_LINKS: Readonly<Record<ScriptActionKind, (isSaved: boolean) => string>> = {
+const ACTION_LINKS: Readonly<Record<ScriptActionKind, (isSaved: boolean, hasSceneOnce: boolean) => string>> = {
   appear: (isSaved) => (isSaved ? "SwitchSaveAppear" : "SwitchAppear"),
   disappear: (isSaved) => (isSaved ? "SwitchSaveKill" : "SwitchKill"),
   break: () => "SwitchBreakFromSwitch",
-  nextLine: (isSaved) => (isSaved ? "SwitchEventChangeSave" : "SwitchEventChange"),
+  nextLine: secondLineLink,
 };
 
 /** An action on an element, with the switches of all the rules that do it. */
@@ -123,7 +124,7 @@ function addPlainLink(draft: ScriptDraft, action: PlannedAction): void {
   // A Write block that breaks only appears with a switch that the save keeps.
   const needsSaved = kind === "appear" && draft.breakable.has(target.seed);
   const doneBy = needsSaved ? keptSwitch(draft, joined, { seed: `script-action/${target.seed}/appear-keep`, at, comment: `${target.label} appears` }) : joined;
-  draft.addLink(target.seed, ACTION_LINKS[kind](doneBy.saved), readsSwitch(doneBy.seed));
+  draft.addLink(target.seed, ACTION_LINKS[kind](doneBy.saved, draft.scenesOnce.has(target.seed)), readsSwitch(doneBy.seed));
   if (kind === "nextLine") {
     draft.nextLines.add(target.seed);
   }

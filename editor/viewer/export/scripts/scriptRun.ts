@@ -26,6 +26,14 @@ export interface ScriptWorld {
   readonly size: Vector3;
 }
 
+/** The scene of a character, that a script of its conversation plays with. */
+export interface PlayedScene {
+  /** The id of the character. */
+  readonly character: string;
+  /** Whether it stays played for good. If not, it plays again at the next visit. */
+  readonly remembered: boolean;
+}
+
 /** The mod as the scripts see it. */
 export interface ScriptedMod {
   readonly blocks: readonly ScriptBlockInput[];
@@ -33,6 +41,8 @@ export interface ScriptedMod {
   readonly targetOf: (id: string) => ScriptTarget | null;
   /** The ids of the bananas of the mod, for the scripts that count them. */
   readonly bananas: readonly string[];
+  /** The scenes that must not play again. */
+  readonly scenes: readonly PlayedScene[];
   readonly world: ScriptWorld;
 }
 

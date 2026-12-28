@@ -21,6 +21,8 @@ export interface CompiledScripts {
   readonly breakable: ReadonlySet<string>;
   /** The seeds of the characters whose second line a script chooses. */
   readonly nextLines: ReadonlySet<string>;
+  /** The seeds of the characters whose scene plays once. */
+  readonly scenesOnce: ReadonlySet<string>;
   /** The seeds of the enemies that must not come back once beaten. */
   readonly neverBack: ReadonlySet<string>;
   /** The files that the map must load. */
@@ -40,6 +42,7 @@ export class ScriptDraft implements CompiledScripts {
   readonly links = new Map<string, WrittenFields>();
   readonly breakable = new Set<string>();
   readonly nextLines = new Set<string>();
+  readonly scenesOnce = new Set<string>();
   readonly neverBack = new Set<string>();
   readonly preload = new Set<string>();
   readonly #switchesBySeed = new Map<string, SwitchRef>();

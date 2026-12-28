@@ -6,12 +6,11 @@
  */
 
 import type { Vector3 } from "../../../../core/geometry/vector3.ts";
-import type { ModDocument, ModPlacement, NewPlacement, SublayerDocument } from "../../document/modDocument.ts";
+import type { ModDocument, ModPlacement, NewPlacement } from "../../document/modDocument.ts";
 import { withPinnedPlacement } from "../../document/placementList.ts";
-import { newWorldResetBlock } from "../../mood/worldMood.ts";
-import { INTRO_CAMERA_KEY, RETURN_CAMERA_KEY, RETURN_CANNON_KEY, RETURN_CANNON_NAME, WORLD_RESET_KEY } from "../blockKeys.ts";
-import { isMovingCamera, withIntroCamera, withReturnCamera } from "../cameras/movingCameras.ts";
-import { floorBoxOf, withFloorBoxes } from "./floorBoxes.ts";
+import { RETURN_CANNON_KEY, RETURN_CANNON_NAME } from "../blockKeys.ts";
+import { isMovingCamera } from "../cameras/movingCameras.ts";
+import { floorBoxOf } from "./floorBoxes.ts";
 
 /** Where a new cannon looks, in degrees. The cannon of the game that it copies looks the same way. */
 const NEW_CANNON_DIRECTION = 90;
@@ -33,38 +32,15 @@ export function isFixedPlacement(placement: Pick<ModPlacement, "assetKey">): boo
 }
 
 /**
- * Why a block cannot be added. "sublayerOnly": the mod is not a sublayer. "alreadyThere": a sublayer has only one of
- * this block.
+ * Why the cannon cannot be added. "sublayerOnly": the mod is not a sublayer. "alreadyThere": the sublayer has its
+ * cannon.
  */
-export type BlockRefusal = "sublayerOnly" | "alreadyThere";
+export type CannonRefusal = "sublayerOnly" | "alreadyThere";
 
-/** The mod with one more block of the catalogue, or why it cannot have it. */
-export function withSublayerBlock(document: ModDocument, key: string, at: Vector3): ModDocument | BlockRefusal {
-  if (key === WORLD_RESET_KEY) {
-    return withPinnedPlacement(document, newWorldResetBlock(at, document.kind));
-  }
+/** The mod with its return cannon, or why it cannot have it. A sublayer has only one. */
+export function withReturnCannon(document: ModDocument, at: Vector3): ModDocument | CannonRefusal {
   if (document.kind !== "sublayer") {
     return "sublayerOnly";
   }
-  return key === RETURN_CANNON_KEY ? withPinnedPlacement(document, newReturnCannon(at)) : withFixedPlacement(document, key, at);
-}
-
-/** Adds the element as a new sublayer has it, then moves it to `at`. */
-function withFixedPlacement(document: SublayerDocument, key: string, at: Vector3): SublayerDocument | BlockRefusal {
-  if (document.placements.some(({ assetKey }) => assetKey === key)) {
-    return "alreadyThere";
-  }
-  const added = withMissingPart(document, key);
-  return { ...added, placements: added.placements.map((placement) => (placement.assetKey === key ? { ...placement, position: at } : placement)) };
-}
-
-function withMissingPart(document: SublayerDocument, key: string): SublayerDocument {
-  switch (key) {
-    case INTRO_CAMERA_KEY:
-      return withIntroCamera(document);
-    case RETURN_CAMERA_KEY:
-      return withReturnCamera(document);
-    default:
-      return floorBoxOf({ assetKey: key }) === null ? document : withFloorBoxes(document);
-  }
+  return document.placements.some(isReturnCannon) ? "alreadyThere" : withPinnedPlacement(document, newReturnCannon(at));
 }

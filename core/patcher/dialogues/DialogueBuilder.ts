@@ -61,11 +61,11 @@ export class DialogueBuilder {
   }
 
   /** Asks a question to `actorName`. The answer is a number, and answer n goes to `caseEvents[n]`. */
-  ask(actorName: string, queryName: string, caseEvents: readonly number[]): number {
+  ask(actorName: string, queryName: string, caseEvents: readonly number[], parameters: EventFlowParameter | null = null): number {
     const actorIndex = this.#actorIndex(actorName);
     const queryIndex = indexIn(this.#actors[actorIndex]?.queries ?? [], queryName);
     const cases = caseEvents.map((event, value) => ({ value, event }));
-    return this.#add({ kind: "switch", name: this.#nextName(), actorIndex, queryIndex, parameters: null, cases });
+    return this.#add({ kind: "switch", name: this.#nextName(), actorIndex, queryIndex, parameters, cases });
   }
 
   /** Starts several events together, and goes to `nextEvent` when all of them are over. */

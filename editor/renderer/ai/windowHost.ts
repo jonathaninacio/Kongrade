@@ -9,8 +9,8 @@ import type { AiExporter, AiGame, AiHost, AiSession } from "../../viewer/aiTools
 import type { PlacingCard } from "../../viewer/catalogue/placeCard.ts";
 import { sessionText } from "../../viewer/document/editorSession.ts";
 import { newSublayer } from "../../viewer/document/newMod.ts";
-import { BUILT_IN_ASSETS, SOLID_TOOL_ASSETS } from "../catalogue/builtInCards.ts";
-import { modelCards } from "../catalogue/catalogueCards.ts";
+import { SOLID_TOOL_ASSETS } from "../catalogue/builtInCards.ts";
+import { modelCards, offeredBlocks } from "../catalogue/catalogueCards.ts";
 import { readGameNpcs } from "../catalogue/gameCharacters.ts";
 import { addBuild } from "../create/builds.ts";
 import { assetOfPlacement, pieceSlotsOf } from "../create/modElements.ts";
@@ -116,7 +116,7 @@ const exporter: AiExporter = {
 async function cards(): Promise<readonly PlacingCard[]> {
   await readGameNpcs();
   return [
-    ...BUILT_IN_ASSETS.filter((item) => userSettings.riskyMode || item.riskyOnly !== true),
+    ...offeredBlocks(),
     ...SOLID_TOOL_ASSETS,
     ...modelCards(),
     ...modState.builds,

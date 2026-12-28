@@ -5,7 +5,7 @@
 import { mapVector, type Vector3 } from "../../../core/geometry/vector3.ts";
 import { type BarrelShot, withTarget } from "../blocks/barrel/barrelShot.ts";
 import { TUNNEL_IN_KEY, TUNNEL_OUT_KEY } from "../blocks/blockKeys.ts";
-import { isFixedPlacement } from "../blocks/sublayer/sublayerParts.ts";
+import { isFixedPlacement, isReturnCannon } from "../blocks/sublayer/sublayerParts.ts";
 import { hasExitTunnel } from "../blocks/sublayer/tunnels.ts";
 import { nextGroupName } from "./groups.ts";
 import type { ModDocument, ModPlacement } from "./modDocument.ts";
@@ -38,7 +38,7 @@ export function withPastedPlacements(
   const newIds = new Map<string, string>();
   let pasted = document;
   for (const placement of copied.filter(({ assetKey }) => assetKey !== TUNNEL_IN_KEY)) {
-    if (placement.assetKey === TUNNEL_OUT_KEY && hasExitTunnel(pasted)) {
+    if (isOnlyOne(pasted, placement)) {
       continue;
     }
     const group = placement.group === undefined ? undefined : groups.get(placement.group);
@@ -49,6 +49,11 @@ export function withPastedPlacements(
   const withNewTarget = (placement: ModPlacement): ModPlacement =>
     ids.includes(placement.id) && placement.barrel !== undefined ? { ...placement, barrel: shotToCopy(placement.barrel, newIds) } : placement;
   return { document: withEachPlacement(pasted, withNewTarget), ids };
+}
+
+/** True for a tunnel OUT or a return cannon when the mod has its own: it cannot have two. */
+function isOnlyOne(document: ModDocument, placement: ModPlacement): boolean {
+  return placement.assetKey === TUNNEL_OUT_KEY ? hasExitTunnel(document) : isReturnCannon(placement) && document.placements.some(isReturnCannon);
 }
 
 /** The name of the new group of each group that is copied whole. */

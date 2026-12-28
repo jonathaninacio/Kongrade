@@ -3,6 +3,7 @@
  */
 
 import * as THREE from "three";
+import { RETURN_CANNON_KEY, TUNNEL_OUT_KEY } from "../../viewer/blocks/blockKeys.ts";
 import { cardName, type CardRefusal, placedCard } from "../../viewer/catalogue/placeCard.ts";
 import { ASSET_DRAG_TYPE } from "../catalogue/assetCard.ts";
 import { BUILT_IN_ASSETS, type Placeable, SOLID_TOOL_ASSETS } from "../catalogue/builtInCards.ts";
@@ -18,6 +19,12 @@ import { windowState } from "../window/windowState.ts";
 import { createHit } from "./elementUnderMouse.ts";
 import { modState } from "./modState.ts";
 
+/**
+ * The cards that place one element, and the user then has the tool "select" again: the tools W, E and D, and what a mod
+ * can only have once.
+ */
+const PLACED_ONCE: ReadonlySet<string> = new Set([...SOLID_TOOL_ASSETS.map(({ key }) => key), TUNNEL_OUT_KEY, RETURN_CANNON_KEY]);
+
 /** Places a copy of the card that is chosen. */
 export function placeAt3d(event: MouseEvent): void {
   const chosen = modState.armedAsset;
@@ -25,8 +32,7 @@ export function placeAt3d(event: MouseEvent): void {
     return;
   }
   placeAsset(chosen, event);
-  // The tools W, E and D place one block at a time. The user then has the tool "select" again.
-  if (SOLID_TOOL_ASSETS.some(({ key }) => key === chosen.key)) {
+  if (PLACED_ONCE.has(chosen.key)) {
     armAsset(null);
   }
 }

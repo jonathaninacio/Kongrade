@@ -12,7 +12,7 @@ import type { BymlHash } from "../../formats/byml/bymlTypes.ts";
 import type { NpcParameterFile } from "../../patcher/actors/npcActorPack.ts";
 import { makeBananaDialogueFile } from "../../patcher/dialogues/bananaDialogue.ts";
 import { BANANA_PARAMETER_MODEL, makeBananaParameterFile, parameterFileGamePath, readBananaParameterModel } from "../../patcher/dialogues/parameterFiles.ts";
-import { makeSceneDialogueFile, makeSceneParameterFile, SCENE_PARAMETER_MODEL } from "../../patcher/dialogues/sceneDialogue.ts";
+import { makeSceneDialogueFile, makeSceneParameterFile, SCENE_PARAMETER_MODEL, type SceneTiming } from "../../patcher/dialogues/sceneDialogue.ts";
 import { dialogueGamePath, USUAL_TALK } from "../../patcher/dialogues/usualTalk.ts";
 import { OWN_DIALOGUE_ACTOR } from "../bananaGivers.ts";
 import type { AddTalkingNpcOperation } from "../characterTypes.ts";
@@ -34,7 +34,7 @@ export function makeOwnDialogue(run: PatchRun, { givesBanana, scene = null }: Ad
   if (givesBanana) {
     return makeBananaDialogue(run, model);
   }
-  return scene === null ? null : makeSceneDialogue(run, model, scene.waitFrames);
+  return scene === null ? null : makeSceneDialogue(run, model, scene);
 }
 
 function makeBananaDialogue(run: PatchRun, model: BymlHash): OwnDialogue {
@@ -53,10 +53,10 @@ function makeBananaDialogue(run: PatchRun, model: BymlHash): OwnDialogue {
   return addParameterFile(run, { what: "gives a banana", mark, name, parameterFile: { name: parameterName, data, model: BANANA_PARAMETER_MODEL } });
 }
 
-/** The camera of a scene waits for `waitFrames`, so each length of scene has its own dialogue. */
-function makeSceneDialogue(run: PatchRun, model: BymlHash, waitFrames: number): OwnDialogue {
+/** Each length of scene has its own dialogue, and so has a scene that plays once. */
+function makeSceneDialogue(run: PatchRun, model: BymlHash, scene: SceneTiming): OwnDialogue {
   refuseOwnDialogueActor(model, "it cannot show a scene this way");
-  const mark = `scene/${waitFrames}`;
+  const mark = `scene/${scene.waitFrames}${scene.playsOnce ? "/once" : ""}`;
   const name = `KongradeScene${nameMark(run, mark)}`;
   const parameterName = `KongradeSceneNpc${nameMark(run, mark)}`;
   addDialogueFile(run, {
@@ -64,7 +64,7 @@ function makeSceneDialogue(run: PatchRun, model: BymlHash, waitFrames: number): 
     parameterName,
     refusal: "a scene's files need names of their own",
     gameModel: USUAL_TALK,
-    make: () => makeSceneDialogueFile(run.source, name, waitFrames),
+    make: () => makeSceneDialogueFile(run.source, name, scene),
   });
   const data = makeSceneParameterFile(run.source, name);
   return addParameterFile(run, { what: "shows a scene", mark, name, parameterFile: { name: parameterName, data, model: SCENE_PARAMETER_MODEL } });

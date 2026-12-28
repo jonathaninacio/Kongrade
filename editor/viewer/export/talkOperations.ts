@@ -6,7 +6,7 @@ import type { WrittenAddBanana, WrittenAddTalkingNpc, WrittenOperation, WrittenS
 import { dataNumber } from "../../../core/formats/numbers.ts";
 import type { Vector3 } from "../../../core/geometry/vector3.ts";
 import type { ModPlacement } from "../document/modDocument.ts";
-import { sceneForGame, talkSeconds } from "../scripts/sceneOfScript.ts";
+import { playsSceneOnce, sceneForGame, talkSeconds } from "../scripts/sceneOfScript.ts";
 import { FRAMES_PER_SECOND } from "../scripts/scriptTimes.ts";
 import { DIALOGUE_EVENT_FILES } from "../texts/dialogue/dialogueKinds.ts";
 import type { NpcDialogue } from "../texts/dialogue/npcDialogue.ts";
@@ -70,7 +70,8 @@ function characterCopy(draft: PatchDraft, { placement, asset }: GameCopy, dialog
 }
 
 /** What the camera shows at the end of a conversation. Undefined when it shows nothing. */
-function sceneOf({ document, point }: PatchDraft, { id, dialogue }: ModPlacement): WrittenScene | undefined {
+function sceneOf({ document, point }: PatchDraft, placement: ModPlacement): WrittenScene | undefined {
+  const { id, dialogue } = placement;
   const shown = dialogue?.kind === "scene" ? sceneForGame(document, dialogue.scene, talkSeconds(document, id)) : null;
   if (shown === null) {
     return undefined;
@@ -78,6 +79,7 @@ function sceneOf({ document, point }: PatchDraft, { id, dialogue }: ModPlacement
   const { seconds, lookAt, angleH, angleV, distance } = shown;
   return {
     waitFrames: Math.round(seconds * FRAMES_PER_SECOND),
+    playsOnce: playsSceneOnce(document, placement) ? true : undefined,
     camera: { lookAt: point(lookAt), angleH: dataNumber(angleH), angleV: dataNumber(angleV), distance: dataNumber(distance) },
   };
 }
