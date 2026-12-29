@@ -117,6 +117,10 @@ test("a piece made from the author's own files is checked, then given with the s
   assert.deepEqual(read.voxelDataArchive, archives.voxelDataArchive);
   assert.deepEqual(read.aabbMin, archives.aabbMin.map((value) => Math.fround(value)));
 
+  // The game can get them under another name than the one in the author's files.
+  const renamed = readPieceAssets("MyRock", archives.geometryArchive, archives.voxelDataArchive, "NewRock");
+  assert.deepEqual(readPieceAssets("NewRock", renamed.geometryArchive, renamed.voxelDataArchive), renamed);
+
   assert.throws(() => readPieceAssets("OtherName", archives.geometryArchive, archives.voxelDataArchive), /must hold exactly one file/);
   assert.throws(() => readPieceAssets("MyRock", archives.voxelDataArchive, archives.voxelDataArchive), /must hold exactly one file/);
   assert.throws(() => readPieceAssets("MyRock", new Uint8Array([1, 2, 3]), archives.voxelDataArchive), /not a valid archive/);

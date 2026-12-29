@@ -32,6 +32,10 @@ its room. Nobody knows the exact room that a file needs, so `core/patcher/resour
 - a file inside an actor pack 🔠 has a room of its own;
 - a file of text attributes 🔠 needs 144 bytes for each label.
 
+The table knows a file by a number, computed from its path. Two paths can have the same number by chance. A new file must never
+take the number of another file, so `core/bnzon/apply/freeNames.ts` then gives it another name. This name is computed from the
+patch, so the same mod always gets the same one.
+
 ## The files that a map loads
 
 A map has a preload list 🔠 for each scenario. The files of a new object must be in it.

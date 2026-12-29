@@ -5,9 +5,9 @@
  * actor change together, so the mod never changes one of the game.
  */
 
-import { actorPackGamePath } from "../../patcher/actors/gameActor.ts";
 import { makeNpcActorFiles } from "../../patcher/actors/npcActorPack.ts";
 import type { SilhouetteRequest } from "../../patcher/silhouette/silhouetteTypes.ts";
+import { makeWithFreeName } from "./freeNames.ts";
 import { describeSilhouette, nameMark } from "./modActorNames.ts";
 import type { OwnDialogue } from "./ownDialogues.ts";
 import type { PatchRun } from "./patchRun.ts";
@@ -36,10 +36,9 @@ export function makeModActor(run: PatchRun, gameActor: string, changes: ActorCha
   if (!hasChanges(changes)) {
     return null;
   }
-  const actorName = modActorName(run, gameActor, changes);
-  if (!run.newFiles.has(actorPackGamePath(actorName))) {
-    addActorFiles(run, gameActor, actorName, changes);
-  }
+  const firstName = modActorName(run, gameActor, changes);
+  const actorName = run.modActors.get(firstName) ?? addActorFiles(run, gameActor, firstName, changes);
+  run.modActors.set(firstName, actorName);
   return actorName;
 }
 
@@ -53,19 +52,26 @@ function modActorName(run: PatchRun, gameActor: string, { withoutSubActors, silh
   return `${gameActor}Kg${nameMark(run, changes.join("/"))}`;
 }
 
-function addActorFiles(run: PatchRun, gameActor: string, actorName: string, { withoutSubActors, silhouette, dialogue }: ActorChanges): void {
+/** Gives the name of the actor. It is `firstName`, unless one of its files would take the number of another file. */
+function addActorFiles(run: PatchRun, gameActor: string, firstName: string, { withoutSubActors, silhouette, dialogue }: ActorChanges): string {
   const geometry = silhouette === null ? null : silhouetteGeometry(run, gameActor, silhouette);
-  const actor = makeNpcActorFiles(run.source, {
+  const request = {
     gameActor,
-    actorName,
     parameterFile: dialogue?.parameterFile ?? null,
     withoutSubActors: [...new Set(withoutSubActors)],
     silhouette: silhouette === null || geometry === null ? undefined : silhouetteRequest(silhouette, geometry),
-  });
+  };
+  const { actorName, actor } = makeWithFreeName(
+    run,
+    firstName,
+    (name) => ({ actorName: name, actor: makeNpcActorFiles(run.source, { ...request, actorName: name }) }),
+    ({ actor: { files, packMemberTemplates } }) => [...files.keys(), ...packMemberTemplates.keys()],
+  );
   actor.files.forEach((data, path) => run.newFiles.set(path, data));
   actor.sizeTemplates.forEach((template, path) => run.sizeTemplates.set(path, template));
   actor.packMemberTemplates.forEach((template, member) => run.packMemberTemplates.set(member, template));
   run.actorPreloads.set(actorName, [...actor.preloadPaths, ...(geometry === null ? [] : [geometry.preloadLine])]);
+  return actorName;
 }
 
 function silhouetteRequest(silhouette: PlacedSilhouette, geometry: ReturnType<typeof silhouetteGeometry>): SilhouetteRequest {

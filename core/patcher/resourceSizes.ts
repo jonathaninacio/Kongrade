@@ -125,7 +125,8 @@ function updateChangedFile({ source, table, report }: TableUpdate, path: string,
 function addNewFile({ source, table, report }: TableUpdate, path: string, data: Uint8Array, template: string): void {
   const key = resourceKey(path);
   if (collidesWithExistingEntry(table, key)) {
-    throw new Error(`The new file "${key}" has the same table entry as an existing file; choose another name.`);
+    // The names are chosen before, so that this never happens (core/bnzon/apply/freeNames.ts).
+    throw new Error(`internal error: the new file "${key}" has the number of another file in the resource size table.`);
   }
   const templateRoom = roomOf(table, resourceKey(template));
   if (templateRoom === undefined) {

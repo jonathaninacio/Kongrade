@@ -4,12 +4,13 @@
 
 import type { BymlHash } from "../../formats/byml/bymlTypes.ts";
 import { cellSizeOf } from "../../voxel/files/partsTypes.ts";
-import { buildPieceGameFiles, geometryPathOf, type PieceGameFiles, voxelDataPathOf } from "../../voxel/files/voxelPieceFiles.ts";
+import { buildPieceGameFiles, geometryPathOf, newPathsOfPiece, type PieceGameFiles, voxelDataPathOf } from "../../voxel/files/voxelPieceFiles.ts";
 import { readGamePieceVoxels } from "../../voxel/pieces/gamePiece.ts";
 import { setAtPath } from "../fieldPath.ts";
 import type { AddVoxelPieceOperation } from "../voxelPieceTypes.ts";
 import { asHash, objectIdOf } from "./bymlFields.ts";
 import { resolveNodes } from "./createdNodes.ts";
+import { freeName } from "./freeNames.ts";
 import { appendObject, describeScenarios } from "./mapObjects.ts";
 import { collectIds } from "./objectLinks.ts";
 import { usePalette } from "./palettes.ts";
@@ -18,12 +19,14 @@ import { makePieceObject, pieceModelOf } from "./pieceObject.ts";
 import { lookForGround, makePieceVoxels } from "./pieceVoxels.ts";
 import { addPreloadLines, preloadListName } from "./preloads.ts";
 
-export function addVoxelPiece(run: PatchRun, operation: AddVoxelPieceOperation): void {
-  const { name, map, source, partsType } = operation;
+export function addVoxelPiece(run: PatchRun, written: AddVoxelPieceOperation): void {
+  const { map, source, partsType } = written;
   cellSizeOf(partsType); // It refuses an unknown type before anything is made.
-  checkNewName(run, name);
+  checkNewName(run, written.name);
+  const name = freeName(run, written.name, newPathsOfPiece);
+  const operation = { ...written, name };
   const model = pieceModelOf(run, operation);
-  const voxels = makePieceVoxels(run, operation);
+  const voxels = makePieceVoxels(run, operation, written.name);
   if (voxels === null) {
     return;
   }

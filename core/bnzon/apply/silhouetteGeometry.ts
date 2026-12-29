@@ -12,8 +12,10 @@ import { silhouetteGeometryFiles } from "../../patcher/silhouette/silhouetteActo
 import { LEGS_COLUMN_HEIGHT, LEGS_COLUMN_RADIUS, SILHOUETTE_CELL_SIZE } from "../../patcher/silhouette/silhouetteTypes.ts";
 import { readSilhouetteNpc, type SilhouetteNpc } from "../../patcher/silhouette/voxelNpc.ts";
 import { buildShapedPieceArchives } from "../../voxel/files/pieceArchives.ts";
+import { geometryPathOf, voxelDataPathOf } from "../../voxel/files/voxelPieceFiles.ts";
 import { buildMeshPiece } from "../../voxel/models/buildMeshPiece.ts";
 import { rotatePoint } from "../turnAround.ts";
+import { freeName } from "./freeNames.ts";
 import { nameMark } from "./modActorNames.ts";
 import type { PatchRun, SilhouetteGeometry } from "./patchRun.ts";
 import type { PlacedSilhouette } from "./silhouettes.ts";
@@ -30,7 +32,7 @@ export function silhouetteGeometry(run: PatchRun, gameActor: string, silhouette:
     return known;
   }
   const { models, materials } = silhouette;
-  const name = `KongradeSilhouette${nameMark(run, key)}`;
+  const name = freeName(run, `KongradeSilhouette${nameMark(run, key)}`, (tried) => [geometryPathOf(tried), voxelDataPathOf(tried)]);
   const isHeld = isHeldByJoint(silhouette);
   const hole = isHeld ? undefined : legsColumn(eyesOf(npc, silhouette), silhouette.rotation);
   const piece = buildMeshPiece(readModels(run, npc, silhouette), SILHOUETTE_CELL_SIZE, { hole });

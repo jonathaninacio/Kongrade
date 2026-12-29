@@ -16,6 +16,7 @@ import { makeSceneDialogueFile, makeSceneParameterFile, SCENE_PARAMETER_MODEL, t
 import { dialogueGamePath, USUAL_TALK } from "../../patcher/dialogues/usualTalk.ts";
 import { OWN_DIALOGUE_ACTOR } from "../bananaGivers.ts";
 import type { AddTalkingNpcOperation } from "../characterTypes.ts";
+import { freeName } from "./freeNames.ts";
 import { gameActorOf, nameMark } from "./modActorNames.ts";
 import type { PatchRun } from "./patchRun.ts";
 import { addPreloadLinesWith } from "./preloads.ts";
@@ -40,8 +41,8 @@ export function makeOwnDialogue(run: PatchRun, { givesBanana, scene = null }: Ad
 function makeBananaDialogue(run: PatchRun, model: BymlHash): OwnDialogue {
   refuseOwnDialogueActor(model, "it cannot give a banana this way");
   const mark = "banana-giver";
-  const name = `KongradeGiveBanana${nameMark(run, mark)}`;
-  const parameterName = `KongradeBananaGiver${nameMark(run, mark)}`;
+  const name = dialogueName(run, `KongradeGiveBanana${nameMark(run, mark)}`);
+  const parameterName = parameterFileName(run, `KongradeBananaGiver${nameMark(run, mark)}`);
   addDialogueFile(run, {
     name,
     parameterName,
@@ -57,8 +58,8 @@ function makeBananaDialogue(run: PatchRun, model: BymlHash): OwnDialogue {
 function makeSceneDialogue(run: PatchRun, model: BymlHash, scene: SceneTiming): OwnDialogue {
   refuseOwnDialogueActor(model, "it cannot show a scene this way");
   const mark = `scene/${scene.waitFrames}${scene.playsOnce ? "/once" : ""}`;
-  const name = `KongradeScene${nameMark(run, mark)}`;
-  const parameterName = `KongradeSceneNpc${nameMark(run, mark)}`;
+  const name = dialogueName(run, `KongradeScene${nameMark(run, mark)}`);
+  const parameterName = parameterFileName(run, `KongradeSceneNpc${nameMark(run, mark)}`);
   addDialogueFile(run, {
     name,
     parameterName,
@@ -68,6 +69,14 @@ function makeSceneDialogue(run: PatchRun, model: BymlHash, scene: SceneTiming): 
   });
   const data = makeSceneParameterFile(run.source, name);
   return addParameterFile(run, { what: "shows a scene", mark, name, parameterFile: { name: parameterName, data, model: SCENE_PARAMETER_MODEL } });
+}
+
+function dialogueName(run: PatchRun, name: string): string {
+  return freeName(run, name, (tried) => [dialogueGamePath(tried)]);
+}
+
+function parameterFileName(run: PatchRun, name: string): string {
+  return freeName(run, name, (tried) => [parameterFileGamePath(tried)]);
 }
 
 /** Some actors play their own dialogue, whatever their settings say: Grumpy is one. */
