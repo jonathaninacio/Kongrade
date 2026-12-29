@@ -9,7 +9,7 @@ import { sessionText } from "../../viewer/document/editorSession.ts";
 import type { InterfaceSettings, SettingsView } from "../../viewer/settings/appSettings.ts";
 import type { TerrainDetail } from "../../viewer/settings/terrainDetail.ts";
 import { isBuiltIn } from "../catalogue/builtInCards.ts";
-import { cataloguePanel } from "../catalogue/catalogueCards.ts";
+import { showCatalogue } from "../catalogue/catalogueCards.ts";
 import { removeAllModels } from "../create/changeMyModels.ts";
 import { modState } from "../create/modState.ts";
 import { showHistoryButtons } from "../create/undoRedo.ts";
@@ -126,7 +126,7 @@ function useRiskyMode(isOn: boolean): void {
     return;
   }
   userSettings.riskyMode = isOn;
-  cataloguePanel.setRiskyMode(isOn);
+  showCatalogue();
   // Some cards only exist in the risky mode. Such a card is put down when the mode is turned off.
   const card = modState.armedAsset;
   if (!isOn && card !== null && isBuiltIn(card) && card.riskyOnly === true) {

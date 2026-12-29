@@ -41,14 +41,17 @@ export type NpcDialogue = {
  */
 const SAVED_SWITCH = "StageSwitchSave";
 
-/** The links of a character that make it say another line. The game has several names for the same link. */
+/**
+ * The links of a character that make it say another line. The game has several names for the same link. With two
+ * switches, the "high" line follows the link without a number.
+ */
 const FIRST_SWITCH_LINKS = ["NewSwitchEventChangeSave", "NewSwitchEventChange"] as const;
 const SECOND_SWITCH_LINKS = ["NewSwitchEventChange2Save", "NewSwitchEventChange2"] as const;
 const OLD_SWITCH_LINKS = ["SwitchEventChangeSave", "SwitchEventChange"] as const;
 const SWITCH_LINKS: Readonly<Partial<Record<LineKey, readonly string[]>>> = {
   TalkBalloon_SwitchOn: [...FIRST_SWITCH_LINKS, ...OLD_SWITCH_LINKS],
-  TalkBalloon_SwitchLow: FIRST_SWITCH_LINKS,
-  TalkBalloon_SwitchHigh: SECOND_SWITCH_LINKS,
+  TalkBalloon_SwitchLow: SECOND_SWITCH_LINKS,
+  TalkBalloon_SwitchHigh: FIRST_SWITCH_LINKS,
   TalkMessage_SwitchOn: [...OLD_SWITCH_LINKS, ...FIRST_SWITCH_LINKS],
 };
 

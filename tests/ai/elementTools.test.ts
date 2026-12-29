@@ -7,20 +7,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allowedChanges } from "../../editor/viewer/aiActions/allowedChanges.ts";
 import { INTRO_CAMERA_KEY, RETURN_CANNON_KEY, TUNNEL_OUT_KEY } from "../../editor/viewer/blocks/blockKeys.ts";
-import { BUILT_IN_CARDS, SOLID_CARDS } from "../../editor/viewer/catalogue/blockCards.ts";
-import { placedCard } from "../../editor/viewer/catalogue/placeCard.ts";
+import { BUILT_IN_CARDS, offeredCards, SOLID_CARDS } from "../../editor/viewer/catalogue/blockCards.ts";
 import { newSublayer } from "../../editor/viewer/document/newMod.ts";
 import { type AiOnFile, EMPTY_WORKSPACE, ERASE, withNewMod, WRITE } from "../support/aiOnFile.ts";
 
 const RISKY_WORKSPACE = { ...EMPTY_WORKSPACE, riskyMode: true };
 
-test("the cards are the window's: the risky ones only in the risky mode", async () => {
+test("the cards are the window's: what a mod has only once is offered while the mod does not have it", async () => {
   const keysOf = async (ai: AiOnFile): Promise<string[]> => (await ai.host.cards()).map((card) => card.key);
   await withNewMod(async (ai) => {
-    assert.ok(!(await keysOf(ai)).includes(TUNNEL_OUT_KEY));
+    assert.ok(!(await keysOf(ai)).includes(RETURN_CANNON_KEY));
+    await ai.use("remove_elements", { ids: [ai.idOf(RETURN_CANNON_KEY)] });
+    assert.ok((await keysOf(ai)).includes(RETURN_CANNON_KEY));
+    await ai.place(RETURN_CANNON_KEY);
+    assert.ok(!(await keysOf(ai)).includes(RETURN_CANNON_KEY));
   });
   await withNewMod(async (ai) => {
-    assert.deepEqual(await keysOf(ai), [...BUILT_IN_CARDS, ...SOLID_CARDS].map((card) => card.key));
+    assert.deepEqual(await keysOf(ai), [...offeredCards(BUILT_IN_CARDS, newSublayer(), true), ...SOLID_CARDS].map((card) => card.key));
     const { cards } = await ai.use("list_catalogue", { search: "region" });
     assert.deepEqual(cards, [{ key: "builtin:Region", name: "Region", from: "built in" }]);
   }, RISKY_WORKSPACE);
@@ -29,14 +32,13 @@ test("the cards are the window's: the risky ones only in the risky mode", async 
 test("placing refuses what the window refuses", () =>
   withNewMod(async (ai) => {
     const position = [0, 0, 0];
-    await ai.refuses("add_element", { card: INTRO_CAMERA_KEY, position }, /already/);
-    await ai.refuses("add_element", { card: TUNNEL_OUT_KEY, position }, /tunnel OUT already/);
+    for (const card of [INTRO_CAMERA_KEY, TUNNEL_OUT_KEY, RETURN_CANNON_KEY]) {
+      await ai.refuses("add_element", { card, position }, /No card/);
+    }
     await ai.refuses("add_element", { card: "builtin:Nothing", position }, /No card/);
     await ai.refuses("add_element", { card: WRITE, position: [0, Number.NaN, 0] }, /three numbers/);
     const added = await ai.place(WRITE, [1.23456, 2, 3]);
     assert.deepEqual(ai.element(added).position, [1.235, 2, 3], "kept to a millimetre, as in the window");
-    const byWindow = placedCard(newSublayer(), { builtIn: true, key: INTRO_CAMERA_KEY, name: "Intro camera" }, "Intro camera", [0, 0, 0]);
-    assert.equal(typeof byWindow, "string", "the window refuses it too");
   }, RISKY_WORKSPACE));
 
 test("moving, turning and stretching follow the window's tools", () =>

@@ -5,7 +5,7 @@
 import type { JsonValue } from "../../formats/json.ts";
 import { requireJsonObject } from "../../formats/readJson.ts";
 import type { NpcScene, SceneCamera } from "../characterTypes.ts";
-import { requireNumber, requireVector } from "./readField.ts";
+import { readOptionalBoolean, requireNumber, requireVector } from "./readField.ts";
 
 /** The longest scene, in frames: one minute. The player can do nothing during a scene. */
 const SCENE_FRAMES_MAX = 3600;
@@ -20,7 +20,7 @@ export function readNpcScene(value: JsonValue, where: string): NpcScene {
   if (!Number.isInteger(waitFrames) || waitFrames < 1 || waitFrames > SCENE_FRAMES_MAX) {
     throw new Error(`${where}.waitFrames must be a whole number from 1 to ${SCENE_FRAMES_MAX} (60 a second).`);
   }
-  return { waitFrames, camera: readFixedCamera(scene["camera"], `${where}.camera`) };
+  return { waitFrames, playsOnce: readOptionalBoolean(scene, "playsOnce", where), camera: readFixedCamera(scene["camera"], `${where}.camera`) };
 }
 
 export function readFixedCamera(value: JsonValue | undefined, where: string): SceneCamera {

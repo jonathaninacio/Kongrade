@@ -11,6 +11,7 @@
  */
 
 import type { Vector3 } from "../../../../core/geometry/vector3.ts";
+import { addPlayedScene } from "./playedScenes.ts";
 import { addCameraZone } from "./playerZones.ts";
 import { actionKey, addActionLinks, addBattles, plannedActions } from "./scriptActions.ts";
 import { type CompiledScripts, ScriptDraft } from "./scriptDraft.ts";
@@ -31,6 +32,7 @@ export function compileScripts(mod: ScriptedMod, relative: (place: Vector3) => V
       addCameraZone(run, block, block.shows);
     }
   }
+  mod.scenes.forEach((scene) => addPlayedScene(run, scene));
   addBattles(run, actions);
   addActionLinks(run, actions);
   return draft;

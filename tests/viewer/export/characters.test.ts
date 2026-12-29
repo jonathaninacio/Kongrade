@@ -88,9 +88,10 @@ test("a character with three balloons says the other two when their switches of 
     ["SwitchLow", "The forest is done.", { USen: "The forest is done." }],
     ["SwitchHigh", "Le glacier aussi.", { EUfr: "Le glacier aussi." }],
   ]);
-  const fields = fieldsSetBy(talking);
-  assert.ok(fields.includes("Links.NewSwitchEventChangeSave"), fields.join(", "));
-  assert.ok(fields.includes("Links.NewSwitchEventChange2Save"), fields.join(", "));
+  // The game says the "high" balloon as soon as the link without a number is on.
+  const linkReading = (mod: { readonly id: string }): string | undefined =>
+    new RegExp(`"Links\\.(\\w+)":\\s*\\[\\s*\\{\\s*"\\$node":\\s*"switch/${mod.id}"`).exec(made.text)?.[1];
+  assert.deepEqual([linkReading(FOREST), linkReading(GLACIER)], ["NewSwitchEventChange2Save", "NewSwitchEventChangeSave"]);
 });
 
 test("a character of another map is copied from its own map", () => {

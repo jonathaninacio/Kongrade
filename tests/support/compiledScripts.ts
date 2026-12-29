@@ -27,7 +27,7 @@ const WORLD: ScriptWorld = { center: [0, 0, 0], size: [1000, 1000, 1000] };
 
 export function compiled(blocks: readonly ScriptBlockInput[], targets: Targets, options: Options = {}): CompiledScripts {
   const { bananas = [], world = WORLD, relative = (place) => place } = options;
-  return compileScripts({ blocks, targetOf: (id) => targets[id] ?? null, bananas, world }, relative);
+  return compileScripts({ blocks, targetOf: (id) => targets[id] ?? null, bananas, scenes: [], world }, relative);
 }
 
 /** A Script block with this script. Its id is "sc". */

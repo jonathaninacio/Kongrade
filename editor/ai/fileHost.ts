@@ -8,7 +8,7 @@ import type { JsonObject, JsonValue } from "../../core/formats/json.ts";
 import { runTestInstall } from "../runTestInstall.ts";
 import type { Clipboard } from "../viewer/aiActions/clipboard.ts";
 import type { AiClipboard, AiExporter, AiHost } from "../viewer/aiTools/aiHost.ts";
-import { BUILT_IN_CARDS, modelCardsOf, SOLID_CARDS } from "../viewer/catalogue/blockCards.ts";
+import { BUILT_IN_CARDS, modelCardsOf, offeredCards, SOLID_CARDS } from "../viewer/catalogue/blockCards.ts";
 import type { CatalogueAsset } from "../viewer/catalogue/capturedAsset.ts";
 import type { PlacingCard } from "../viewer/catalogue/placeCard.ts";
 import { exportChecks } from "../viewer/checks/exportChecks.ts";
@@ -45,10 +45,11 @@ function statusOf({ installFolder, gameProblem, versions, riskyMode, catalogue }
 
 /** The same cards as the catalogue of the window. */
 function cardsOf({ riskyMode, models, builds, catalogue }: Workspace, session: SessionFile, gameNpcs: readonly CatalogueAsset[]): readonly PlacingCard[] {
+  const mod = session.isOpen() ? session.mod() : null;
   return [
-    ...BUILT_IN_CARDS.filter((card) => riskyMode || card.riskyOnly !== true),
+    ...offeredCards(BUILT_IN_CARDS, mod, riskyMode),
     ...SOLID_CARDS,
-    ...modelCardsOf(models, session.isOpen() ? session.mod() : null),
+    ...modelCardsOf(models, mod),
     ...builds,
     ...gameNpcs,
     ...catalogue.assets,

@@ -60,14 +60,3 @@ export const FLOOR_BOX_LABELS: Readonly<Record<FloorBoxName, string>> = {
   worldWall: "Invisible wall",
   deathZone: "Death zone",
 };
-
-/** The blocks of a new sublayer that the catalogue also has. The user can then add one again after deleting it. */
-export const SUBLAYER_BLOCK_KEYS: readonly string[] = [
-  RETURN_CANNON_KEY,
-  WORLD_RESET_KEY,
-  FLOOR_BOX_KEYS.floorArea,
-  FLOOR_BOX_KEYS.mapBorder,
-  FLOOR_BOX_KEYS.landing,
-  INTRO_CAMERA_KEY,
-  RETURN_CAMERA_KEY,
-];

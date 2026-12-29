@@ -191,8 +191,8 @@
 }
 
 /*
- * A long text is cut into blocks of 50 lines. The browser only draws the ones on the screen. The other ones keep the
- * height of their lines, so that the scroll bar is right.
+ * The page adds a long text 50 lines at a time. The browser only draws the lines on the screen. The other ones keep
+ * their height, so that the scroll bar is right.
  */
 .long-text-block {
   content-visibility: auto;

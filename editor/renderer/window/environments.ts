@@ -1,5 +1,5 @@
 /**
- * Goes from one environment to another: View, Create, Script, Export, Voxelize. Each one has its own camera.
+ * Goes from one environment to another: View, Create, Script, Voxelize, Export. Each one has its own camera.
  */
 
 import type { Environment } from "../../viewer/screen/environments.ts";

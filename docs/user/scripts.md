@@ -41,8 +41,9 @@ Choose **Do something else at the same time** for two things at once. A second l
 
 A script can play once, or again and again:
 
-- **Effect stays after sublayer reload** plays the script once, and the save remembers it.
-- **Effect resets on sublayer reload** starts from the beginning each time that DK comes back.
+- **Effect stays after sublayer reload** plays the script once, and the save remembers it. A statue that the script built stays.
+- **Effect resets on sublayer reload** starts from the beginning each time that DK comes back. The statue is gone, and the script can
+  build it again.
 
 ## An example: the door and the three bananas
 
@@ -56,6 +57,7 @@ To show the door to the player while it breaks, place a **Camera** in **Create**
 
 ## Good to know
 
+- A block of gold breaks all at once. DK digs a block of stone little by little, and it is only broken when nothing is left of it.
 - A block that a script makes appear also shows on the map that the player opens in the game.
 - A character that a script makes appear stays there for good. No script can make it go away.
 - Some enemies can only be there from the start. The list of **Appears** shows those that a script can bring.

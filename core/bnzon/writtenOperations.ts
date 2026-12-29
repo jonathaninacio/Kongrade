@@ -140,6 +140,7 @@ export interface WrittenTalk extends WrittenLine {
 /** What the camera shows at the end of a conversation, and for how many frames. */
 export interface WrittenScene {
   readonly waitFrames: number;
+  readonly playsOnce?: true | undefined;
   readonly camera: WrittenCamera;
 }
 

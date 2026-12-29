@@ -20,6 +20,12 @@
 A character can say something else after an event. A script does this, with the card **Says its next line**. See
 [Scripts](scripts.md).
 
+When a script plays with the scene of a character, the camera shows it only once. DK can then talk to the character again, and the
+camera stays on him. The script says if the scene can play again when DK leaves the sublayer and comes back:
+
+- **Effect stays after sublayer reload**: the scene never plays again. What the script brought is still there.
+- **Effect resets on sublayer reload**: what the script brought is gone. DK talks to the character, and the scene plays once more.
+
 Your character is a copy, with its own lines. What you write never changes the characters of the game's own maps.
 
 ## Name a banana or a checkpoint

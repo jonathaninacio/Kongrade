@@ -12,7 +12,7 @@ import type { CatalogueAsset } from "../../viewer/catalogue/capturedAsset.ts";
 import { closeMenu, openMenu } from "../menus/contextMenu.ts";
 import { text } from "../strings.ts";
 import { buildCard, builtInCard, capturedCard, type CardUse, characterCard, modelCard } from "./assetCard.ts";
-import { BUILT_IN_ASSETS, type ModelAsset, type Placeable } from "./builtInCards.ts";
+import type { BuiltInAsset, ModelAsset, Placeable } from "./builtInCards.ts";
 import { capturedCardMenu, categoryMenu } from "./catalogueMenus.ts";
 
 /** What the window does when the user acts on the catalogue. */
@@ -41,6 +41,7 @@ type FixedCategory = "essentials" | "builds" | "characters" | "models" | "uncate
 interface CatalogueContents {
   readonly catalogue: AssetCatalogue;
   readonly used: ReadonlySet<string>;
+  readonly blocks: readonly BuiltInAsset[];
   readonly models: readonly ModelAsset[];
   readonly builds: readonly Build[];
 }
@@ -54,7 +55,6 @@ export class CataloguePanel {
   #contents: CatalogueContents | null = null;
   #pick: CardUse["pick"] = null;
   #armedKey: string | null = null;
-  #isRiskyMode = false;
   /** The characters read until now, and how many there will be. */
   #characters: { readonly assets: readonly CatalogueAsset[]; readonly count: number } = { assets: [], count: 0 };
   /** The categories that are closed. The one of the characters is long, so it is closed at first. */
@@ -112,12 +112,6 @@ export class CataloguePanel {
     this.#fill();
   }
 
-  /** Some blocks only show in the risky mode. */
-  setRiskyMode(isOn: boolean): void {
-    this.#isRiskyMode = isOn;
-    this.#fill();
-  }
-
   /** In Create, `pick` is called with the card clicked. `armedKey` is the card that a click in the view places. */
   setPicking(pick: ((item: Placeable) => void) | null, armedKey: string | null): void {
     this.#pick = pick;
@@ -129,12 +123,11 @@ export class CataloguePanel {
     if (this.#contents === null) {
       return;
     }
-    const { catalogue, used, models, builds } = this.#contents;
+    const { catalogue, used, blocks, models, builds } = this.#contents;
     const use: CardUse = { used, pick: this.#pick, armedKey: this.#armedKey, remove: (key) => this.#events.remove(key) };
-    const essentials = BUILT_IN_ASSETS.filter((item) => this.#isRiskyMode || item.riskyOnly !== true);
     this.#count.textContent = catalogue.assets.length === 0 ? "" : String(catalogue.assets.length);
     this.#grid.replaceChildren(
-      ...this.#section("essentials", text.builtIns.category, essentials.length, () => essentials.map((item) => builtInCard(item, use))),
+      ...this.#section("essentials", text.builtIns.category, blocks.length, () => blocks.map((item) => builtInCard(item, use))),
       ...this.#section("builds", text.myBuilds.category, builds.length, () => newestFirst(builds).map((build) => buildCard(build, use))),
       ...this.#section("characters", text.gameNpcs.category, this.#characters.count, () => this.#characters.assets.map((asset) => characterCard(asset, use))),
       ...(models.length === 0

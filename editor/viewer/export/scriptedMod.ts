@@ -9,14 +9,14 @@ import { isVoxelSolid, voxelSolidOf } from "../blocks/voxelSolid.ts";
 import type { CatalogueAsset } from "../catalogue/capturedAsset.ts";
 import { isModelPlacement } from "../document/importedModel.ts";
 import type { ModDocument, ModPlacement } from "../document/modDocument.ts";
-import { sceneForGame, shotOfScript, talkStarting } from "../scripts/sceneOfScript.ts";
+import { playsSceneOnce, sceneForGame, scriptsOfTalk, shotOfScript, talkStarting } from "../scripts/sceneOfScript.ts";
 import { isScriptBlock, scriptOf } from "../scripts/scriptBlock.ts";
 import { scriptSeconds } from "../scripts/scriptTimes.ts";
 import { isBananaUnit } from "../texts/bananaName.ts";
 import { copySeed, givenBananaSeed, solidSeed } from "./exportNames.ts";
 import type { AssetOfPlacement } from "./exportTypes.ts";
 import { comesBackOnceBeaten, kindOfClass } from "./scripts/objectClasses.ts";
-import type { ScriptBlockInput, ScriptedMod, ScriptWorld } from "./scripts/scriptRun.ts";
+import type { PlayedScene, ScriptBlockInput, ScriptedMod, ScriptWorld } from "./scripts/scriptRun.ts";
 import { countsAsBanana, type ScriptTarget, type ScriptTargetKind } from "./scripts/scriptTarget.ts";
 
 /** How far around its elements the player can go, in metres. */
@@ -32,6 +32,7 @@ export function scriptedModOf(document: ModDocument, assetOf: AssetOfPlacement):
     blocks: document.placements.filter(isScriptBlock).map((block) => withCamera(document, block)),
     targetOf: (id) => scriptTargetOf(document, assetOf, id),
     bananas: bananasOf(document, assetOf),
+    scenes: scenesOf(document),
     world: worldOf(document),
   };
 }
@@ -91,6 +92,12 @@ function copyKind({ dialogue }: ModPlacement, { element }: CatalogueAsset): Scri
 /** The ids of the bananas of the mod that a script can count. */
 export function bananasOf(document: Elements, assetOf: AssetOfPlacement): string[] {
   return document.placements.filter(({ id }) => countsAsBanana(scriptTargetOf(document, assetOf, id))).map(({ id }) => id);
+}
+
+/** The scenes that play once. The save remembers the ones whose scripts it remembers. */
+function scenesOf(document: ModDocument): PlayedScene[] {
+  const characters = document.placements.filter((placement) => playsSceneOnce(document, placement));
+  return characters.map(({ id }) => ({ character: id, remembered: scriptsOfTalk(document, id).every((block) => scriptOf(block).remembered) }));
 }
 
 /** A Script block with its camera. When the conversation of a character shows that camera, the script does not. */

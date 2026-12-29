@@ -1,5 +1,5 @@
 /**
- * The menu of the environments, at the left end of the menu bar: View, Create, Script, Export and Voxelize.
+ * The menu of the environments, at the left end of the menu bar: View, Create, Script, Voxelize and Export.
  * The button shows the environment in use: its picture, its name and its own colour. A click opens the list.
  */
 
@@ -9,7 +9,7 @@ import { type Environment, ENVIRONMENTS } from "../../viewer/screen/environments
 import { text } from "../strings.ts";
 
 /** The picture of each environment. */
-const PICTURES: Readonly<Record<Environment, IconName>> = { view: "eye", create: "modifier", script: "script", export: "export", voxelize: "voxel" };
+const PICTURES: Readonly<Record<Environment, IconName>> = { view: "eye", create: "modifier", script: "script", voxelize: "voxel", export: "export" };
 
 /** What the button of an environment shows: its picture and its name, in its colour. */
 function fill(button: HTMLButtonElement, environment: Environment): void {

@@ -5,6 +5,14 @@
  * Only the lists have this order. The mod keeps its own.
  */
 
+import {
+  FLOOR_BOX_KEYS,
+  FLOOR_BOX_LABELS,
+  INTRO_CAMERA_KEY,
+  INTRO_CAMERA_LABEL,
+  RETURN_CAMERA_KEY,
+  RETURN_CAMERA_LABEL,
+} from "../blocks/blockKeys.ts";
 import { isVoxelSolid, voxelSolidName, voxelSolidOf } from "../blocks/voxelSolid.ts";
 import { BUILT_IN_CARDS } from "../catalogue/blockCards.ts";
 import type { CatalogueAsset } from "../catalogue/capturedAsset.ts";
@@ -15,7 +23,15 @@ import type { ModDocument, ModPlacement } from "../document/modDocument.ts";
 type AssetOf = (placement: ModPlacement) => CatalogueAsset | undefined;
 
 const alphabetical = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-const cardNames = new Map(BUILT_IN_CARDS.map(({ key, name }) => [key, name]));
+/** The names of the blocks of Kongrade: those with a card, then those that a sublayer always has. */
+const blockNames: ReadonlyMap<string, string> = new Map([
+  ...BUILT_IN_CARDS.map(({ key, name }) => [key, name] as const),
+  [FLOOR_BOX_KEYS.floorArea, FLOOR_BOX_LABELS.floorArea],
+  [FLOOR_BOX_KEYS.mapBorder, FLOOR_BOX_LABELS.mapBorder],
+  [FLOOR_BOX_KEYS.landing, FLOOR_BOX_LABELS.landing],
+  [INTRO_CAMERA_KEY, INTRO_CAMERA_LABEL],
+  [RETURN_CAMERA_KEY, RETURN_CAMERA_LABEL],
+]);
 /** The names that the editor gives to the groups. */
 const NUMBERED_GROUP = /^Group\d+$/;
 /** The number that the editor adds to a name that is taken: "Trigger area 2". */
@@ -51,7 +67,7 @@ function firstNames(document: ModDocument, assetOf: AssetOf, placement: ModPlace
     return [voxelSolidName(voxelSolidOf(placement))];
   }
   if (placement.assetKey.startsWith("builtin:")) {
-    return [cardNames.get(placement.assetKey), modelOfPlacement(document, placement)?.name];
+    return [blockNames.get(placement.assetKey), modelOfPlacement(document, placement)?.name];
   }
   const asset = assetOf(placement);
   return asset === undefined ? [] : [cardName(asset), asset.element.label, asset.element.unitName, asset.element.className];
