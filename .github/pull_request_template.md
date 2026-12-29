@@ -1,5 +1,7 @@
 <!-- Thank you for your help! Please keep one subject in each pull request. CONTRIBUTING.md says how to send code. -->
 
+<!-- Start here with a description for the players, in about 200 characters and without a title. The release shows it. -->
+
 ## What changes
 
 <!-- In a few short sentences: what will a player, a map maker or a developer see? If there is an issue, write its number. -->

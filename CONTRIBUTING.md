@@ -67,6 +67,11 @@ has changes of this kind.
 
 The author of the project chooses when a change is an `[epic]` or a `[theme]`, because these two raise the version more.
 
+## The description of a pull request
+
+Its text starts with a description of about 200 characters, before the first title. It says to the players and to the map makers
+what is new for them, in simple words. The notes of the next release show it under the title of the pull request.
+
 ## What makes a change easy to accept
 
 ### One subject
