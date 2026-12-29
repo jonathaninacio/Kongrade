@@ -101,7 +101,7 @@ function workPathOf(member: string): string {
 }
 
 export function buildPieceGameFiles(source: GameFileSource, piece: NewPiece): PieceGameFiles {
-  const actorName = `${ACTOR_PREFIX}${piece.name}`;
+  const actorName = actorNameOf(piece.name);
   const basePack = readSarc(source.readFile(packOf(piece.baseActor)));
   const base: BaseActor = { name: piece.baseActor, pack: packOf(piece.baseActor), files: basePack.files };
   const voxelParts = voxelPartsOf(base, piece, actorName);
@@ -131,6 +131,17 @@ export function buildPieceGameFiles(source: GameFileSource, piece: NewPiece): Pi
     ]),
     preloadPaths: [packPath, geometryPath].map((path) => path.replace(/\.zs$/, "")),
   };
+}
+
+function actorNameOf(piece: string): string {
+  return `${ACTOR_PREFIX}${piece}`;
+}
+
+/** The paths of all the files that a new piece can have, with the ones inside its actor's archive. */
+export function newPathsOfPiece(piece: string): string[] {
+  const actor = actorNameOf(piece);
+  const members = [actorMemberOf(actor), componentFile("VoxelParts", actor), componentFile("ModelClusterUser", actor)];
+  return [geometryPathOf(piece), voxelDataPathOf(piece), packOf(actor), ...members];
 }
 
 export function geometryPathOf(piece: string): string {

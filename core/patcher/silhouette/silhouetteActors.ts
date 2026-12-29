@@ -6,6 +6,7 @@ import { placeOfMatrix } from "../../formats/bfres/restPose.ts";
 import { mapVector } from "../../geometry/vector3.ts";
 import type { GameFileSource } from "../../maps/stageMapFile.ts";
 import type { PieceVoxelArchives } from "../../voxel/files/pieceArchives.ts";
+import { geometryPathOf, voxelDataPathOf } from "../../voxel/files/voxelPieceFiles.ts";
 import type { ActorEdits, ActorPackFiles } from "../actors/actorPack.ts";
 import type { GameActor } from "../actors/gameActor.ts";
 import { freeBodyPack, HELD_BODY_CLASS, heldBodyPack } from "./body.ts";
@@ -116,11 +117,10 @@ export interface SilhouetteGeometryFiles {
 const USUAL_BODY = "VoxelBodyDefault";
 
 export function silhouetteGeometryFiles(name: string, archives: PieceVoxelArchives): SilhouetteGeometryFiles {
-  const geometryPath = (geometry: string): string => `Voxel/Geometry/${geometry}.alsarc.zs`;
-  const dataPath = (geometry: string): string => `ObjectData/Voxel/${geometry}.alsarc.zs`;
+  const [geometryPath, dataPath] = [geometryPathOf(name), voxelDataPathOf(name)];
   return {
-    files: new Map([[geometryPath(name), archives.geometryArchive], [dataPath(name), archives.voxelDataArchive]]),
-    sizeTemplates: new Map([[geometryPath(name), geometryPath(USUAL_BODY)], [dataPath(name), dataPath(USUAL_BODY)]]),
-    preloadLine: geometryPath(name).replace(/\.zs$/, ""),
+    files: new Map([[geometryPath, archives.geometryArchive], [dataPath, archives.voxelDataArchive]]),
+    sizeTemplates: new Map([[geometryPath, geometryPathOf(USUAL_BODY)], [dataPath, voxelDataPathOf(USUAL_BODY)]]),
+    preloadLine: geometryPath.replace(/\.zs$/, ""),
   };
 }

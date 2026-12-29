@@ -13,6 +13,7 @@ import { DataFileStore } from "../../patcher/dataFiles.ts";
 import type { MemberTemplate } from "../../patcher/resourceSizes.ts";
 import type { GroundField } from "../../voxel/ground/GroundField.ts";
 import type { ExitStopper } from "../tunnels/exitTunnel.ts";
+import type { TakenNumbers } from "./freeNames.ts";
 
 export interface ApplyOptions {
   /**
@@ -92,6 +93,8 @@ export class PatchRun {
   readonly sizeTemplates = new Map<string, string>();
   /** The same for the new files inside a pack. */
   readonly packMemberTemplates = new Map<string, MemberTemplate>();
+  /** The numbers of the files (see freeNames.ts). Null: nothing has needed them yet. */
+  takenNumbers: TakenNumbers | null = null;
   /** What to add to the lists that say what the game loads with a map. A list is named "<map>_<scenario number>". */
   readonly preloadAdditions = new Map<string, string[]>();
 
@@ -110,6 +113,8 @@ export class PatchRun {
 
   /** The shapes of the silhouettes, by what they are made from. */
   readonly silhouettes = new Map<string, SilhouetteGeometry>();
+  /** The actors of the mod, by the name that each one was to have (see freeNames.ts). */
+  readonly modActors = new Map<string, string>();
   /** What the game must load for each actor of the mod, by the name of the actor. */
   readonly actorPreloads = new Map<string, readonly string[]>();
 

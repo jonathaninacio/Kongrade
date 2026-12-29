@@ -25,14 +25,14 @@ type AssetFile = "geometry" | "voxelData";
 /** Makes the error that refuses a file of a piece. */
 type Refusal = (file: AssetFile, problem: string) => Error;
 
-/** Checks the files of a piece, and writes them again. */
-export function readPieceAssets(name: string, geometryArchive: Uint8Array, voxelDataArchive: Uint8Array): PieceVoxelArchives {
+/** Checks the files of a piece, and writes them again. `name` is its name in them, and `newName` the one that the game gets. */
+export function readPieceAssets(name: string, geometryArchive: Uint8Array, voxelDataArchive: Uint8Array, newName = name): PieceVoxelArchives {
   const refusal: Refusal = (file, problem) => new Error(`the asset ${file} of piece "${name}" ${problem}`);
   const [geometryFiles, voxelFiles] = readArchives(name, [geometryArchive, voxelDataArchive]);
   const description = readDescription(name, geometryFiles, refusal);
   const grid = readGrid(description, refusal);
   const cellsByMaterial = readCells(readMaterials(name, description, refusal), voxelFiles, cellCountOf(grid), refusal);
-  return buildShapedPieceArchives(name, { grid, cellsByMaterial }, readMaterialKind(description, refusal));
+  return buildShapedPieceArchives(newName, { grid, cellsByMaterial }, readMaterialKind(description, refusal));
 }
 
 type ArchiveFiles = ReadonlyMap<string, Uint8Array>;

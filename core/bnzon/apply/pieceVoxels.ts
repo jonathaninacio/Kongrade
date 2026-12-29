@@ -37,8 +37,12 @@ export interface MadePiece {
 /** The operation, with the kind of source that is being made. */
 type PieceFrom<Source> = AddVoxelPieceOperation & { readonly source: Source };
 
-/** Makes the voxels of a piece. It gives null when nothing is left of it, and the report then says why. */
-export function makePieceVoxels(run: PatchRun, operation: AddVoxelPieceOperation): MadePiece | null {
+/**
+ * Makes the voxels of a piece. It gives null when nothing is left of it, and the report then says why.
+ *
+ * `nameInAssets` is the name that the piece has in the files of the mod.
+ */
+export function makePieceVoxels(run: PatchRun, operation: AddVoxelPieceOperation, nameInAssets: string): MadePiece | null {
   const { source } = operation;
   switch (source.kind) {
     case "shapes":
@@ -50,7 +54,7 @@ export function makePieceVoxels(run: PatchRun, operation: AddVoxelPieceOperation
     case "model":
       return fromModels(run, { ...operation, source });
     case "asset":
-      return fromAssets(run, { ...operation, source });
+      return fromAssets(run, { ...operation, source }, nameInAssets);
   }
 }
 
@@ -153,8 +157,8 @@ function fromModels(run: PatchRun, operation: PieceFrom<ModelSource>): MadePiece
   };
 }
 
-function fromAssets(run: PatchRun, { name, position, source }: PieceFrom<AssetSource>): MadePiece {
-  const archives = readPieceAssets(name, assetOf(run, name, source.geometry), assetOf(run, name, source.voxelData));
+function fromAssets(run: PatchRun, { name, position, source }: PieceFrom<AssetSource>, nameInAssets: string): MadePiece {
+  const archives = readPieceAssets(nameInAssets, assetOf(run, name, source.geometry), assetOf(run, name, source.voxelData), name);
   // Nobody looks at its cells here, so it counts as ground: the exit gets no floor.
   run.exitStopper = null;
   return { archives, position, made: "from the package's files" };
