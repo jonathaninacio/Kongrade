@@ -52,21 +52,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           merge-multiple: true
       # The commit of a theme's version has its name: "Kongrade 1.0.0 SnowFox".
-      # GitHub adds the titles of the pull requests to the notes, from the last release that is public.
+      # GitHub lists the pull requests since the last release that is public. The description of each one is added below it.
       - run: |
           theme=$(git log -1 --format=%s | sed -n 's/^Kongrade [0-9.]* //p')
           last=$(gh release view --json tagName --jq .tagName)
+          gh api "repos/{owner}/{repo}/releases/generate-notes" -f tag_name="$TAG" -f previous_tag_name="$last" --jq .body > changes.md
+          gh pr list --state merged --limit 1000 --json number,body > pull-requests.json
+          (cat packaging/release-notes.md; echo; node packaging/describeChanges.ts changes.md pull-requests.json) > notes.md
           gh release create "$TAG" packages/* maps/*.bnzmap --draft --verify-tag --title "Kongrade $TAG${theme:+ $theme}" \
-            --notes-file packaging/release-notes.md --generate-notes --notes-start-tag "$last"
+            --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

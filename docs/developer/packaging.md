@@ -81,12 +81,13 @@ works, but the version does not go up and there is no tag.
 
 ## Make a release
 
-1. GitHub prepares it: the packages of both systems, the maps to try, and the titles of the pull requests since the last release.
+1. GitHub prepares it: the packages of both systems, the maps to try, and the list of the pull requests since the last release.
    - After an `[epic]` or a `[theme]`, it starts by itself.
    - For another version, such as a repair that players need now, start it by hand. In the "Actions" page, click **Packages**,
      then **Run workflow**, and choose the tag of the version.
 2. The release waits as a draft. Only the owners of the project see it. Download its package and try it.
-3. Read the notes, then click **Publish release**. Players can now download it.
+3. Read the notes. Under each pull request, they have the description that its text starts with (`packaging/releaseChanges.ts`).
+   Then click **Publish release**. Players can now download it.
 
 ⚠️ In "Run workflow", choose a tag. With a branch, GitHub makes the packages but no release.
 
